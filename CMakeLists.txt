@@ -18,13 +18,17 @@ set(LIB_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/dependencies)
 
 add_subdirectory(${LIB_ROOT_DIR}/glfw)
 add_subdirectory(${LIB_ROOT_DIR}/tinyply)
+add_subdirectory(${LIB_ROOT_DIR}/googletest)
 
 file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*")
 
 set(SHADER_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
+stringify_shaders(splat.vert splat.frag)
+set(GENERATED_HEADERS ${GENERATED_HEADER_DIR}/splat.vert.h ${GENERATED_HEADER_DIR}/splat.frag.h)
 
 add_executable(${targetname}
     ${SRC}
+    ${GENERATED_HEADERS}
 )
 
 set_target_properties(${targetname} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
@@ -36,6 +40,7 @@ target_include_directories(${targetname}
     PRIVATE ${LIB_ROOT_DIR}/KHR
     PRIVATE ${LIB_ROOT_DIR}/glm
     PRIVATE ${SRC}
+    PRIVATE ${GENERATED_HEADER_DIR}
 )
 
 find_package(OpenGL REQUIRED)
@@ -46,4 +51,30 @@ target_link_libraries(${targetname}
     PRIVATE ${OPENGL_gl_LIBRARY}
     PRIVATE glfw
     PRIVATE tinyply
+)
+
+# ---------------- UNIT TESTS -----------------------
+set(unit_test_name run_unit_tests)
+add_executable(${unit_test_name}
+    tests/tests.cpp
+    src/pointcloud.cpp
+    src/glad.c
+    )
+set_target_properties(${unit_test_name} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+target_include_directories(${unit_test_name}
+    PRIVATE ${LIB_ROOT_DIR}/glfw/include
+    PRIVATE ${LIB_ROOT_DIR}/tinyply/source
+    PRIVATE ${LIB_ROOT_DIR}/glad
+    PRIVATE ${LIB_ROOT_DIR}/KHR
+    PRIVATE ${LIB_ROOT_DIR}/glm
+    PRIVATE src
+    PRIVATE ${GENERATED_HEADER_DIR}
+)
+target_compile_definitions(${unit_test_name} PRIVATE GLFW_INCLUDE_NONE)
+target_link_libraries(${unit_test_name}
+    PRIVATE ${OPENGL_gl_LIBRARY}
+    PRIVATE glfw
+    PRIVATE tinyply
+    PRIVATE gtest
+    PRIVATE gtest_main
 )

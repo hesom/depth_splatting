@@ -1,0 +1,1 @@
+models/scene0_anim2.ply filter=lfs diff=lfs merge=lfs -text
