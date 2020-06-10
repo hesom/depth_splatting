@@ -46,11 +46,11 @@ namespace splatting
 
         glGenTextures(1, &m_depthAccTexture);
         glBindTexture(GL_TEXTURE_2D, m_depthAccTexture);
-        glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32UI, m_frameBufferWidth, m_frameBufferHeight);
+        glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight);
 
         glGenTextures(1, &m_colorAccTexture);
         glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
-        glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32UI, m_frameBufferWidth, m_frameBufferHeight);
+        glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
 
         glGenTextures(1, &m_accCountTexture);
         glBindTexture(GL_TEXTURE_2D, m_accCountTexture);
@@ -78,15 +78,15 @@ namespace splatting
         glUseProgram(m_program);
         setUniformVariables(mvp);
 
-        uint32_t zero = 0;
+        float zero[] = {0.0f, 0.0f, 0.0f, 0.0f};
 
-        glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
-        glClearTexImage(m_depthAccTexture, 0, GL_RED, GL_UNSIGNED_BYTE, &zero);
-        glClearTexImage(m_colorAccTexture, 0, GL_RGBA, GL_UNSIGNED_BYTE, &zero);
-        glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R8UI);
-        glBindImageTexture(1, m_colorAccTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32UI);
-
+        glClearTexImage(m_depthAccTexture, 0, GL_RED, GL_FLOAT, zero);
+        glClearTexImage(m_colorAccTexture, 0, GL_RGBA, GL_FLOAT, zero);
+        glMemoryBarrier(GL_ALL_BARRIER_BITS);
+        glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+        glBindImageTexture(1, m_colorAccTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
         glBindVertexArray(m_vao);
+        glMemoryBarrier(GL_ALL_BARRIER_BITS);
         glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
 
         glDisable(GL_CULL_FACE);

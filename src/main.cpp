@@ -97,8 +97,8 @@ int main()
     glEnable(GL_DEPTH_TEST);
     {
         double lastFrame = 0.0f;
-        //std::unique_ptr<PointCloud> pcl = std::make_unique<PointCloudAcc>("./models/scene0_anim2.ply", WIDTH, HEIGHT);
-        std::unique_ptr<PointCloud> pcl = std::make_unique<PointCloud>("./models/scene0_anim2.ply");
+        std::unique_ptr<PointCloud> pcl = std::make_unique<PointCloudAcc>("./models/scene0_anim2.ply", WIDTH, HEIGHT);
+        //std::unique_ptr<PointCloud> pcl = std::make_unique<PointCloud>("./models/scene0_anim2.ply");
         while (!glfwWindowShouldClose(window))
         {
             int width, height;
