@@ -258,7 +258,7 @@ namespace splatting
     void PointCloud::initShaderProgram()
     {
         auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
-        auto vertexSourceStr = getVertexShaderSource();
+        auto vertexSourceStr = this->getVertexShaderSource();
         const char *vertexSource = vertexSourceStr.c_str();
         glShaderSource(vertexShader, 1, &vertexSource, nullptr);
         glCompileShader(vertexShader);
@@ -268,7 +268,7 @@ namespace splatting
         }
 
         auto fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-        auto fragmentSourceStr = getFragmentShaderSource();
+        auto fragmentSourceStr = this->getFragmentShaderSource();
         const char *fragmentSource = fragmentSourceStr.c_str();
         glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
         glCompileShader(fragmentShader);
@@ -282,7 +282,7 @@ namespace splatting
         glAttachShader(m_program, fragmentShader);
 
         // geometry shader is optional but we still have to account for it in case a class inherits from this class
-        auto geometrySource = getGeometryShaderSource();
+        auto geometrySource = this->getGeometryShaderSource();
         GLuint geometryShader = 0;
         if (geometrySource != "")
         {
@@ -325,8 +325,8 @@ namespace splatting
     void PointCloud::render(const glm::mat4 &mvp) const
     {
         glEnable(GL_CULL_FACE);
-        glEnable(GL_DEPTH_TEST);
         glCullFace(GL_FRONT);
+        glEnable(GL_DEPTH_TEST);
 
         glUseProgram(m_program);
         setUniformVariables(mvp);

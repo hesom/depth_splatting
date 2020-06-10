@@ -21,18 +21,21 @@ namespace splatting
 
     class PointCloud : public IRenderable
     {
-    private:
+    protected:
         std::vector<Point> m_points;
-        GLuint m_vao{};
         GLuint m_vbo{};
         GLuint m_instance_vbo{}; // vbo with vertices of single point
-        GLuint m_program{};
         const int m_fans = 100;
         const float radius = 1.0f;
-
-        void initBuffers();
+        GLuint m_vao{};
+        GLuint m_program{};
+        virtual void initBuffers();
         void initShaderProgram();
+        virtual std::string getVertexShaderSource() const;
+        virtual std::string getFragmentShaderSource() const;
+        virtual std::string getGeometryShaderSource() const;
         std::vector<Point> readPLY(const std::string &path);
+        virtual void setUniformVariables(const glm::mat4 &mvp) const;
 
     public:
         PointCloud();
@@ -43,10 +46,6 @@ namespace splatting
         auto getPoints() const { return m_points; }
         size_t size() const { return m_points.size(); }
 
-        virtual std::string getVertexShaderSource() const;
-        virtual std::string getFragmentShaderSource() const;
-        virtual std::string getGeometryShaderSource() const;
-        virtual void setUniformVariables(const glm::mat4 &mvp) const;
 
         template <typename Container>
         void setPoints(const Container &points)
