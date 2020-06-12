@@ -16,6 +16,10 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 set(LIB_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/dependencies)
 
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set(GTEST_CREATE_SHARED_LIBRARY ON CACHE BOOL "" FORCE)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+
 add_subdirectory(${LIB_ROOT_DIR}/glfw)
 add_subdirectory(${LIB_ROOT_DIR}/tinyply)
 add_subdirectory(${LIB_ROOT_DIR}/googletest)
@@ -65,7 +69,10 @@ add_executable(${unit_test_name}
     src/pointcloud.cpp
     src/glad.c
     )
-set_target_properties(${unit_test_name} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+set_target_properties(${unit_test_name} PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    GTEST_LINKED_AS_SHARED_LIBRARY 1
+)
 target_include_directories(${unit_test_name}
     PRIVATE ${LIB_ROOT_DIR}/glfw/include
     PRIVATE ${LIB_ROOT_DIR}/tinyply/source
@@ -80,6 +87,5 @@ target_link_libraries(${unit_test_name}
     PRIVATE ${OPENGL_gl_LIBRARY}
     PRIVATE glfw
     PRIVATE tinyply
-    PRIVATE gtest
     PRIVATE gtest_main
 )

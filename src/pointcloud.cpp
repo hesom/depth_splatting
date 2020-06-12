@@ -1,8 +1,10 @@
+#define _USE_MATH_DEFINES
 
 #include "pointcloud.h"
 
 #include <thread>
 #include <future>
+#include <cmath>
 
 #include <glad/glad.h>
 #include <tinyply.h>
