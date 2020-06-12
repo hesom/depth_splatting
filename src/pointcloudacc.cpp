@@ -69,14 +69,14 @@ namespace splatting
         return ACC_FRAG_STR;
     }
 
-    void PointCloudAcc::render(const glm::mat4 &mvp) const
+    void PointCloudAcc::render(const glm::mat4& modelview, const glm::mat4& projection) const
     {
         glEnable(GL_CULL_FACE);
         glCullFace(GL_FRONT);
         glDisable(GL_DEPTH_TEST); // this is important
 
         glUseProgram(m_program);
-        setUniformVariables(mvp);
+        setUniformVariables(modelview, projection);
 
         float zero[] = {0.0f, 0.0f, 0.0f, 0.0f};
 

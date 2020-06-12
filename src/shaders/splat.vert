@@ -5,7 +5,8 @@ layout(location=2) in vec3 normal;
 layout(location=3) in vec3 color;
 layout(location=4) in float radius;
 
-uniform mat4 mvp;
+uniform mat4 modelview;
+uniform mat4 projection;
 
 out vec3 vColor;
 
@@ -31,6 +32,6 @@ void main()
     // rotate each point such that the currOrientation and the target orientation (normal) align
     mat3 rot = mat3(rotationMatrix(axis, theta));
 
-    gl_Position = mvp * vec4(rot*(radius*aPos) + offset, 1.0);
+    gl_Position = projection * modelview * vec4(rot*(radius*aPos) + offset, 1.0);
     vColor = color;
 }

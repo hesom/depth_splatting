@@ -30,12 +30,12 @@ namespace splatting
         GLuint m_vao{};
         GLuint m_program{};
         virtual void initBuffers();
-        void initShaderProgram();
+        virtual void initShaderProgram();
         virtual std::string getVertexShaderSource() const;
         virtual std::string getFragmentShaderSource() const;
         virtual std::string getGeometryShaderSource() const;
         std::vector<Point> readPLY(const std::string &path);
-        virtual void setUniformVariables(const glm::mat4 &mvp) const;
+        virtual void setUniformVariables(const glm::mat4& modelview, const glm::mat4& projection) const;
 
     public:
         PointCloud();
@@ -53,6 +53,6 @@ namespace splatting
             m_points = std::vector<Point>(points.begin(), points.end());
         }
 
-        virtual void render(const glm::mat4 &mvp) const override;
+        virtual void render(const glm::mat4& modelview, const glm::mat4& projection) const override;
     };
 } // namespace splatting
