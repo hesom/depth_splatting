@@ -23,6 +23,7 @@
 
 // constants
 
+const std::string WINDOW_TITLE = "Depth Splatting";
 const unsigned int DEFAULT_NUM_LAYERS = 4;
 
 // camera parameters
@@ -92,7 +93,7 @@ int main(int argc, char **argv)
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
 
-    window = glfwCreateWindow(WIDTH, HEIGHT, "Depth Splatting", nullptr, nullptr);
+    window = glfwCreateWindow(WIDTH, HEIGHT, WINDOW_TITLE.c_str(), nullptr, nullptr);
     if (!window)
     {
         glfwTerminate();
@@ -181,6 +182,9 @@ int main(int argc, char **argv)
             double currentFrame = glfwGetTime();
             double deltaTime = glfwGetTime() - lastFrame;
             lastFrame = currentFrame;
+            int fps = static_cast<int>(1.0f / deltaTime);
+            std::string newTitle = WINDOW_TITLE + " | " + std::to_string(fps) + "fps";
+            glfwSetWindowTitle(window, newTitle.c_str());
             processInput(window, camera, deltaTime);
             glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
             pcl->render(view, projection);
