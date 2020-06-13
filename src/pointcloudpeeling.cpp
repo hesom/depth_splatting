@@ -39,11 +39,8 @@ namespace splatting
         : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight), m_numLayers(numLayers)
     {
         m_points = readPLY(filePath);
-        std::cout << "Point cloud loaded" << std::endl;
         initBuffers();
-        std::cout << "Buffers initialized" << std::endl;
         initShaderProgram();
-        std::cout << "Shaders compiled" << std::endl;
     }
 
     void PointCloudPeeling::initBuffers()
@@ -69,7 +66,6 @@ namespace splatting
         m_centerLayerTexture = new GLuint[m_numLayers];
         m_positionLayerTexture = new GLuint[m_numLayers];
 
-        std::cout << "Allocated color textures" << std::endl;
         glGenTextures(m_numLayers, m_colorLayerTexture);
         for (int i = 0; i < m_numLayers; i++)
         {
@@ -77,7 +73,6 @@ namespace splatting
             glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
         }
 
-        std::cout << "Allocated depth textures" << std::endl;
         glGenTextures(m_numLayers, m_depthLayerTexture);
         for (int i = 0; i < m_numLayers; i++)
         {
@@ -85,7 +80,6 @@ namespace splatting
             glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight);
         }
 
-        std::cout << "Allocated center textures" << std::endl;
         glGenTextures(m_numLayers, m_centerLayerTexture);
         for (int i = 0; i < m_numLayers; i++)
         {
@@ -93,7 +87,6 @@ namespace splatting
             glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
         }
 
-        std::cout << "Allocated position textures" << std::endl;
         glGenTextures(m_numLayers, m_positionLayerTexture);
         for (int i = 0; i < m_numLayers; i++)
         {
