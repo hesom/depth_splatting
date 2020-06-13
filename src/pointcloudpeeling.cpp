@@ -6,6 +6,7 @@
 #include "peel.frag.h"
 #include "fullscreenquad.vert.h"
 #include "interpolate.frag.h"
+#include "copy.frag.h"
 
 #include "utils.h"
 #include <iostream>
@@ -114,6 +115,21 @@ namespace splatting
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
 
         glGenFramebuffers(1, &m_fbo);
+
+        glGenFramebuffers(1, &m_debugFbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
+        glGenTextures(1, &m_debugTexture);
+        glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+        glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_debugTexture, 0);
+        glGenTextures(1, &m_debugDepthBuffer);
+        glBindTexture(GL_TEXTURE_2D, m_debugDepthBuffer);
+        glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT24, m_frameBufferWidth, m_frameBufferHeight);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_debugDepthBuffer, 0);
+
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
     }
 
     PointCloudPeeling::~PointCloudPeeling()
@@ -122,11 +138,13 @@ namespace splatting
         glDeleteTextures(m_numLayers, m_colorLayerTexture);
         glDeleteTextures(m_numLayers, m_depthLayerTexture);
         glDeleteTextures(m_numLayers, m_centerLayerTexture);
+        glDeleteTextures(1, &m_debugTexture);
+        glDeleteTextures(1, &m_debugDepthBuffer);
 
         glDeleteBuffers(1, &m_quadVbo);
         glDeleteVertexArrays(1, &m_quadVao);
-
         glDeleteFramebuffers(1, &m_fbo);
+        glDeleteFramebuffers(1, &m_debugFbo);
 
         delete[] m_colorLayerTexture;
         delete[] m_depthLayerTexture;
@@ -254,6 +272,43 @@ namespace splatting
             currTextureUnit++;
         }
 
+        vertexShader = glCreateShader(GL_VERTEX_SHADER);
+        vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
+        vertexSource = vertexSourceStr.c_str();
+        glShaderSource(vertexShader, 1, &vertexSource, nullptr);
+        glCompileShader(vertexShader);
+        if (!checkShader(vertexShader, GL_VERTEX_SHADER))
+        {
+            throw std::runtime_error("Vertex shader compilation failed");
+        }
+
+        fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+        fragmentSourceStr = std::string(COPY_FRAG_STR);
+        replace(fragmentSourceStr, "$num_layers$", std::to_string(m_numLayers));
+        fragmentSource = fragmentSourceStr.c_str();
+        glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
+        glCompileShader(fragmentShader);
+        if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER))
+        {
+            throw std::runtime_error("Fragment shader compilation failed");
+        }
+
+        m_copyProgram = glCreateProgram();
+        glAttachShader(m_copyProgram, vertexShader);
+        glAttachShader(m_copyProgram, fragmentShader);
+
+        glLinkProgram(m_copyProgram);
+
+        if (!checkProgram(m_copyProgram))
+        {
+            throw std::runtime_error("Shader program linking failed");
+        }
+
+        glDetachShader(m_copyProgram, vertexShader);
+        glDetachShader(m_copyProgram, fragmentShader);
+        glDeleteShader(vertexShader);
+        glDeleteShader(fragmentShader);
+
         glUseProgram(0);
     }
 
@@ -284,7 +339,8 @@ namespace splatting
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthBuffer, 0);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, compareDepthBuffer);
-
+            GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
+            glDrawBuffers(4, drawBuffers);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             // uniforms
@@ -296,13 +352,11 @@ namespace splatting
             glUniform1i(firstpassLoc, firstPass);
 
             firstPass = 0;
-
-            GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
-            glDrawBuffers(4, drawBuffers);
+            
             glBindVertexArray(m_vao);
             glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
         }
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
         
         // interpolation passes
         glUseProgram(m_finalPassProgram);
@@ -334,6 +388,12 @@ namespace splatting
             currTextureUnit++;
         }
         glBindVertexArray(m_quadVao);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glUseProgram(m_copyProgram);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, m_debugTexture);
         glDrawArrays(GL_TRIANGLES, 0, 6);
     }
 } // namespace splatting

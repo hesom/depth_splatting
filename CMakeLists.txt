@@ -43,6 +43,7 @@ stringify_shaders(
     peel.vert
     peel.frag
     interpolate.frag
+    copy.frag
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
@@ -56,6 +57,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/peel.vert.h
     ${GENERATED_HEADER_DIR}/peel.frag.h
     ${GENERATED_HEADER_DIR}/interpolate.frag.h
+    ${GENERATED_HEADER_DIR}/copy.frag.h
 )
 
 add_executable(${targetname}

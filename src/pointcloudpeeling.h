@@ -20,6 +20,10 @@ namespace splatting
         GLuint m_quadVao;
         GLuint m_peelingProgram;
         GLuint m_finalPassProgram;
+        GLuint m_copyProgram;
+        GLuint m_debugFbo;
+        GLuint m_debugTexture;
+        GLuint m_debugDepthBuffer;
 
     protected:
         virtual void initBuffers() override;
