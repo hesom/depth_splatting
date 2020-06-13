@@ -12,6 +12,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/transform.hpp>
 #include <tinyply.h>
+#include <args.hxx>
 
 // internal headers
 #include "pointcloud.h"
@@ -37,9 +38,34 @@ void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity,
                             GLsizei length, const char *message, const void *userParam);
 
-int main()
+int main(int argc, char **argv)
 {
     using namespace splatting;
+
+    args::ArgumentParser parser("Splatting research program");
+    args::Group method(parser, "Specify the rendering method", args::Group::Validators::AtMostOne);
+    args::Command basic(method, "basic", "Basic splatting");
+    args::Command ewa(method, "ewa", "EWA-like splatting");
+    args::Command acc(method, "acc", "novel per-pixel accumulation method");
+
+    args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
+    args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
+
+    try
+    {
+        parser.ParseCLI(argc, argv);
+    }
+    catch (args::Help)
+    {
+        std::cout << parser;
+    }
+    catch (const args::Error &e)
+    {
+        std::cerr << e.what() << std::endl
+                  << parser;
+        return 1;
+    }
+
     GLFWwindow *window;
     glfwSetErrorCallback([](int error, const char *description) {
         fprintf(stderr, "Error: %s\n", description);
@@ -109,10 +135,22 @@ int main()
 
     glViewport(0, 0, WIDTH, HEIGHT);
     {
+        auto plyPath = path.Get();
+        std::unique_ptr<PointCloud> pcl;
+        if(basic)
+        {
+            pcl = std::make_unique<PointCloud>(plyPath);
+        }
+        else if(ewa)
+        {
+            pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+        }
+        else if(acc)
+        {
+            pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
+        }
+
         double lastFrame = 0.0f;
-        //std::unique_ptr<PointCloud> pcl = std::make_unique<PointCloudAcc>("./models/scene0_anim2.ply", WIDTH, HEIGHT);
-        //std::unique_ptr<PointCloud> pcl = std::make_unique<PointCloud>("./models/scene0_anim2.ply");
-        std::unique_ptr<PointCloud> pcl = std::make_unique<PointCloudEwa>("./models/scene0_anim2.ply", WIDTH, HEIGHT);
         while (!glfwWindowShouldClose(window))
         {
             int width, height;

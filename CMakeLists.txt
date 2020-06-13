@@ -10,6 +10,9 @@ set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 
+set(ARGS_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
+set(ARGS_BUILD_UNITTESTS OFF CACHE BOOL "" FORCE)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -23,6 +26,7 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 add_subdirectory(${LIB_ROOT_DIR}/glfw)
 add_subdirectory(${LIB_ROOT_DIR}/tinyply)
 add_subdirectory(${LIB_ROOT_DIR}/googletest)
+add_subdirectory(${LIB_ROOT_DIR}/args)
 
 file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*")
 
@@ -64,6 +68,7 @@ target_link_libraries(${targetname}
     PRIVATE ${OPENGL_gl_LIBRARY}
     PRIVATE glfw
     PRIVATE tinyply
+    PRIVATE args
 )
 
 # ---------------- UNIT TESTS -----------------------

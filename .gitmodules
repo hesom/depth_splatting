@@ -10,3 +10,6 @@
 [submodule "dependencies/googletest"]
 	path = dependencies/googletest
 	url = git@github.com:google/googletest.git
+[submodule "dependencies/args"]
+	path = dependencies/args
+	url = git@github.com:Taywee/args.git
