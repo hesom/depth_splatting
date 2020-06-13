@@ -48,7 +48,7 @@ namespace splatting
 
         glDeleteRenderbuffers(1, &m_depthBuffer);
         glDeleteFramebuffers(1, &m_fbo);
-        
+
         glDeleteBuffers(1, &m_quadVbo);
         glDeleteVertexArrays(1, &m_quadVao);
 
@@ -91,21 +91,20 @@ namespace splatting
         glBindVertexArray(m_quadVao);
         glGenBuffers(1, &m_quadVbo);
         glBindBuffer(GL_ARRAY_BUFFER, m_quadVbo);
-        float quadVertices[] = {  
+        float quadVertices[] = {
             // positions   // texCoords
-            -1.0f,  1.0f,  0.0f, 1.0f,
-            -1.0f, -1.0f,  0.0f, 0.0f,
-            1.0f, -1.0f,  1.0f, 0.0f,
+            -1.0f, 1.0f, 0.0f, 1.0f,
+            -1.0f, -1.0f, 0.0f, 0.0f,
+            1.0f, -1.0f, 1.0f, 0.0f,
 
-            -1.0f,  1.0f,  0.0f, 1.0f,
-            1.0f, -1.0f,  1.0f, 0.0f,
-            1.0f,  1.0f,  1.0f, 1.0f
-        };	
+            -1.0f, 1.0f, 0.0f, 1.0f,
+            1.0f, -1.0f, 1.0f, 0.0f,
+            1.0f, 1.0f, 1.0f, 1.0f};
         glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
         glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
         glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
     }
 
     void PointCloudEwa::initShaderProgram()
@@ -195,7 +194,7 @@ namespace splatting
         return SPLATCOUNT_FRAG_STR;
     }
 
-    void PointCloudEwa::setUniformVariables(const glm::mat4& modelview, const glm::mat4& projection) const
+    void PointCloudEwa::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const
     {
         PointCloud::setUniformVariables(modelview, projection);
 
@@ -214,7 +213,7 @@ namespace splatting
         glUniform1i(counterLoc, 2);
     }
 
-    void PointCloudEwa::render(const glm::mat4& modelview, const glm::mat4& projection) const
+    void PointCloudEwa::render(const glm::mat4 &modelview, const glm::mat4 &projection) const
     {
         glEnable(GL_CULL_FACE);
         glCullFace(GL_FRONT);

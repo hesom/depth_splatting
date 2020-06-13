@@ -35,7 +35,7 @@ namespace splatting
         virtual std::string getFragmentShaderSource() const;
         virtual std::string getGeometryShaderSource() const;
         std::vector<Point> readPLY(const std::string &path);
-        virtual void setUniformVariables(const glm::mat4& modelview, const glm::mat4& projection) const;
+        virtual void setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const;
 
     public:
         PointCloud();
@@ -46,13 +46,12 @@ namespace splatting
         auto getPoints() const { return m_points; }
         size_t size() const { return m_points.size(); }
 
-
         template <typename Container>
         void setPoints(const Container &points)
         {
             m_points = std::vector<Point>(points.begin(), points.end());
         }
 
-        virtual void render(const glm::mat4& modelview, const glm::mat4& projection) const override;
+        virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
     };
 } // namespace splatting

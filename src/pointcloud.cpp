@@ -317,7 +317,7 @@ namespace splatting
         }
     }
 
-    void PointCloud::setUniformVariables(const glm::mat4& modelview, const glm::mat4& projection) const
+    void PointCloud::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const
     {
         glUseProgram(m_program);
         auto modelviewLoc = glGetUniformLocation(m_program, "modelview");
@@ -326,7 +326,7 @@ namespace splatting
         glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
     }
 
-    void PointCloud::render(const glm::mat4& modelview, const glm::mat4& projection) const
+    void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection) const
     {
         glEnable(GL_CULL_FACE);
         glCullFace(GL_FRONT);

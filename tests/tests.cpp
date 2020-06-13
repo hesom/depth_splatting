@@ -64,9 +64,9 @@ TEST_F(GLTest, PointCloudSetup)
 TEST_F(GLTest, CorrectNumOfPoints)
 {
     Point p;
-    p.position = { 0.0f, 0.0f, 0.0f };
-    p.normal = { 0.0f, 0.0f, 0.0f };
-    p.color = { 255, 0, 0};
+    p.position = {0.0f, 0.0f, 0.0f};
+    p.normal = {0.0f, 0.0f, 0.0f};
+    p.color = {255, 0, 0};
     p.confidence = 0.0f;
     p.radius = 0.0f;
 
