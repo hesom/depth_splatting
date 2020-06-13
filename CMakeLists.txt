@@ -31,7 +31,19 @@ add_subdirectory(${LIB_ROOT_DIR}/args)
 file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*")
 
 set(SHADER_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
-stringify_shaders(splat.vert splat.frag acc.vert acc.frag visibility.vert fullscreenquad.vert final.frag splatcount.frag)
+stringify_shaders(
+    splat.vert
+    splat.frag
+    acc.vert
+    acc.frag
+    visibility.vert
+    fullscreenquad.vert
+    final.frag
+    splatcount.frag
+    peel.vert
+    peel.frag
+    interpolate.frag
+)
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
     ${GENERATED_HEADER_DIR}/splat.frag.h
@@ -41,6 +53,9 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/fullscreenquad.vert.h
     ${GENERATED_HEADER_DIR}/final.frag.h
     ${GENERATED_HEADER_DIR}/splatcount.frag.h
+    ${GENERATED_HEADER_DIR}/peel.vert.h
+    ${GENERATED_HEADER_DIR}/peel.frag.h
+    ${GENERATED_HEADER_DIR}/interpolate.frag.h
 )
 
 add_executable(${targetname}

@@ -18,9 +18,12 @@
 #include "pointcloud.h"
 #include "pointcloudacc.h"
 #include "pointcloudewa.h"
+#include "pointcloudpeeling.h"
 #include "camera.h"
 
 // constants
+
+const unsigned int DEFAULT_NUM_LAYERS = 4;
 
 // camera parameters
 const int WIDTH = 1600;
@@ -42,13 +45,20 @@ int main(int argc, char **argv)
 {
     using namespace splatting;
 
+    unsigned int numLayers = DEFAULT_NUM_LAYERS;
     args::ArgumentParser parser("Splatting research program");
     args::Group method(parser, "Specify the rendering method", args::Group::Validators::AtMostOne);
     args::Command basic(method, "basic", "Basic splatting");
     args::Command ewa(method, "ewa", "EWA-like splatting");
     args::Command acc(method, "acc", "novel per-pixel accumulation method");
+    args::Command peel(method, "peel", "novel depth peeling method", [&](args::Subparser &parser){
+        args::ValueFlag<unsigned int> layers(parser, "layers", "Number of layers for depth peeling", {"layers", 'l'}, DEFAULT_NUM_LAYERS);
+        parser.Parse();
+        numLayers = layers.Get();
+    });
 
     args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
+    args::HelpFlag h(arguments, "help", "help", {'h', "help"});
     args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
 
     parser.RequireCommand(false);
@@ -138,7 +148,7 @@ int main(int argc, char **argv)
     glViewport(0, 0, WIDTH, HEIGHT);
     {
         auto plyPath = path.Get();
-        std::unique_ptr<PointCloud> pcl;
+        std::unique_ptr<IRenderable> pcl;
         if(basic)
         {
             pcl = std::make_unique<PointCloud>(plyPath);
@@ -151,9 +161,13 @@ int main(int argc, char **argv)
         {
             pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
         }
+        else if(peel)
+        {
+            pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+        }
         else
         {
-            pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+            pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
         }
         
 
