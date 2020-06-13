@@ -45,6 +45,15 @@ namespace splatting
         glDeleteTextures(1, &m_depthAccTexture);
         glDeleteTextures(1, &m_colorAccTexture);
         glDeleteTextures(1, &m_counterTexture);
+
+        glDeleteRenderbuffers(1, &m_depthBuffer);
+        glDeleteFramebuffers(1, &m_fbo);
+        
+        glDeleteBuffers(1, &m_quadVbo);
+        glDeleteVertexArrays(1, &m_quadVao);
+
+        glDeleteProgram(m_visibilityPassProgram);
+        glDeleteProgram(m_finalPassProgram);
     }
 
     void PointCloudEwa::initBuffers()

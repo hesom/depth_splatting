@@ -78,7 +78,7 @@ TEST_F(GLTest, CorrectNumOfPoints)
 TEST_F(GLTest, NoRenderError)
 {
     PointCloud pcl;
-    pcl.render(glm::mat4(1));
+    pcl.render(glm::mat4(1), glm::mat4(1));
     auto err = glGetError();
     EXPECT_EQ(err, GL_NO_ERROR);
 }
