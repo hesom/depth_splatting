@@ -51,6 +51,8 @@ int main(int argc, char **argv)
     args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
     args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
 
+    parser.RequireCommand(false);
+
     try
     {
         parser.ParseCLI(argc, argv);
@@ -149,6 +151,11 @@ int main(int argc, char **argv)
         {
             pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
         }
+        else
+        {
+            pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+        }
+        
 
         double lastFrame = 0.0f;
         while (!glfwWindowShouldClose(window))
