@@ -134,6 +134,7 @@ int main(int argc, char **argv)
         throw std::runtime_error("Failed to create OpenGL context");
     }
 
+    #ifndef NDEBUG
     int flags;
     glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
     if (flags & GL_CONTEXT_FLAG_DEBUG_BIT)
@@ -143,6 +144,7 @@ int main(int argc, char **argv)
         glDebugMessageCallback(glDebugOutput, nullptr);
         glDebugMessageControl(GL_DEBUG_SOURCE_API, GL_DEBUG_TYPE_ERROR, GL_DONT_CARE, 0, nullptr, GL_TRUE);
     }
+    #endif
 
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
