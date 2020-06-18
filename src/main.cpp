@@ -20,6 +20,7 @@
 #include "pointcloudewa.h"
 #include "pointcloudpeeling.h"
 #include "camera.h"
+#include "pointcloudcuda.h"
 
 // constants
 

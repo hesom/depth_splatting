@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.12)
-project(depth_splatting)
+cmake_minimum_required(VERSION 3.17)
+project(depth_splatting LANGUAGES CUDA CXX)
 
 include(cmake/StringifyShaders.cmake)
 
@@ -13,8 +13,12 @@ set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(ARGS_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
 set(ARGS_BUILD_UNITTESTS OFF CACHE BOOL "" FORCE)
 
+set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_STANDARD 14)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 set(LIB_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/dependencies)
@@ -28,7 +32,7 @@ add_subdirectory(${LIB_ROOT_DIR}/tinyply)
 add_subdirectory(${LIB_ROOT_DIR}/googletest)
 add_subdirectory(${LIB_ROOT_DIR}/args)
 
-file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*")
+file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*" "src/*.cu")
 
 set(SHADER_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
 stringify_shaders(
