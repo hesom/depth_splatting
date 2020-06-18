@@ -8,7 +8,7 @@ layout(location=4) in float radius;
 uniform mat4 modelview;
 uniform mat4 projection;
 
-const float epsilon = 0.01;
+const float epsilon = 0.001;
 
 out vec3 vColor;
 
@@ -27,7 +27,7 @@ mat4 rotationMatrix(vec3 axis, float angle)
 
 void main()
 {
-    vec3 currOrientation = vec3(0.0, 0.0, -1.0); // straight to the front
+    vec3 currOrientation = vec3(0.0, 0.0, 1.0); // straight to the front
     vec3 axis = cross(normal, currOrientation);
     float theta = acos(dot(currOrientation, normalize(normal)));
 

@@ -63,7 +63,7 @@ namespace splatting
         }
 
         m_colorLayerTexture = new GLuint[m_numLayers];
-        m_depthLayerTexture = new GLuint[m_numLayers];
+        m_normalLayerTexture = new GLuint[m_numLayers];
         m_centerLayerTexture = new GLuint[m_numLayers];
         m_positionLayerTexture = new GLuint[m_numLayers];
 
@@ -74,11 +74,11 @@ namespace splatting
             glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
         }
 
-        glGenTextures(m_numLayers, m_depthLayerTexture);
+        glGenTextures(m_numLayers, m_normalLayerTexture);
         for (int i = 0; i < m_numLayers; i++)
         {
-            glBindTexture(GL_TEXTURE_2D, m_depthLayerTexture[i]);
-            glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight);
+            glBindTexture(GL_TEXTURE_2D, m_normalLayerTexture[i]);
+            glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
         }
 
         glGenTextures(m_numLayers, m_centerLayerTexture);
@@ -136,7 +136,7 @@ namespace splatting
     {
         glDeleteTextures(2, m_depthBufferTexture);
         glDeleteTextures(m_numLayers, m_colorLayerTexture);
-        glDeleteTextures(m_numLayers, m_depthLayerTexture);
+        glDeleteTextures(m_numLayers, m_normalLayerTexture);
         glDeleteTextures(m_numLayers, m_centerLayerTexture);
         glDeleteTextures(1, &m_debugTexture);
         glDeleteTextures(1, &m_debugDepthBuffer);
@@ -147,7 +147,7 @@ namespace splatting
         glDeleteFramebuffers(1, &m_debugFbo);
 
         delete[] m_colorLayerTexture;
-        delete[] m_depthLayerTexture;
+        delete[] m_normalLayerTexture;
         delete[] m_centerLayerTexture;
         delete[] m_positionLayerTexture;
     }
@@ -250,7 +250,7 @@ namespace splatting
 
         for(int i = 0; i < m_numLayers; i++)
         {   
-            const std::string currTexName = "depthTexture[" + std::to_string(i) + "]";
+            const std::string currTexName = "normalTexture[" + std::to_string(i) + "]";
             const auto textureLoc = glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
             glUniform1i(textureLoc, currTextureUnit);
             currTextureUnit++;
@@ -320,20 +320,19 @@ namespace splatting
         glUseProgram(m_peelingProgram);
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_CULL_FACE);
-        glCullFace(GL_FRONT);
         for(int i = 0; i < m_numLayers; i++)
         {
             const auto depthBuffer = m_depthBufferTexture[i%2];
             const auto compareDepthBuffer = m_depthBufferTexture[(i+1)%2];
 
             const auto colorTargetTexture = m_colorLayerTexture[i];
-            const auto depthTargetTexture = m_depthLayerTexture[i];
+            const auto normalTargetTexture = m_normalLayerTexture[i];
             const auto positionTargetTexture = m_positionLayerTexture[i];
             const auto centerTargetTexture = m_centerLayerTexture[i];
 
             glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colorTargetTexture, 0);
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, depthTargetTexture, 0);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, normalTargetTexture, 0);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, centerTargetTexture, 0);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT3, GL_TEXTURE_2D, positionTargetTexture, 0);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthBuffer, 0);
@@ -372,7 +371,7 @@ namespace splatting
         for(int i = 0; i < m_numLayers; i++)
         {
             glActiveTexture(GL_TEXTURE0 + currTextureUnit);
-            glBindTexture(GL_TEXTURE_2D, m_depthLayerTexture[i]);
+            glBindTexture(GL_TEXTURE_2D, m_normalLayerTexture[i]);
             currTextureUnit++;
         }
         for(int i = 0; i < m_numLayers; i++)

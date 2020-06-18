@@ -329,7 +329,6 @@ namespace splatting
     void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection) const
     {
         glEnable(GL_CULL_FACE);
-        glCullFace(GL_FRONT);
         glEnable(GL_DEPTH_TEST);
 
         glUseProgram(m_program);

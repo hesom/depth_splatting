@@ -25,7 +25,7 @@ namespace splatting
         std::vector<Point> m_points;
         GLuint m_vbo{};
         GLuint m_instance_vbo{}; // vbo with vertices of single point
-        const int m_fans = 100;
+        const int m_fans = 20;
         const float radius = 1.0f;
         GLuint m_vao{};
         GLuint m_program{};

@@ -9,7 +9,7 @@ namespace splatting
     private:
         GLuint m_depthBufferTexture[2];
         GLuint *m_colorLayerTexture;
-        GLuint *m_depthLayerTexture;
+        GLuint *m_normalLayerTexture;
         GLuint *m_centerLayerTexture;
         GLuint *m_positionLayerTexture;
         unsigned int m_numLayers;

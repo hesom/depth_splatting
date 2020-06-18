@@ -12,6 +12,7 @@ uniform mat4 projection;
 smooth out vec3 vColor;
 smooth out vec3 viewPos;
 flat out vec3 viewCenter;
+flat out vec3 viewNormal;
 
 mat4 rotationMatrix(vec3 axis, float angle)
 {
@@ -28,7 +29,7 @@ mat4 rotationMatrix(vec3 axis, float angle)
 
 void main()
 {
-    vec3 currOrientation = vec3(0.0, 0.0, -1.0); // straight to the front
+    vec3 currOrientation = vec3(0.0, 0.0, 1.0); // straight to the front
     vec3 axis = cross(normal, currOrientation);
     float theta = acos(dot(currOrientation, normalize(normal)));
 
@@ -39,6 +40,9 @@ void main()
     viewCenter = (modelview * vec4(offset, 1.0)).xyz;
 
     gl_Position = projection * vec4(viewPos, 1.0);
+
+    mat3 normalmatrix = mat3(inverse(transpose(modelview)));
+    viewNormal = normalize(normalmatrix * normalize(normal));
 
     vColor = color;
 }

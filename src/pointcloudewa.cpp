@@ -216,7 +216,6 @@ namespace splatting
     void PointCloudEwa::render(const glm::mat4 &modelview, const glm::mat4 &projection) const
     {
         glEnable(GL_CULL_FACE);
-        glCullFace(GL_FRONT);
         glEnable(GL_DEPTH_TEST);
 
         setUniformVariables(modelview, projection);

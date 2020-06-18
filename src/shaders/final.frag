@@ -10,12 +10,13 @@ layout(location=2) uniform sampler2D counterTexture;
 
 float LinearizeDepth(vec2 uv)
 {
-    float f = 8.0f;
-    float n = 0.1f;
+    float far = 8.0f;
+    float near = 0.01f;
     float z = texture(depthAccTexture, uv).x;
     float counter = texture(counterTexture, TexCoords).r;
     z /= counter;
-    return (2.0 * n) / (f + n - z * (f - n));	
+    z = z * 2.0 - 1.0; // back to NDC 
+    return (2.0 * near * far) / (far + near - z * (far - near));	
 }
 
 void main()

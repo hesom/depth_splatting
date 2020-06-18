@@ -24,7 +24,7 @@
 // constants
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const unsigned int DEFAULT_NUM_LAYERS = 4;
+const unsigned int DEFAULT_NUM_LAYERS = 2;
 
 // camera parameters
 const int WIDTH = 1600;
@@ -170,9 +170,26 @@ int main(int argc, char **argv)
         }
         else
         {
+            std::vector<Point> testPoints;
+            Point p1;
+            p1.position = {0.5f, 0.0f, 1.0f};
+            p1.color = {255, 0, 0};
+            p1.normal = {1.0f, 0.0f, -1.0f};
+            p1.confidence = 10.0f;
+            p1.radius = 2.0f;
+            testPoints.push_back(p1);
+            Point p2;
+            p2.position = {-0.5f, 0.0f, 1.0f};
+            p2.color = {0, 255, 0};
+            p2.normal = {-1.0f, 0.0f, -1.0f};
+            p2.confidence = 10.0f;
+            p2.radius = 2.0f;
+            testPoints.push_back(p2);
+            //pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT, numLayers);
+            //pcl = std::make_unique<PointCloud>(testPoints);
             pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+
         }
-        
 
         double lastFrame = 0.0f;
         while (!glfwWindowShouldClose(window))
