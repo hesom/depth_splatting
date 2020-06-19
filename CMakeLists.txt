@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.17)
-project(depth_splatting LANGUAGES CXX C)
+project(depth_splatting LANGUAGES CUDA CXX C)
 
 include(cmake/StringifyShaders.cmake)
 
@@ -18,38 +18,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
-if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-# set cuda compiler to Clang too
-    set(USE_CLANG ON)
-    find_package(CUDA REQUIRED)
-    list(APPEND CMAKE_CXX_SOURCE_FILE_EXTENSIONS cu)
-    SET(OUTPUTFILE ${CMAKE_CURRENT_BINARY_DIR}/cuda_script) # No suffix required
-    SET(CUDAFILE ${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_cuda.cu)
-    execute_process(COMMAND clang -fuse-ld=ld -fexceptions --cuda-gpu-arch=sm_62 --cuda-path=${CUDA_TOOLKIT_ROOT_DIR} -L${CUDA_TOOLKIT_ROOT_DIR}/lib64 -lcudart ${CUDAFILE} -o ${OUTPUTFILE})
-    execute_process(COMMAND clang --version)
-    execute_process(COMMAND ${OUTPUTFILE} RESULT_VARIABLE CUDA_RETURN_CODE OUTPUT_VARIABLE ARCH)
-    if(${CUDA_RETURN_CODE} EQUAL 0)
-	    SET(CUDA_SUCCESS "TRUE")
-    else() 
-        SET(CUDA_SUCCESS "FALSE")
-    endif() 
-    if (${CUDA_SUCCESS})
-        message(STATUS "CUDA Architecture: ${ARCH}")
-    else()
-        message(WARNING ${ARCH})
-    endif()
-
-    add_compile_options("-Wno-unused-command-line-argument;-Wno-unused-result;-Wno-deprecated-declarations;-Wno-unsupported-target-opt")
-    add_compile_options("$<$<CONFIG:DEBUG>:-g;-gcodeview;>")
-    add_compile_options("$<$<CONFIG:RELWITHDEBINFO>:-g;-gcodeview;>")
-    add_compile_options("-fuse-ld=ld;-fexceptions;--cuda-gpu-arch=sm_${ARCH};--cuda-path=${CUDA_TOOLKIT_ROOT_DIR}")
-else()
-    enable_language(CUDA)
-    set(CMAKE_CUDA_STANDARD 14)
-    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
-    set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
-endif()
+set(CMAKE_CUDA_STANDARD 14)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
 
 set(LIB_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/dependencies)
 
@@ -109,7 +80,7 @@ target_include_directories(${targetname}
     PRIVATE ${LIB_ROOT_DIR}/glm
     PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
-    PRIVATE ${CUDA_INCLUDE_DIRS}
+    PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
 )
 
 find_package(OpenGL REQUIRED)
@@ -121,7 +92,6 @@ target_link_libraries(${targetname}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE args
-    PRIVATE ${CUDA_LIBRARIES}
 )
 
 # ---------------- UNIT TESTS -----------------------
@@ -145,7 +115,7 @@ target_include_directories(${unit_test_name}
     PRIVATE ${LIB_ROOT_DIR}/glm
     PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
-    PRIVATE ${CUDA_INCLUDE_DIRS}
+    PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
 )
 target_compile_definitions(${unit_test_name} PRIVATE GLFW_INCLUDE_NONE)
 target_link_libraries(${unit_test_name}
@@ -153,5 +123,4 @@ target_link_libraries(${unit_test_name}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE gtest_main
-    PRIVATE ${CUDA_LIBRARIES}
 )
