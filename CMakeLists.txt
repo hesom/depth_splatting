@@ -109,6 +109,7 @@ target_include_directories(${targetname}
     PRIVATE ${LIB_ROOT_DIR}/glm
     PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
+    PRIVATE ${CUDA_INCLUDE_DIRS}
 )
 
 find_package(OpenGL REQUIRED)
@@ -120,6 +121,7 @@ target_link_libraries(${targetname}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE args
+    PRIVATE ${CUDA_LIBRARIES}
 )
 
 # ---------------- UNIT TESTS -----------------------
@@ -127,6 +129,8 @@ set(unit_test_name run_unit_tests)
 add_executable(${unit_test_name}
     tests/tests.cpp
     src/pointcloud.cpp
+    src/pointcloudcuda.cpp
+    src/pointcloudcuda.cu
     src/glad.c
     )
 set_target_properties(${unit_test_name} PROPERTIES
@@ -141,6 +145,7 @@ target_include_directories(${unit_test_name}
     PRIVATE ${LIB_ROOT_DIR}/glm
     PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
+    PRIVATE ${CUDA_INCLUDE_DIRS}
 )
 target_compile_definitions(${unit_test_name} PRIVATE GLFW_INCLUDE_NONE)
 target_link_libraries(${unit_test_name}
@@ -148,4 +153,5 @@ target_link_libraries(${unit_test_name}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE gtest_main
+    PRIVATE ${CUDA_LIBRARIES}
 )
