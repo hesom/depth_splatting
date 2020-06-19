@@ -57,8 +57,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   std::unique_ptr<std::istream> file_stream;
   std::vector<uint8_t> byte_buffer;
   byte_buffer = read_file_binary(path);
-  file_stream.reset(
-      new memory_stream((char *)byte_buffer.data(), byte_buffer.size()));
+  file_stream.reset(new memory_stream((char *)byte_buffer.data(), byte_buffer.size()));
 
   if (!file_stream || file_stream->fail())
     throw std::runtime_error("file_stream failed to open " + path);
@@ -70,23 +69,19 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   PlyFile file;
   file.parse_header(*file_stream);
 
-  std::cout << "\t[ply_header] Type: "
-            << (file.is_binary_file() ? "binary" : "ascii") << std::endl;
+  std::cout << "\t[ply_header] Type: " << (file.is_binary_file() ? "binary" : "ascii") << std::endl;
   for (const auto &c : file.get_comments())
     std::cout << "\t[ply_header] Comment: " << c << std::endl;
   for (const auto &c : file.get_info())
     std::cout << "\t[ply_header] Info: " << c << std::endl;
 
   for (const auto &e : file.get_elements()) {
-    std::cout << "\t[ply_header] element: " << e.name << " (" << e.size << ")"
-              << std::endl;
+    std::cout << "\t[ply_header] element: " << e.name << " (" << e.size << ")" << std::endl;
     for (const auto &p : e.properties) {
-      std::cout << "\t[ply_header] \tproperty: " << p.name
-                << " (type=" << tinyply::PropertyTable[p.propertyType].str
+      std::cout << "\t[ply_header] \tproperty: " << p.name << " (type=" << tinyply::PropertyTable[p.propertyType].str
                 << ")";
       if (p.isList)
-        std::cout << " (list_type=" << tinyply::PropertyTable[p.listType].str
-                  << ")";
+        std::cout << " (list_type=" << tinyply::PropertyTable[p.listType].str << ")";
       std::cout << std::endl;
     }
   }
@@ -96,8 +91,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   position = file.request_properties_from_element("vertex", {"x", "y", "z"});
   normal = file.request_properties_from_element("vertex", {"nx", "ny", "nz"});
 
-  color =
-      file.request_properties_from_element("vertex", {"red", "green", "blue"});
+  color = file.request_properties_from_element("vertex", {"red", "green", "blue"});
   confidence = file.request_properties_from_element("vertex", {"confidence"});
   radius = file.request_properties_from_element("vertex", {"radius"});
 
@@ -108,9 +102,8 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   read_timer.stop();
 
   const double parsing_time = read_timer.get() / 1000.f;
-  std::cout << "\tparsing " << size_mb << "mb in " << parsing_time
-            << " seconds [" << (size_mb / parsing_time) << " MBps]"
-            << std::endl;
+  std::cout << "\tparsing " << size_mb << "mb in " << parsing_time << " seconds [" << (size_mb / parsing_time)
+            << " MBps]" << std::endl;
 
   if (!position) {
     throw std::runtime_error("No point position in PLY file");
@@ -143,19 +136,17 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   auto t1 = std::async(std::launch::async, [&]() {
     size_t numVerticesBytes = position->buffer.size_bytes();
     std::memcpy(positions.data(), position->buffer.get(), numVerticesBytes);
-    std::transform(positions.begin(), positions.end(), positions.begin(),
-                   [](float3 position) {
-                     return float3{-position.x, -position.y, position.z};
-                   });
+    std::transform(positions.begin(), positions.end(), positions.begin(), [](float3 position) {
+      return float3{-position.x, -position.y, position.z};
+    });
   });
 
   auto t2 = std::async(std::launch::async, [&]() {
     size_t numVerticesBytes = normal->buffer.size_bytes();
     std::memcpy(normals.data(), normal->buffer.get(), numVerticesBytes);
-    std::transform(normals.begin(), normals.end(), normals.begin(),
-                   [](float3 normal) {
-                     return float3{-normal.x, -normal.y, normal.z};
-                   });
+    std::transform(normals.begin(), normals.end(), normals.begin(), [](float3 normal) {
+      return float3{-normal.x, -normal.y, normal.z};
+    });
   });
 
   auto t3 = std::async(std::launch::async, [&]() {
@@ -180,8 +171,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   t5.get();
 
   for (size_t i = 0; i < position->count; i++) {
-    points[i] =
-        Point{positions[i], normals[i], colors[i], confidences[i], radii[i]};
+    points[i] = Point{positions[i], normals[i], colors[i], confidences[i], radii[i]};
   }
   return points;
 }
@@ -190,14 +180,8 @@ void PointCloud::initBuffers() {
   // build circle
   std::vector<float> vertices{0.0f, 0.0f, 0.0f};
   for (int i = 0; i <= m_fans; i++) {
-    float x =
-        radius *
-        static_cast<float>(cos(
-            (static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
-    float y =
-        radius *
-        static_cast<float>(sin(
-            (static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
+    float x = radius * static_cast<float>(cos((static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
+    float y = radius * static_cast<float>(sin((static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
 
     vertices.push_back(x);
     vertices.push_back(y);
@@ -210,27 +194,22 @@ void PointCloud::initBuffers() {
   // upload circle
   glGenBuffers(1, &m_instance_vbo);
   glBindBuffer(GL_ARRAY_BUFFER, m_instance_vbo);
-  glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float),
-               vertices.data(), GL_STATIC_DRAW);
+  glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float),
-                        reinterpret_cast<void *>(0));
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), reinterpret_cast<void *>(0));
   glEnableVertexAttribArray(0);
 
   // upload per-point data
   glGenBuffers(1, &m_vbo);
   glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
   // store everything in the same buffer
-  glBufferData(GL_ARRAY_BUFFER, m_points.size() * sizeof(Point),
-               m_points.data(), GL_STATIC_DRAW);
+  glBufferData(GL_ARRAY_BUFFER, m_points.size() * sizeof(Point), m_points.data(), GL_STATIC_DRAW);
 
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Point),
-                        reinterpret_cast<void *>(offsetof(Point, position)));
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, position)));
   glEnableVertexAttribArray(1);
   glVertexAttribDivisor(1, 1);
 
-  glVertexAttribPointer(2, 3, GL_FLOAT, GL_TRUE, sizeof(Point),
-                        reinterpret_cast<void *>(offsetof(Point, normal)));
+  glVertexAttribPointer(2, 3, GL_FLOAT, GL_TRUE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, normal)));
   glEnableVertexAttribArray(2);
   glVertexAttribDivisor(2, 1);
 
@@ -239,8 +218,7 @@ void PointCloud::initBuffers() {
   glEnableVertexAttribArray(3);
   glVertexAttribDivisor(3, 1);
 
-  glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Point),
-                        reinterpret_cast<void *>(offsetof(Point, radius)));
+  glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, radius)));
   glEnableVertexAttribArray(4);
   glVertexAttribDivisor(4, 1);
 
@@ -249,9 +227,7 @@ void PointCloud::initBuffers() {
 
 std::string PointCloud::getVertexShaderSource() const { return SPLAT_VERT_STR; }
 
-std::string PointCloud::getFragmentShaderSource() const {
-  return SPLAT_FRAG_STR;
-}
+std::string PointCloud::getFragmentShaderSource() const { return SPLAT_FRAG_STR; }
 
 std::string PointCloud::getGeometryShaderSource() const { return ""; }
 
@@ -309,8 +285,7 @@ void PointCloud::initShaderProgram() {
   }
 }
 
-void PointCloud::setUniformVariables(const glm::mat4 &modelview,
-                                     const glm::mat4 &projection) const {
+void PointCloud::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   glUseProgram(m_program);
   auto modelviewLoc = glGetUniformLocation(m_program, "modelview");
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
@@ -318,8 +293,7 @@ void PointCloud::setUniformVariables(const glm::mat4 &modelview,
   glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
 }
 
-void PointCloud::render(const glm::mat4 &modelview,
-                        const glm::mat4 &projection) const {
+void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
 

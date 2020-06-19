@@ -10,7 +10,6 @@ private:
 public:
   virtual ~IRenderable(){};
 
-  virtual void render(const glm::mat4 &modelview,
-                      const glm::mat4 &projection) const = 0;
+  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const = 0;
 };
 } // namespace splatting

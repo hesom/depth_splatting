@@ -40,8 +40,7 @@ const float NEAR = 0.01f;
 const float FAR = 8.0f;
 
 void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
-void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id,
-                            GLenum severity, GLsizei length,
+void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
                             const char *message, const void *userParam);
 
 int main(int argc, char **argv) {
@@ -49,26 +48,20 @@ int main(int argc, char **argv) {
 
   unsigned int numLayers = DEFAULT_NUM_LAYERS;
   args::ArgumentParser parser("Splatting research program");
-  args::Group method(parser, "Specify the rendering method",
-                     args::Group::Validators::AtMostOne);
+  args::Group method(parser, "Specify the rendering method", args::Group::Validators::AtMostOne);
   args::Command basic(method, "basic", "Basic splatting");
   args::Command ewa(method, "ewa", "EWA-like splatting");
   args::Command acc(method, "acc", "novel per-pixel accumulation method");
-  args::Command peel(method, "peel", "novel depth peeling method",
-                     [&](args::Subparser &parser) {
-                       args::ValueFlag<unsigned int> layers(
-                           parser, "layers",
-                           "Number of layers for depth peeling",
-                           {"layers", 'l'}, DEFAULT_NUM_LAYERS);
-                       parser.Parse();
-                       numLayers = layers.Get();
-                     });
+  args::Command peel(method, "peel", "novel depth peeling method", [&](args::Subparser &parser) {
+    args::ValueFlag<unsigned int> layers(parser, "layers", "Number of layers for depth peeling", {"layers", 'l'},
+                                         DEFAULT_NUM_LAYERS);
+    parser.Parse();
+    numLayers = layers.Get();
+  });
 
-  args::Group arguments(parser, "arguments", args::Group::Validators::DontCare,
-                        args::Options::Global);
+  args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
-  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"},
-                                    std::string("./models/scene0_anim2.ply"));
+  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
 
   parser.RequireCommand(false);
 
@@ -82,9 +75,7 @@ int main(int argc, char **argv) {
   }
 
   GLFWwindow *window;
-  glfwSetErrorCallback([](int error, const char *description) {
-    fprintf(stderr, "Error: %s\n", description);
-  });
+  glfwSetErrorCallback([](int error, const char *description) { fprintf(stderr, "Error: %s\n", description); });
   if (!glfwInit()) {
     throw std::runtime_error("Failed to initialize GLFW");
   }
@@ -94,8 +85,7 @@ int main(int argc, char **argv) {
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
   glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
 
-  window =
-      glfwCreateWindow(WIDTH, HEIGHT, WINDOW_TITLE.c_str(), nullptr, nullptr);
+  window = glfwCreateWindow(WIDTH, HEIGHT, WINDOW_TITLE.c_str(), nullptr, nullptr);
   if (!window) {
     glfwTerminate();
     throw std::runtime_error("Failed to create window");
@@ -104,8 +94,7 @@ int main(int argc, char **argv) {
   Camera camera;
   glfwSetWindowUserPointer(window, &camera);
 
-  glfwSetCursorPosCallback(window, [](GLFWwindow *window, double xpos,
-                                      double ypos) {
+  glfwSetCursorPosCallback(window, [](GLFWwindow *window, double xpos, double ypos) {
     Camera *camera = static_cast<Camera *>(glfwGetWindowUserPointer(window));
     static bool firstMouse = true;
     static double lastX;
@@ -126,9 +115,7 @@ int main(int argc, char **argv) {
   });
 
   glfwSetFramebufferSizeCallback(window,
-                                 [](GLFWwindow *window, int width, int height) {
-                                   glViewport(0, 0, width, height);
-                                 });
+                                 [](GLFWwindow *window, int width, int height) { glViewport(0, 0, width, height); });
 
   glfwMakeContextCurrent(window);
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
@@ -142,8 +129,7 @@ int main(int argc, char **argv) {
     glEnable(GL_DEBUG_OUTPUT);
     glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
     glDebugMessageCallback(glDebugOutput, nullptr);
-    glDebugMessageControl(GL_DEBUG_SOURCE_API, GL_DEBUG_TYPE_ERROR,
-                          GL_DONT_CARE, 0, nullptr, GL_TRUE);
+    glDebugMessageControl(GL_DEBUG_SOURCE_API, GL_DEBUG_TYPE_ERROR, GL_DONT_CARE, 0, nullptr, GL_TRUE);
   }
 #endif
 
@@ -160,8 +146,7 @@ int main(int argc, char **argv) {
     } else if (acc) {
       pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
     } else if (peel) {
-      pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT,
-                                                numLayers);
+      pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
     } else {
       std::vector<Point> testPoints;
       Point p1;
@@ -187,8 +172,7 @@ int main(int argc, char **argv) {
     while (!glfwWindowShouldClose(window)) {
       int width, height;
       glfwGetFramebufferSize(window, &width, &height);
-      auto projection = glm::perspective(
-          glm::radians(60.0f), (float)width / (float)height, NEAR, FAR);
+      auto projection = glm::perspective(glm::radians(60.0f), (float)width / (float)height, NEAR, FAR);
       auto view = camera.GetViewMatrix();
       double currentFrame = glfwGetTime();
       double deltaTime = glfwGetTime() - lastFrame;
@@ -227,8 +211,7 @@ void processInput(GLFWwindow *window, Camera &camera, double deltaTime) {
     camera.ProcessKeyboard(DOWN, deltaTime);
 }
 
-void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id,
-                            GLenum severity, GLsizei length,
+void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
                             const char *message, const void *userParam) {
   // ignore non-significant error/warning codes
   if (id == 131169 || id == 131185 || id == 131218 || id == 131204)

@@ -22,8 +22,7 @@ protected:
   virtual void initShaderProgram() override;
   virtual std::string getVertexShaderSource() const override;
   virtual std::string getFragmentShaderSource() const override;
-  virtual void setUniformVariables(const glm::mat4 &modelview,
-                                   const glm::mat4 &projection) const override;
+  virtual void setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
 
 public:
   PointCloudEwa(int fbWidth, int fbHeight);
@@ -31,7 +30,6 @@ public:
   PointCloudEwa(const std::string &filePath, int fbWidth, int fbHeight);
   virtual ~PointCloudEwa();
 
-  virtual void render(const glm::mat4 &modelview,
-                      const glm::mat4 &projection) const override;
+  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
 };
 } // namespace splatting

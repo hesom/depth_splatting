@@ -12,8 +12,7 @@
 #include <iostream>
 
 namespace splatting {
-PointCloudEwa::PointCloudEwa(int fbWidth, int fbHeight)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudEwa::PointCloudEwa(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   Point p;
   p.position = {1.0f, 1.0f, -10.0f};
   p.normal = {0.0f, 0.0f, 1.0f};
@@ -26,16 +25,14 @@ PointCloudEwa::PointCloudEwa(int fbWidth, int fbHeight)
   initBuffers();
   initShaderProgram();
 }
-PointCloudEwa::PointCloudEwa(const std::vector<Point> &points, int fbWidth,
-                             int fbHeight)
+PointCloudEwa::PointCloudEwa(const std::vector<Point> &points, int fbWidth, int fbHeight)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   m_points = points;
 
   initBuffers();
   initShaderProgram();
 }
-PointCloudEwa::PointCloudEwa(const std::string &filePath, int fbWidth,
-                             int fbHeight)
+PointCloudEwa::PointCloudEwa(const std::string &filePath, int fbWidth, int fbHeight)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   m_points = readPLY(filePath);
   initBuffers();
@@ -61,37 +58,29 @@ void PointCloudEwa::initBuffers() {
 
   glGenTextures(1, &m_depthAccTexture);
   glBindTexture(GL_TEXTURE_2D, m_depthAccTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                 m_frameBufferHeight);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
 
   glGenTextures(1, &m_colorAccTexture);
   glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                 m_frameBufferHeight);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
 
   glGenTextures(1, &m_counterTexture);
   glBindTexture(GL_TEXTURE_2D, m_counterTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                 m_frameBufferHeight);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
 
   glBindTexture(GL_TEXTURE_2D, 0);
 
   glGenRenderbuffers(1, &m_depthBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, m_depthBuffer);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8,
-                        m_frameBufferWidth, m_frameBufferHeight);
+  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, m_frameBufferWidth, m_frameBufferHeight);
   glBindRenderbuffer(GL_RENDERBUFFER, 0);
 
   glGenFramebuffers(1, &m_fbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                         m_colorAccTexture, 0);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D,
-                         m_counterTexture, 0);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D,
-                         m_depthAccTexture, 0);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-                            GL_RENDERBUFFER, m_depthBuffer);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_colorAccTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_counterTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, m_depthAccTexture, 0);
+  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_depthBuffer);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
   glGenVertexArrays(1, &m_quadVao);
@@ -99,18 +88,14 @@ void PointCloudEwa::initBuffers() {
   glGenBuffers(1, &m_quadVbo);
   glBindBuffer(GL_ARRAY_BUFFER, m_quadVbo);
   float quadVertices[] = {// positions   // texCoords
-                          -1.0f, 1.0f, 0.0f, 1.0f,  -1.0f, -1.0f,
-                          0.0f,  0.0f, 1.0f, -1.0f, 1.0f,  0.0f,
+                          -1.0f, 1.0f, 0.0f, 1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 1.0f, -1.0f, 1.0f, 0.0f,
 
-                          -1.0f, 1.0f, 0.0f, 1.0f,  1.0f,  -1.0f,
-                          1.0f,  0.0f, 1.0f, 1.0f,  1.0f,  1.0f};
-  glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices,
-               GL_STATIC_DRAW);
+                          -1.0f, 1.0f, 0.0f, 1.0f, 1.0f,  -1.0f, 1.0f, 0.0f, 1.0f, 1.0f,  1.0f, 1.0f};
+  glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
   glEnableVertexAttribArray(1);
-  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
-                        (void *)(2 * sizeof(float)));
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
 }
 
 void PointCloudEwa::initShaderProgram() {
@@ -183,16 +168,11 @@ void PointCloudEwa::initShaderProgram() {
   glDeleteShader(fragmentShader);
 }
 
-std::string PointCloudEwa::getVertexShaderSource() const {
-  return SPLAT_VERT_STR;
-}
+std::string PointCloudEwa::getVertexShaderSource() const { return SPLAT_VERT_STR; }
 
-std::string PointCloudEwa::getFragmentShaderSource() const {
-  return SPLATCOUNT_FRAG_STR;
-}
+std::string PointCloudEwa::getFragmentShaderSource() const { return SPLATCOUNT_FRAG_STR; }
 
-void PointCloudEwa::setUniformVariables(const glm::mat4 &modelview,
-                                        const glm::mat4 &projection) const {
+void PointCloudEwa::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   PointCloud::setUniformVariables(modelview, projection);
 
   glUseProgram(m_visibilityPassProgram);
@@ -210,8 +190,7 @@ void PointCloudEwa::setUniformVariables(const glm::mat4 &modelview,
   glUniform1i(counterLoc, 2);
 }
 
-void PointCloudEwa::render(const glm::mat4 &modelview,
-                           const glm::mat4 &projection) const {
+void PointCloudEwa::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
 
@@ -230,8 +209,7 @@ void PointCloudEwa::render(const glm::mat4 &modelview,
   glEnable(GL_BLEND);
   glBlendEquationSeparate(GL_FUNC_ADD, GL_MIN);
   glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
-  GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1,
-                          GL_COLOR_ATTACHMENT2};
+  GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2};
   glDrawBuffers(3, drawBuffers);
   glUseProgram(m_program);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());

@@ -26,8 +26,7 @@ inline std::vector<uint8_t> read_file_binary(const std::string &pathToFile) {
     if (file.read((char *)fileBufferBytes.data(), sizeBytes))
       return fileBufferBytes;
   } else
-    throw std::runtime_error("could not open binary ifstream to path " +
-                             pathToFile);
+    throw std::runtime_error("could not open binary ifstream to path " + pathToFile);
   return fileBufferBytes;
 }
 
@@ -37,13 +36,11 @@ struct memory_buffer : public std::streambuf {
   size_t size;
 
   memory_buffer(char const *first_elem, size_t size)
-      : p_start(const_cast<char *>(first_elem)), p_end(p_start + size),
-        size(size) {
+      : p_start(const_cast<char *>(first_elem)), p_end(p_start + size), size(size) {
     setg(p_start, p_start, p_end);
   }
 
-  pos_type seekoff(off_type off, std::ios_base::seekdir dir,
-                   std::ios_base::openmode which) override {
+  pos_type seekoff(off_type off, std::ios_base::seekdir dir, std::ios_base::openmode which) override {
     if (dir == std::ios_base::cur)
       gbump(static_cast<int>(off));
     else
@@ -58,9 +55,7 @@ struct memory_buffer : public std::streambuf {
 
 struct memory_stream : virtual memory_buffer, public std::istream {
   memory_stream(char const *first_elem, size_t size)
-      : memory_buffer(first_elem, size), std::istream(
-                                             static_cast<std::streambuf *>(
-                                                 this)) {}
+      : memory_buffer(first_elem, size), std::istream(static_cast<std::streambuf *>(this)) {}
 };
 
 class manual_timer {
@@ -70,10 +65,7 @@ class manual_timer {
 public:
   void start() { t0 = std::chrono::high_resolution_clock::now(); }
   void stop() {
-    timestamp = std::chrono::duration<double>(
-                    std::chrono::high_resolution_clock::now() - t0)
-                    .count() *
-                1000.0;
+    timestamp = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count() * 1000.0;
   }
   const double &get() { return timestamp; }
 };
@@ -109,8 +101,7 @@ inline bool checkShader(GLuint shaderId, GLuint type) {
 
   if (!success) {
     glGetShaderInfoLog(shaderId, 512, nullptr, infoLog);
-    std::cout << "ERROR::SHADER::" << typeString << "::COMPILATION::FAILED\n"
-              << infoLog << std::endl;
+    std::cout << "ERROR::SHADER::" << typeString << "::COMPILATION::FAILED\n" << infoLog << std::endl;
     return false;
   }
 
@@ -131,8 +122,7 @@ inline bool checkProgram(GLuint program) {
   return true;
 }
 
-inline bool replace(std::string &str, const std::string &from,
-                    const std::string &to) {
+inline bool replace(std::string &str, const std::string &from, const std::string &to) {
   size_t start_pos = str.find(from);
   if (start_pos == std::string::npos)
     return false;
@@ -142,12 +132,9 @@ inline bool replace(std::string &str, const std::string &from,
 
 } // namespace splatting
 
-template <typename T>
-void check(T result, char const *const func, const char *const file,
-           int const line) {
+template <typename T> void check(T result, char const *const func, const char *const file, int const line) {
   if (result) {
-    fprintf(stderr, "CUDA error at %s:%d code=%d \"%s\" \n", file, line,
-            static_cast<unsigned int>(result), func);
+    fprintf(stderr, "CUDA error at %s:%d code=%d \"%s\" \n", file, line, static_cast<unsigned int>(result), func);
     // Make sure we call CUDA Device Reset before exiting
     cudaDeviceReset();
     throw std::runtime_error("Cuda error");

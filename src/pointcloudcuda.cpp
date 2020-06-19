@@ -5,8 +5,7 @@
 #include "utils.h"
 
 namespace splatting {
-PointCloudCUDA::PointCloudCUDA(int fbWidth, int fbHeight)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudCUDA::PointCloudCUDA(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   Point p;
   p.position = {1.0f, 1.0f, -10.0f};
   p.normal = {0.0f, 0.0f, 1.0f};
@@ -19,8 +18,7 @@ PointCloudCUDA::PointCloudCUDA(int fbWidth, int fbHeight)
   initShaderProgram();
 }
 
-PointCloudCUDA::PointCloudCUDA(const std::vector<Point> &points, int fbWidth,
-                               int fbHeight)
+PointCloudCUDA::PointCloudCUDA(const std::vector<Point> &points, int fbWidth, int fbHeight)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   m_points = points;
 
@@ -28,8 +26,7 @@ PointCloudCUDA::PointCloudCUDA(const std::vector<Point> &points, int fbWidth,
   initShaderProgram();
 }
 
-PointCloudCUDA::PointCloudCUDA(const std::string &filePath, int fbWidth,
-                               int fbHeight)
+PointCloudCUDA::PointCloudCUDA(const std::string &filePath, int fbWidth, int fbHeight)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   m_points = readPLY(filePath);
   initBuffers();
@@ -51,21 +48,17 @@ void PointCloudCUDA::initBuffers() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, m_frameBufferWidth,
-               m_frameBufferHeight, 0, GL_RGBA, GL_FLOAT, nullptr);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight, 0, GL_RGBA, GL_FLOAT, nullptr);
 
   glBindTexture(GL_TEXTURE_2D, 0);
 
-  checkCudaErrors(cudaGraphicsGLRegisterImage(
-      &m_colorTextureResource, m_colorAccTexture, GL_TEXTURE_2D,
-      cudaGraphicsRegisterFlagsSurfaceLoadStore));
+  checkCudaErrors(cudaGraphicsGLRegisterImage(&m_colorTextureResource, m_colorAccTexture, GL_TEXTURE_2D,
+                                              cudaGraphicsRegisterFlagsSurfaceLoadStore));
 
   cudaGraphicsMapResources(1, &m_colorTextureResource);
 
-  checkCudaErrors(cudaGraphicsSubResourceGetMappedArray(
-      &m_colorArray, m_colorTextureResource, 0, 0));
+  checkCudaErrors(cudaGraphicsSubResourceGetMappedArray(&m_colorArray, m_colorTextureResource, 0, 0));
 }
 
-void PointCloudCUDA::render(const glm::mat4 &modelview,
-                            const glm::mat4 &projection) const {}
+void PointCloudCUDA::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {}
 } // namespace splatting

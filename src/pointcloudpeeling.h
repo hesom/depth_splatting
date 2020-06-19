@@ -29,13 +29,10 @@ protected:
 
 public:
   PointCloudPeeling(int fbWidth, int fbHeight, unsigned int numLayers);
-  PointCloudPeeling(const std::vector<Point> &points, int fbWidth, int fbHeight,
-                    unsigned int numLayers);
-  PointCloudPeeling(const std::string &filePath, int fbWidth, int fbHeight,
-                    unsigned int numLayers);
+  PointCloudPeeling(const std::vector<Point> &points, int fbWidth, int fbHeight, unsigned int numLayers);
+  PointCloudPeeling(const std::string &filePath, int fbWidth, int fbHeight, unsigned int numLayers);
   virtual ~PointCloudPeeling();
 
-  virtual void render(const glm::mat4 &modelview,
-                      const glm::mat4 &projection) const override;
+  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
 };
 } // namespace splatting

@@ -12,10 +12,8 @@
 #include <iostream>
 
 namespace splatting {
-PointCloudPeeling::PointCloudPeeling(int fbWidth, int fbHeight,
-                                     unsigned int numLayers)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight),
-      m_numLayers(numLayers) {
+PointCloudPeeling::PointCloudPeeling(int fbWidth, int fbHeight, unsigned int numLayers)
+    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight), m_numLayers(numLayers) {
   Point p;
   p.position = {1.0f, 1.0f, -10.0f};
   p.normal = {0.0f, 0.0f, 1.0f};
@@ -28,20 +26,16 @@ PointCloudPeeling::PointCloudPeeling(int fbWidth, int fbHeight,
   initBuffers();
   initShaderProgram();
 }
-PointCloudPeeling::PointCloudPeeling(const std::vector<Point> &points,
-                                     int fbWidth, int fbHeight,
+PointCloudPeeling::PointCloudPeeling(const std::vector<Point> &points, int fbWidth, int fbHeight,
                                      unsigned int numLayers)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight),
-      m_numLayers(numLayers) {
+    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight), m_numLayers(numLayers) {
   m_points = points;
 
   initBuffers();
   initShaderProgram();
 }
-PointCloudPeeling::PointCloudPeeling(const std::string &filePath, int fbWidth,
-                                     int fbHeight, unsigned int numLayers)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight),
-      m_numLayers(numLayers) {
+PointCloudPeeling::PointCloudPeeling(const std::string &filePath, int fbWidth, int fbHeight, unsigned int numLayers)
+    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight), m_numLayers(numLayers) {
   m_points = readPLY(filePath);
   initBuffers();
   initShaderProgram();
@@ -53,15 +47,13 @@ void PointCloudPeeling::initBuffers() {
   GLint maxUnits;
   glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxUnits);
   if (maxUnits / 4 < m_numLayers) {
-    throw std::runtime_error(
-        "Number of layers too large for available texture units");
+    throw std::runtime_error("Number of layers too large for available texture units");
   }
 
   glGenTextures(2, m_depthBufferTexture);
   for (int i = 0; i < 2; i++) {
     glBindTexture(GL_TEXTURE_2D, m_depthBufferTexture[i]);
-    glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT24, m_frameBufferWidth,
-                   m_frameBufferHeight);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT24, m_frameBufferWidth, m_frameBufferHeight);
   }
 
   m_colorLayerTexture = new GLuint[m_numLayers];
@@ -72,29 +64,25 @@ void PointCloudPeeling::initBuffers() {
   glGenTextures(m_numLayers, m_colorLayerTexture);
   for (int i = 0; i < m_numLayers; i++) {
     glBindTexture(GL_TEXTURE_2D, m_colorLayerTexture[i]);
-    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                   m_frameBufferHeight);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
   }
 
   glGenTextures(m_numLayers, m_normalLayerTexture);
   for (int i = 0; i < m_numLayers; i++) {
     glBindTexture(GL_TEXTURE_2D, m_normalLayerTexture[i]);
-    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                   m_frameBufferHeight);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
   }
 
   glGenTextures(m_numLayers, m_centerLayerTexture);
   for (int i = 0; i < m_numLayers; i++) {
     glBindTexture(GL_TEXTURE_2D, m_centerLayerTexture[i]);
-    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                   m_frameBufferHeight);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
   }
 
   glGenTextures(m_numLayers, m_positionLayerTexture);
   for (int i = 0; i < m_numLayers; i++) {
     glBindTexture(GL_TEXTURE_2D, m_positionLayerTexture[i]);
-    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                   m_frameBufferHeight);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
   }
 
   glGenVertexArrays(1, &m_quadVao);
@@ -102,18 +90,14 @@ void PointCloudPeeling::initBuffers() {
   glGenBuffers(1, &m_quadVbo);
   glBindBuffer(GL_ARRAY_BUFFER, m_quadVbo);
   float quadVertices[] = {// positions   // texCoords
-                          -1.0f, 1.0f, 0.0f, 1.0f,  -1.0f, -1.0f,
-                          0.0f,  0.0f, 1.0f, -1.0f, 1.0f,  0.0f,
+                          -1.0f, 1.0f, 0.0f, 1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 1.0f, -1.0f, 1.0f, 0.0f,
 
-                          -1.0f, 1.0f, 0.0f, 1.0f,  1.0f,  -1.0f,
-                          1.0f,  0.0f, 1.0f, 1.0f,  1.0f,  1.0f};
-  glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices,
-               GL_STATIC_DRAW);
+                          -1.0f, 1.0f, 0.0f, 1.0f, 1.0f,  -1.0f, 1.0f, 0.0f, 1.0f, 1.0f,  1.0f, 1.0f};
+  glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
   glEnableVertexAttribArray(1);
-  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
-                        (void *)(2 * sizeof(float)));
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
 
   glGenFramebuffers(1, &m_fbo);
 
@@ -121,16 +105,12 @@ void PointCloudPeeling::initBuffers() {
   glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
   glGenTextures(1, &m_debugTexture);
   glBindTexture(GL_TEXTURE_2D, m_debugTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth,
-                 m_frameBufferHeight);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                         m_debugTexture, 0);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_debugTexture, 0);
   glGenTextures(1, &m_debugDepthBuffer);
   glBindTexture(GL_TEXTURE_2D, m_debugDepthBuffer);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT24, m_frameBufferWidth,
-                 m_frameBufferHeight);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
-                         m_debugDepthBuffer, 0);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT24, m_frameBufferWidth, m_frameBufferHeight);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_debugDepthBuffer, 0);
 
   glBindTexture(GL_TEXTURE_2D, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -195,8 +175,7 @@ void PointCloudPeeling::initShaderProgram() {
   glUniform1i(depthMapLoc, 0);
   const auto widthLoc = glGetUniformLocation(m_peelingProgram, "viewportWidth");
   glUniform1i(widthLoc, static_cast<float>(m_frameBufferWidth));
-  const auto heightLoc =
-      glGetUniformLocation(m_peelingProgram, "viewportHeight");
+  const auto heightLoc = glGetUniformLocation(m_peelingProgram, "viewportHeight");
   glUniform1i(heightLoc, static_cast<float>(m_frameBufferHeight));
   glUseProgram(0);
 
@@ -239,33 +218,28 @@ void PointCloudPeeling::initShaderProgram() {
   glUseProgram(m_finalPassProgram);
   for (int i = 0; i < m_numLayers; i++) {
     const std::string currTexName = "colorTexture[" + std::to_string(i) + "]";
-    const auto textureLoc =
-        glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
+    const auto textureLoc = glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
     glUniform1i(textureLoc, currTextureUnit);
     currTextureUnit++;
   }
 
   for (int i = 0; i < m_numLayers; i++) {
     const std::string currTexName = "normalTexture[" + std::to_string(i) + "]";
-    const auto textureLoc =
-        glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
+    const auto textureLoc = glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
     glUniform1i(textureLoc, currTextureUnit);
     currTextureUnit++;
   }
 
   for (int i = 0; i < m_numLayers; i++) {
     const std::string currTexName = "centerTexture[" + std::to_string(i) + "]";
-    const auto textureLoc =
-        glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
+    const auto textureLoc = glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
     glUniform1i(textureLoc, currTextureUnit);
     currTextureUnit++;
   }
 
   for (int i = 0; i < m_numLayers; i++) {
-    const std::string currTexName =
-        "positionTexture[" + std::to_string(i) + "]";
-    const auto textureLoc =
-        glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
+    const std::string currTexName = "positionTexture[" + std::to_string(i) + "]";
+    const auto textureLoc = glGetUniformLocation(m_finalPassProgram, currTexName.c_str());
     glUniform1i(textureLoc, currTextureUnit);
     currTextureUnit++;
   }
@@ -307,8 +281,7 @@ void PointCloudPeeling::initShaderProgram() {
   glUseProgram(0);
 }
 
-void PointCloudPeeling::render(const glm::mat4 &modelview,
-                               const glm::mat4 &projection) const {
+void PointCloudPeeling::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   int firstPass = 1;
 
   // peeling passes
@@ -325,39 +298,29 @@ void PointCloudPeeling::render(const glm::mat4 &modelview,
     const auto centerTargetTexture = m_centerLayerTexture[i];
 
     glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                           colorTargetTexture, 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D,
-                           normalTargetTexture, 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D,
-                           centerTargetTexture, 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT3, GL_TEXTURE_2D,
-                           positionTargetTexture, 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
-                           depthBuffer, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colorTargetTexture, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, normalTargetTexture, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, centerTargetTexture, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT3, GL_TEXTURE_2D, positionTargetTexture, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthBuffer, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, compareDepthBuffer);
-    GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1,
-                            GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
+    GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
     glDrawBuffers(4, drawBuffers);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     // uniforms
-    const auto modelviewLoc =
-        glGetUniformLocation(m_peelingProgram, "modelview");
+    const auto modelviewLoc = glGetUniformLocation(m_peelingProgram, "modelview");
     glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
-    const auto projectionLoc =
-        glGetUniformLocation(m_peelingProgram, "projection");
+    const auto projectionLoc = glGetUniformLocation(m_peelingProgram, "projection");
     glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-    const auto firstpassLoc =
-        glGetUniformLocation(m_peelingProgram, "firstPass");
+    const auto firstpassLoc = glGetUniformLocation(m_peelingProgram, "firstPass");
     glUniform1i(firstpassLoc, firstPass);
 
     firstPass = 0;
 
     glBindVertexArray(m_vao);
-    glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3,
-                          m_points.size());
+    glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
   }
   glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
 
