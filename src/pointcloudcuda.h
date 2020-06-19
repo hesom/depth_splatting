@@ -13,9 +13,15 @@ private:
   int m_frameBufferHeight;
   cudaGraphicsResource_t m_colorTextureResource;
   cudaArray_t m_colorArray;
+  GLuint m_quadVao;
+  GLuint m_quadVbo;
+
+  void testDrawToScreen() const;
 
 protected:
   virtual void initBuffers() override;
+  virtual std::string getVertexShaderSource() const override;
+  virtual std::string getFragmentShaderSource() const override;
 
 public:
   PointCloudCUDA(int fbWidth, int fbHeight);

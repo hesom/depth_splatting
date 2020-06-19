@@ -4,6 +4,9 @@
 
 #include "utils.h"
 
+#include "copy.frag.h"
+#include "fullscreenquad.vert.h"
+
 namespace splatting {
 PointCloudCUDA::PointCloudCUDA(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   Point p;
@@ -52,13 +55,40 @@ void PointCloudCUDA::initBuffers() {
 
   glBindTexture(GL_TEXTURE_2D, 0);
 
+  glGenVertexArrays(1, &m_quadVao);
+  glBindVertexArray(m_quadVao);
+  glGenBuffers(1, &m_quadVbo);
+  glBindBuffer(GL_ARRAY_BUFFER, m_quadVbo);
+  float quadVertices[] = {// positions   // texCoords
+                          -1.0f, 1.0f, 0.0f, 1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 1.0f, -1.0f, 1.0f, 0.0f,
+
+                          -1.0f, 1.0f, 0.0f, 1.0f, 1.0f,  -1.0f, 1.0f, 0.0f, 1.0f, 1.0f,  1.0f, 1.0f};
+  glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
+  glEnableVertexAttribArray(0);
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
+
   checkCudaErrors(cudaGraphicsGLRegisterImage(&m_colorTextureResource, m_colorAccTexture, GL_TEXTURE_2D,
                                               cudaGraphicsRegisterFlagsSurfaceLoadStore));
 
-  cudaGraphicsMapResources(1, &m_colorTextureResource);
+  checkCudaErrors(cudaGraphicsMapResources(1, &m_colorTextureResource));
 
   checkCudaErrors(cudaGraphicsSubResourceGetMappedArray(&m_colorArray, m_colorTextureResource, 0, 0));
 }
 
-void PointCloudCUDA::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {}
+std::string PointCloudCUDA::getVertexShaderSource() const { return FULLSCREENQUAD_VERT_STR; }
+
+std::string PointCloudCUDA::getFragmentShaderSource() const { return COPY_FRAG_STR; }
+
+void PointCloudCUDA::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
+  testDrawToScreen();
+  glUseProgram(m_program);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
+  glUniform1i(glGetUniformLocation(m_program, "colorTexture"), 0);
+  glBindVertexArray(m_quadVao);
+
+  glDrawArrays(GL_TRIANGLES, 0, 6);
+}
 } // namespace splatting
