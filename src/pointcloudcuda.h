@@ -16,6 +16,8 @@ private:
   GLuint m_quadVao;
   GLuint m_quadVbo;
 
+  Point *m_devPtr; // gpu pointer to point cloud data
+
   void testDrawToScreen() const;
 
 protected:
