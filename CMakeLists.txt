@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.17)
-project(depth_splatting LANGUAGES CUDA CXX)
+project(depth_splatting LANGUAGES CXX C)
 
 include(cmake/StringifyShaders.cmake)
 
@@ -16,10 +16,40 @@ set(ARGS_BUILD_UNITTESTS OFF CACHE BOOL "" FORCE)
 set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CUDA_STANDARD 14)
-set(CMAKE_CUDA_STANDARD_REQUIRED ON)
-set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
+
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+# set cuda compiler to Clang too
+    set(USE_CLANG ON)
+    find_package(CUDA REQUIRED)
+    list(APPEND CMAKE_CXX_SOURCE_FILE_EXTENSIONS cu)
+    SET(OUTPUTFILE ${CMAKE_CURRENT_BINARY_DIR}/cuda_script) # No suffix required
+    SET(CUDAFILE ${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_cuda.cu)
+    execute_process(COMMAND clang -fuse-ld=ld -fexceptions --cuda-gpu-arch=sm_62 --cuda-path=${CUDA_TOOLKIT_ROOT_DIR} -L${CUDA_TOOLKIT_ROOT_DIR}/lib64 -lcudart ${CUDAFILE} -o ${OUTPUTFILE})
+    execute_process(COMMAND clang --version)
+    execute_process(COMMAND ${OUTPUTFILE} RESULT_VARIABLE CUDA_RETURN_CODE OUTPUT_VARIABLE ARCH)
+    if(${CUDA_RETURN_CODE} EQUAL 0)
+	    SET(CUDA_SUCCESS "TRUE")
+    else() 
+        SET(CUDA_SUCCESS "FALSE")
+    endif() 
+    if (${CUDA_SUCCESS})
+        message(STATUS "CUDA Architecture: ${ARCH}")
+    else()
+        message(WARNING ${ARCH})
+    endif()
+
+    add_compile_options("-Wno-unused-command-line-argument;-Wno-unused-result;-Wno-deprecated-declarations;-Wno-unsupported-target-opt")
+    add_compile_options("$<$<CONFIG:DEBUG>:-g;-gcodeview;>")
+    add_compile_options("$<$<CONFIG:RELWITHDEBINFO>:-g;-gcodeview;>")
+    add_compile_options("-fuse-ld=ld;-fexceptions;--cuda-gpu-arch=sm_${ARCH};--cuda-path=${CUDA_TOOLKIT_ROOT_DIR}")
+else()
+    enable_language(CUDA)
+    set(CMAKE_CUDA_STANDARD 14)
+    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+    set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
+endif()
 
 set(LIB_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/dependencies)
 
@@ -77,7 +107,7 @@ target_include_directories(${targetname}
     PRIVATE ${LIB_ROOT_DIR}/glad
     PRIVATE ${LIB_ROOT_DIR}/KHR
     PRIVATE ${LIB_ROOT_DIR}/glm
-    PRIVATE ${SRC}
+    PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
 )
 
