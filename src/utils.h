@@ -132,13 +132,12 @@ inline bool replace(std::string &str, const std::string &from, const std::string
 
 } // namespace splatting
 
-template <typename T> void check(T result, char const *const func, const char *const file, int const line) {
-  if (result) {
-    fprintf(stderr, "CUDA error at %s:%d code=%d \"%s\" \n", file, line, static_cast<unsigned int>(result), func);
-    // Make sure we call CUDA Device Reset before exiting
-    cudaDeviceReset();
-    throw std::runtime_error("Cuda error");
+#define checkCudaErrors(ans)                                                                                           \
+  { gpuAssert((ans), __FILE__, __LINE__); }
+inline void gpuAssert(cudaError_t code, const char *file, int line, bool abort = true) {
+  if (code != cudaSuccess) {
+    fprintf(stderr, "GPUassert: %s %s %d\n", cudaGetErrorString(code), file, line);
+    if (abort)
+      exit(code);
   }
 }
-
-#define checkCudaErrors(val) check((val), #val, __FILE__, __LINE__)

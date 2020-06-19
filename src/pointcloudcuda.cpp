@@ -78,7 +78,7 @@ void PointCloudCUDA::initBuffers() {
 
   // init point cloud on gpu
   checkCudaErrors(cudaMalloc(&m_devPtr, this->size() * sizeof(Point)));
-  checkCudaErrors(cudaMemcpy(m_devPtr, m_points.data(), this->size() * sizeof(Point), cudaMemcpyHostToDevice));
+  checkCudaErrors(cudaMemcpy(m_devPtr, m_points.data(), m_points.size() * sizeof(Point), cudaMemcpyHostToDevice));
 }
 
 std::string PointCloudCUDA::getVertexShaderSource() const { return FULLSCREENQUAD_VERT_STR; }
@@ -86,7 +86,7 @@ std::string PointCloudCUDA::getVertexShaderSource() const { return FULLSCREENQUA
 std::string PointCloudCUDA::getFragmentShaderSource() const { return COPY_FRAG_STR; }
 
 void PointCloudCUDA::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
-  testDrawToScreen();
+  testDrawToScreen(modelview, projection);
   glUseProgram(m_program);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);

@@ -9,7 +9,7 @@
 #include "types.h"
 
 namespace splatting {
-struct Point {
+struct alignas(16) Point {
   float3 position;
   float3 normal;
   uchar3 color;

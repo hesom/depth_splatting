@@ -18,7 +18,7 @@ private:
 
   Point *m_devPtr; // gpu pointer to point cloud data
 
-  void testDrawToScreen() const;
+  void testDrawToScreen(const glm::mat4 &modelview, const glm::mat4 &projection) const;
 
 protected:
   virtual void initBuffers() override;
