@@ -79,6 +79,8 @@ void PointCloudCUDA::initBuffers() {
   // init point cloud on gpu
   checkCudaErrors(cudaMalloc(&m_devPtr, this->size() * sizeof(Point)));
   checkCudaErrors(cudaMemcpy(m_devPtr, m_points.data(), m_points.size() * sizeof(Point), cudaMemcpyHostToDevice));
+
+  cudaGraphicsUnmapResources(1, &m_colorTextureResource);
 }
 
 std::string PointCloudCUDA::getVertexShaderSource() const { return FULLSCREENQUAD_VERT_STR; }

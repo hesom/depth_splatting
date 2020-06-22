@@ -163,9 +163,10 @@ int main(int argc, char **argv) {
       p2.confidence = 10.0f;
       p2.radius = 2.0f;
       testPoints.push_back(p2);
-      // pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT,
-      // numLayers); pcl = std::make_unique<PointCloud>(testPoints);
-      pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
+      // pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT, numLayers);
+      pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+      // pcl = std::make_unique<PointCloud>(testPoints);
+      // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
     }
 
     double lastFrame = 0.0f;
