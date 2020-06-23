@@ -61,6 +61,7 @@ if __name__ == "__main__":
 
         return res / (line1(x) + line2(x))
 
+    x = np.linspace(0, 1)
     ewa = f(x)
 
     plt.plot(x, ewa)

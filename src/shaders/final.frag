@@ -4,28 +4,26 @@ out vec4 FragColor;
 
 in vec2 TexCoords;
 
-layout(location=0) uniform sampler2D colorAccTexture;
-layout(location=1) uniform sampler2D depthAccTexture;
-layout(location=2) uniform sampler2D counterTexture;
+layout(location = 0) uniform sampler2D colorAccTexture;
+layout(location = 1) uniform sampler2D depthAccTexture;
+layout(location = 2) uniform sampler2D counterTexture;
 
-float LinearizeDepth(vec2 uv)
-{
-    float far = 8.0f;
-    float near = 0.01f;
-    float z = texture(depthAccTexture, uv).x;
-    float counter = texture(counterTexture, TexCoords).r;
-    z /= counter;
-    z = z * 2.0 - 1.0; // back to NDC 
-    return (2.0 * near * far) / (far + near - z * (far - near));	
+float LinearizeDepth(vec2 uv) {
+  float far = 8.0f;
+  float near = 0.01f;
+  float z = texture(depthAccTexture, uv).x;
+  float counter = texture(counterTexture, TexCoords).r;
+  z /= counter;
+  z = z * 2.0 - 1.0; // back to NDC
+  return (2.0 * near * far) / (far + near - z * (far - near));
 }
 
-void main()
-{
-    vec4 color = texture(colorAccTexture, TexCoords);
-    float counter = texture(counterTexture, TexCoords).r;
-    float d = texture(depthAccTexture, TexCoords).r;
-    color /= counter;
-    d = LinearizeDepth(TexCoords);
-    FragColor = vec4(color.rgb, 1.0);
-    gl_FragDepth = d;
+void main() {
+  vec4 color = texture(colorAccTexture, TexCoords);
+  float counter = texture(counterTexture, TexCoords).r;
+  float d = texture(depthAccTexture, TexCoords).r;
+  color /= counter;
+  d = LinearizeDepth(TexCoords);
+  FragColor = vec4(counter / 10);
+  gl_FragDepth = d;
 }

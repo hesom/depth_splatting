@@ -21,6 +21,7 @@
 #include "pointcloudcuda.h"
 #include "pointcloudewa.h"
 #include "pointcloudpeeling.h"
+#include "pointcloudrbf.h"
 
 // constants
 
@@ -53,6 +54,12 @@ int main(int argc, char **argv) {
   args::Command ewa(method, "ewa", "EWA-like splatting");
   args::Command acc(method, "acc", "novel per-pixel accumulation method");
   args::Command peel(method, "peel", "novel depth peeling method", [&](args::Subparser &parser) {
+    args::ValueFlag<unsigned int> layers(parser, "layers", "Number of layers for depth peeling", {"layers", 'l'},
+                                         DEFAULT_NUM_LAYERS);
+    parser.Parse();
+    numLayers = layers.Get();
+  });
+  args::Command rbf(method, "rbf", "novel radial basis function interpolation", [&](args::Subparser &parser) {
     args::ValueFlag<unsigned int> layers(parser, "layers", "Number of layers for depth peeling", {"layers", 'l'},
                                          DEFAULT_NUM_LAYERS);
     parser.Parse();
@@ -147,6 +154,8 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
     } else if (peel) {
       pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+    } else if (rbf) {
+      pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, numLayers);
     } else {
       std::vector<Point> testPoints;
       Point p1;
@@ -164,9 +173,10 @@ int main(int argc, char **argv) {
       p2.radius = 2.0f;
       testPoints.push_back(p2);
       // pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT, numLayers);
-      pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+      // pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
       // pcl = std::make_unique<PointCloud>(testPoints);
       // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
+      pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
     }
 
     double lastFrame = 0.0f;

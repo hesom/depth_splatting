@@ -49,6 +49,8 @@ stringify_shaders(
     peel.frag
     interpolate.frag
     copy.frag
+    rbfpeel.vert
+    rbfinterpolate.frag
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
@@ -63,6 +65,8 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/peel.frag.h
     ${GENERATED_HEADER_DIR}/interpolate.frag.h
     ${GENERATED_HEADER_DIR}/copy.frag.h
+    ${GENERATED_HEADER_DIR}/rbfinterpolate.frag.h
+    ${GENERATED_HEADER_DIR}/rbfpeel.vert.h
 )
 
 add_executable(${targetname}
