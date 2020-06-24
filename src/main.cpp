@@ -176,7 +176,8 @@ int main(int argc, char **argv) {
       // pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
       // pcl = std::make_unique<PointCloud>(testPoints);
       // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
-      pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
+      // pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
+      pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
     }
 
     double lastFrame = 0.0f;

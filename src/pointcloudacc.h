@@ -10,11 +10,17 @@ private:
   GLuint m_accCountTexture;
   int m_frameBufferWidth;
   int m_frameBufferHeight;
+  int m_numArrayLayers;
+  GLuint m_clearProgram;
+  GLuint m_quadVao;
+  GLuint m_quadVbo;
+  GLuint m_finalPassProgram;
 
 protected:
   virtual void initBuffers() override;
   virtual std::string getVertexShaderSource() const override;
   virtual std::string getFragmentShaderSource() const override;
+  virtual void initShaderProgram() override;
 
 public:
   PointCloudAcc(int fbWidth, int fbHeight);

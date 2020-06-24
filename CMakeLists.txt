@@ -51,6 +51,8 @@ stringify_shaders(
     copy.frag
     rbfpeel.vert
     rbfinterpolate.frag
+    clearacctexture.frag
+    finalacc.frag
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
@@ -67,6 +69,8 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/copy.frag.h
     ${GENERATED_HEADER_DIR}/rbfinterpolate.frag.h
     ${GENERATED_HEADER_DIR}/rbfpeel.vert.h
+    ${GENERATED_HEADER_DIR}/clearacctexture.frag.h
+    ${GENERATED_HEADER_DIR}/finalacc.frag.h
 )
 
 add_executable(${targetname}
