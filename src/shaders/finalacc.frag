@@ -8,17 +8,17 @@ uniform layout(binding = 2, r32ui) coherent restrict uimage2D pointerTexture;
 
 out vec4 fcolor;
 
-void main(){
-    ivec2 coords = ivec2(gl_FragCoord.xy);
-    uint pointer = imageLoad(pointerTexture, coords).r;
+void main() {
+  ivec2 coords = ivec2(gl_FragCoord.xy);
+  uint pointer = imageLoad(pointerTexture, coords).r;
 
-    vec4 acc = vec4(0);
-    for(int i = 0; i < pointer; i++){
-        vec4 color = imageLoad(colorAccTexture, ivec3(coords, i));
-        acc += color;
-    }
+  vec4 acc = vec4(0);
+  for (int i = 0; i < pointer; i++) {
+    vec4 color = imageLoad(colorAccTexture, ivec3(coords, i));
+    acc += color;
+  }
 
-    acc /= pointer;
-    
-    fcolor = acc;
+  acc /= pointer;
+
+  fcolor = acc;
 }
