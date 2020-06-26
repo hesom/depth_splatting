@@ -1,13 +1,16 @@
 #include "pointcloudacc.h"
 
-#include <algorithm>
 #include "acc.frag.h"
 #include "acc.vert.h"
-#include "fullscreenquad.vert.h"
 #include "clearacctexture.frag.h"
-#include <iostream>
-#include "utils.h"
 #include "finalacc.frag.h"
+#include "fullscreenquad.vert.h"
+#include "splat.frag.h"
+#include "utils.h"
+#include "visibility.vert.h"
+#include <algorithm>
+#include <glm/gtc/type_ptr.hpp>
+#include <iostream>
 
 namespace splatting {
 PointCloudAcc::PointCloudAcc(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
@@ -43,6 +46,13 @@ PointCloudAcc::~PointCloudAcc() {
 
   glDeleteProgram(m_clearProgram);
   glDeleteProgram(m_finalPassProgram);
+  glDeleteProgram(m_visibilityPassProgram);
+
+  glDeleteBuffers(1, &m_quadVbo);
+  glDeleteVertexArrays(1, &m_quadVao);
+
+  glDeleteTextures(1, &m_depthBufferTexture);
+  glDeleteFramebuffers(1, &m_visibilityFbo);
 }
 
 void PointCloudAcc::initBuffers() {
@@ -89,13 +99,26 @@ void PointCloudAcc::initBuffers() {
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
   glEnableVertexAttribArray(1);
   glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
+
+  glGenTextures(1, &m_depthBufferTexture);
+  glBindTexture(GL_TEXTURE_2D, m_depthBufferTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT32, m_frameBufferWidth, m_frameBufferHeight);
+
+  glGenFramebuffers(1, &m_visibilityFbo);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_visibilityFbo);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_depthBufferTexture, 0);
+  auto complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+  if (complete != GL_FRAMEBUFFER_COMPLETE) {
+    throw std::runtime_error("Framebuffer not complete!");
+  }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
 std::string PointCloudAcc::getVertexShaderSource() const { return ACC_VERT_STR; }
 
 std::string PointCloudAcc::getFragmentShaderSource() const { return ACC_FRAG_STR; }
 
-void PointCloudAcc::initShaderProgram(){
+void PointCloudAcc::initShaderProgram() {
   PointCloud::initShaderProgram();
 
   auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
@@ -164,10 +187,46 @@ void PointCloudAcc::initShaderProgram(){
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
 
+  vertexShader = glCreateShader(GL_VERTEX_SHADER);
+  vertexSourceStr = std::string(VISIBILITY_VERT_STR);
+  vertexSource = vertexSourceStr.c_str();
+  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
+  glCompileShader(vertexShader);
+  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
+    throw std::runtime_error("Vertex shader compilation failed");
+  }
+
+  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+  fragmentSourceStr = std::string(SPLAT_FRAG_STR);
+  fragmentSource = fragmentSourceStr.c_str();
+  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
+  glCompileShader(fragmentShader);
+  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
+    throw std::runtime_error("Fragment shader compilation failed");
+  }
+
+  m_visibilityPassProgram = glCreateProgram();
+  glAttachShader(m_visibilityPassProgram, vertexShader);
+  glAttachShader(m_visibilityPassProgram, fragmentShader);
+
+  glLinkProgram(m_visibilityPassProgram);
+
+  if (!checkProgram(m_visibilityPassProgram)) {
+    throw std::runtime_error("Shader program linking failed");
+  }
+
+  glDetachShader(m_visibilityPassProgram, vertexShader);
+  glDetachShader(m_visibilityPassProgram, fragmentShader);
+  glDeleteShader(vertexShader);
+  glDeleteShader(fragmentShader);
+
   glUseProgram(m_program);
   glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
   glBindImageTexture(1, m_colorAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
   glBindImageTexture(2, m_accCountTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32UI);
+  glUniform1i(glGetUniformLocation(m_program, "depthBuffer"), 0);
+  glUniform1i(glGetUniformLocation(m_program, "viewportWidth"), m_frameBufferWidth);
+  glUniform1i(glGetUniformLocation(m_program, "viewportHeight"), m_frameBufferHeight);
 
   glUseProgram(m_clearProgram);
   glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
@@ -184,8 +243,32 @@ void PointCloudAcc::initShaderProgram(){
 
 void PointCloudAcc::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   glEnable(GL_CULL_FACE);
-  glDisable(GL_DEPTH_TEST); // this is important
   glDisable(GL_STENCIL_TEST);
+
+  // ----------- VISIBILITY PASS -------------------
+  glBindFramebuffer(GL_FRAMEBUFFER, m_visibilityFbo);
+  glClear(GL_DEPTH_BUFFER_BIT);
+
+  glEnable(GL_DEPTH_TEST);
+  glDepthMask(GL_TRUE);
+
+  glUseProgram(m_visibilityPassProgram);
+
+  glDrawBuffer(GL_NONE);
+
+  auto modelviewLoc = glGetUniformLocation(m_visibilityPassProgram, "modelview");
+  glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
+  auto projectionLoc = glGetUniformLocation(m_visibilityPassProgram, "projection");
+  glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+
+  glBindVertexArray(m_vao);
+  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glDrawBuffer(GL_BACK);
+  glDisable(GL_DEPTH_TEST);
+  glDepthMask(GL_FALSE);
+
+  // ---------- IMAGE LOAD STORE CLEAR PASS--------------
 
   // clear all textures
   glUseProgram(m_clearProgram);
@@ -193,16 +276,26 @@ void PointCloudAcc::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
   glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
-  
+
+  // ----------- LAYER EXTRACTION PASS -------------------
   glUseProgram(m_program);
   setUniformVariables(modelview, projection);
-  glBindVertexArray(m_vao);
-  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
 
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_depthBufferTexture);
+  glBindVertexArray(m_vao);
+
+  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
+  glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
+
+  // ------------ INTERPOLATION PASS -----------------------
+  glDisable(GL_DEPTH_TEST);
   glUseProgram(m_finalPassProgram);
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
+  // Cleanup
+  glDepthMask(GL_TRUE);
   glDisable(GL_CULL_FACE);
 }
 } // namespace splatting
