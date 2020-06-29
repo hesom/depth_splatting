@@ -8,7 +8,10 @@ layout(location = 4) in float radius;
 uniform mat4 modelview;
 uniform mat4 projection;
 
-out vec3 vColor;
+smooth out vec3 vColor;
+smooth out vec3 viewPos;
+flat out vec3 viewCenter;
+flat out vec3 viewNormal;
 
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
@@ -30,6 +33,10 @@ void main() {
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));
 
-  gl_Position = projection * modelview * vec4(rot * (radius * aPos) + offset, 1.0);
+  viewPos = (modelview * vec4(rot * (radius * aPos) + offset, 1.0)).xyz;
+  viewCenter = (modelview * vec4(offset, 1.0)).xyz;
+  gl_Position = projection * vec4(viewPos, 1.0);
+  mat3 normalmatrix = mat3(inverse(transpose(modelview)));
+  viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
 }

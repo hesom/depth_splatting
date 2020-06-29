@@ -76,6 +76,12 @@ void PointCloudAcc::initBuffers() {
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
+  glGenTextures(1, &m_matTexture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, m_matTexture);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight, 4);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
   glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
 
   glGenTextures(1, &m_accCountTexture);
@@ -221,9 +227,10 @@ void PointCloudAcc::initShaderProgram() {
   glDeleteShader(fragmentShader);
 
   glUseProgram(m_program);
-  glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
-  glBindImageTexture(1, m_colorAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
-  glBindImageTexture(2, m_accCountTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32UI);
+  glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
+  glBindImageTexture(1, m_colorAccTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
+  glBindImageTexture(2, m_accCountTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glBindImageTexture(3, m_matTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
   glUniform1i(glGetUniformLocation(m_program, "depthBuffer"), 0);
   glUniform1i(glGetUniformLocation(m_program, "viewportWidth"), m_frameBufferWidth);
   glUniform1i(glGetUniformLocation(m_program, "viewportHeight"), m_frameBufferHeight);
@@ -232,6 +239,7 @@ void PointCloudAcc::initShaderProgram() {
   glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
   glBindImageTexture(1, m_colorAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
   glBindImageTexture(2, m_accCountTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32UI);
+  glBindImageTexture(3, m_matTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 
   glUseProgram(m_finalPassProgram);
   glBindImageTexture(0, m_depthAccTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
@@ -289,10 +297,10 @@ void PointCloudAcc::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
 
   // ------------ INTERPOLATION PASS -----------------------
-  glDisable(GL_DEPTH_TEST);
-  glUseProgram(m_finalPassProgram);
-  glBindVertexArray(m_quadVao);
-  glDrawArrays(GL_TRIANGLES, 0, 6);
+  // glDisable(GL_DEPTH_TEST);
+  // glUseProgram(m_finalPassProgram);
+  // glBindVertexArray(m_quadVao);
+  // glDrawArrays(GL_TRIANGLES, 0, 6);
 
   // Cleanup
   glDepthMask(GL_TRUE);

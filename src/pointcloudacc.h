@@ -19,6 +19,8 @@ private:
   GLuint m_visibilityFbo;
   GLuint m_depthBufferTexture;
 
+  GLuint m_matTexture; // array texture that holds the moment matrices
+
 protected:
   virtual void initBuffers() override;
   virtual std::string getVertexShaderSource() const override;
