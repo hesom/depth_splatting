@@ -78,7 +78,7 @@ void PointCloudAcc::initBuffers() {
 
   glGenTextures(1, &m_matTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_matTexture);
-  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight, 4);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight, 5);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 

@@ -13,10 +13,11 @@ void main() {
   imageStore(depthAccTexture, ivec3(coords, 0), vec4(0, 0, 0, 0));
   imageStore(colorAccTexture, ivec3(coords, 0), vec4(0, 0, 0, 0));
 
-  imageStore(colorAccTexture, ivec3(coords, 0), vec4(0, 0, 0, 0));
-  imageStore(colorAccTexture, ivec3(coords, 1), vec4(0, 0, 0, 0));
-  imageStore(colorAccTexture, ivec3(coords, 2), vec4(0, 0, 0, 0));
-  imageStore(colorAccTexture, ivec3(coords, 3), vec4(0, 0, 0, 0));
+  imageStore(matTexture, ivec3(coords, 0), vec4(0, 0, 0, 0));
+  imageStore(matTexture, ivec3(coords, 1), vec4(0, 0, 0, 0));
+  imageStore(matTexture, ivec3(coords, 2), vec4(0, 0, 0, 0));
+  imageStore(matTexture, ivec3(coords, 3), vec4(0, 0, 0, 0));
+  imageStore(matTexture, ivec3(coords, 4), vec4(0, 0, 0, 0));
 
   discard;
 }

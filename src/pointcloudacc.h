@@ -19,7 +19,7 @@ private:
   GLuint m_visibilityFbo;
   GLuint m_depthBufferTexture;
 
-  GLuint m_matTexture; // array texture that holds the moment matrices
+  GLuint m_matTexture; // array texture that holds the moment matrices and At*Y
 
 protected:
   virtual void initBuffers() override;
