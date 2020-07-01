@@ -5,8 +5,6 @@
 namespace splatting {
 class PointCloudAcc : public PointCloud {
 private:
-  GLuint m_depthAccTexture;
-  GLuint m_colorAccTexture;
   GLuint m_accCountTexture;
   int m_frameBufferWidth;
   int m_frameBufferHeight;

@@ -127,30 +127,34 @@ void accAtY(inout float[5] dst, in float[5] pos, in float yPos, in float[5] dx, 
   }
 }
 
-// solves Ax = b for symmetric positive definite A
-void choleskySolve(out float[5] dst, in float[5][5] A, in float[5] b) {
-  float[5][5] lower;
-
+void choleskyDecompose(out float[5][5] L, in float[5][5] A) {
   // Cholesky-Banachiewicz algorithm
   for (int i = 0; i < A.length(); i++) {
     for (int j = 0; j < A[i].length(); j++) {
       float sum = 0;
-      lower[i][j] = 0;
+      L[i][j] = 0;
       if (j == i) {
         for (int k = 0; k < j; k++) {
-          sum += pow(lower[j][k], 2);
+          sum += pow(L[j][k], 2);
         }
-        lower[j][j] = sqrt(A[j][j] - sum);
+        L[j][j] = sqrt(A[j][j] - sum);
       } else {
         // Evaluating L(i,j)
         // Using L(j, j)
         for (int k = 0; k < j; k++) {
-          sum += (lower[i][k] * lower[j][k]);
+          sum += (L[i][k] * L[j][k]);
         }
-        lower[i][j] = (A[i][j] - sum) / lower[j][i];
+        L[i][j] = (A[i][j] - sum) / L[j][i];
       }
     }
   }
+}
+
+// solves Ax = b for symmetric positive definite A
+void choleskySolve(out float[5] dst, in float[5][5] A, in float[5] b) {
+  float[5][5] lower;
+
+  choleskyDecompose(lower, A);
 
   // forward substitution (solve Ly = b)
   float[5] y;
@@ -180,15 +184,6 @@ void main() {
   if (gl_FragCoord.z > d) {
     discard;
   }
-  // if (gl_FragCoord.z < d) {
-  //   ivec2 coords = ivec2(gl_FragCoord.xy);
-
-  //   uint pointer = imageAtomicAdd(pointerTexture, coords, 1);
-  //   imageStore(colorAccTexture, ivec3(coords, pointer), vec4(vColor, 1.0));
-  //   fcolor = vec4(1, 1, 1, 1);
-  // } else {
-  //   discard;
-  // }
 
   ivec2 coords = ivec2(gl_FragCoord.xy);
   vec3 localFrame = viewPos - viewCenter;
