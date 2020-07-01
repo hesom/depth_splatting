@@ -129,10 +129,15 @@ void accAtY(inout float[5] dst, in float[5] pos, in float yPos, in float[5] dx, 
 
 void choleskyDecompose(out float[5][5] L, in float[5][5] A) {
   // Cholesky-Banachiewicz algorithm
-  for (int i = 0; i < A.length(); i++) {
-    for (int j = 0; j < A[i].length(); j++) {
-      float sum = 0;
+  for (int i = 0; i < L.length(); i++) {
+    for (int j = 0; j < L[0].length(); j++) {
       L[i][j] = 0;
+    }
+  }
+
+  for (int i = 0; i < A.length(); i++) {
+    for (int j = 0; j <= i; j++) {
+      float sum = 0;
       if (j == i) {
         for (int k = 0; k < j; k++) {
           sum += pow(L[j][k], 2);
@@ -144,7 +149,7 @@ void choleskyDecompose(out float[5][5] L, in float[5][5] A) {
         for (int k = 0; k < j; k++) {
           sum += (L[i][k] * L[j][k]);
         }
-        L[i][j] = (A[i][j] - sum) / L[j][i];
+        L[i][j] = (A[i][j] - sum) / L[j][j];
       }
     }
   }
@@ -211,11 +216,11 @@ void main() {
 
   // we need at least 5 points to construct a second order curve c(x,y) = a0 + a1*x + a2*y + a3*x^2 + a4*y^2
   float depth = -viewPos.z;
+  float[5] w;
   if (pointer >= 5) {
     float AAt[5][5];
     float Aty[5];
     loadMatAndAty(AAt, Aty, coords);
-    float w[5];
     choleskySolve(w, AAt, Aty);
 
     // normalized viewing ray direction
@@ -243,5 +248,53 @@ void main() {
     }
   }
 
-  fcolor = vec4(depth);
+  d = abs(depth + viewPos.z);
+  fcolor = vec4(depth, d, 0.0, 1.0);
+
+  vec4 debug = vec4(w[0], w[1], w[2], w[3]);
+  imageStore(matAtyTexture, ivec3(coords, 0), debug);
+
+  // debugging
+  // float[5][5] A;
+  // A[0][0] = 2;
+  // A[0][1] = 1;
+  // A[0][2] = 1;
+  // A[0][3] = 1;
+  // A[0][4] = 1;
+
+  // A[1][0] = 1;
+  // A[1][1] = 2;
+  // A[1][2] = 1;
+  // A[1][3] = 1;
+  // A[1][4] = 1;
+
+  // A[2][0] = 1;
+  // A[2][1] = 1;
+  // A[2][2] = 2;
+  // A[2][3] = 1;
+  // A[2][4] = 1;
+
+  // A[3][0] = 1;
+  // A[3][1] = 1;
+  // A[3][2] = 1;
+  // A[3][3] = 2;
+  // A[3][4] = 1;
+
+  // A[4][0] = 1;
+  // A[4][1] = 1;
+  // A[4][2] = 1;
+  // A[4][3] = 1;
+  // A[4][4] = 2;
+
+  // float[5][5] L;
+
+  // choleskyDecompose(L, A);
+
+  // float[5] zeros = {0, 0, 0, 0, 0};
+
+  // ivec2 coords = ivec2(gl_FragCoord.xy);
+
+  // storeMatAndAty(L, zeros, coords);
+
+  // fcolor = vec4(1.0, 0.0, 0.0, 1.0);
 }
