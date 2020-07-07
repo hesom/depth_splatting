@@ -170,8 +170,14 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   t4.get();
   t5.get();
 
+  float4 covariance1{1.0f, 1.0f, 1.0f, 0.0f};
+  float4 covariance2{0.0f, 0.0f, 0.0f, 0.0f};
+
   for (size_t i = 0; i < position->count; i++) {
-    points[i] = Point{positions[i], normals[i], colors[i], confidences[i], radii[i]};
+    float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
+    float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
+    float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
+    points[i] = Point{p_, n_, covariance1, covariance2, c_, confidences[i], radii[i]};
   }
   return points;
 }
@@ -213,8 +219,7 @@ void PointCloud::initBuffers() {
   glEnableVertexAttribArray(2);
   glVertexAttribDivisor(2, 1);
 
-  glVertexAttribPointer(3, 3, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(Point),
-                        reinterpret_cast<void *>(offsetof(Point, color)));
+  glVertexAttribPointer(3, 3, GL_FLOAT, GL_TRUE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, color)));
   glEnableVertexAttribArray(3);
   glVertexAttribDivisor(3, 1);
 

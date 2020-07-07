@@ -7,6 +7,9 @@ struct float2 {
 struct float3 {
   float x, y, z;
 };
+struct float4 {
+  float x, y, z, w;
+};
 struct double3 {
   double x, y, z;
 };
@@ -18,5 +21,8 @@ struct uint4 {
 };
 struct uchar3 {
   unsigned char r, g, b;
+};
+struct uchar4 {
+  unsigned char r, g, b, a;
 };
 } // namespace splatting

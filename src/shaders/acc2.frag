@@ -1,0 +1,32 @@
+#version 450 core
+
+smooth in vec3 vColor;
+smooth in vec3 viewPos;
+flat in vec3 viewCenter;
+flat in vec3 viewNormal;
+flat in uint instanceId;
+
+uniform layout(binding = 0, r32ui) coherent restrict uimage2D pointerTexture;
+uniform layout(binding = 1, r32ui) coherent restrict uimage2DArray indexTexture;
+
+layout(location = 0) uniform sampler2D depthBuffer;
+
+uniform int viewportWidth;
+uniform int viewportHeight;
+
+out vec4 vPos;
+
+void main() {
+  vec2 uv = vec2(gl_FragCoord.x / viewportWidth, gl_FragCoord.y / viewportHeight);
+  float d = texture(depthBuffer, uv).x;
+
+  if (gl_FragCoord.z < d) {
+    ivec2 coords = ivec2(gl_FragCoord.xy);
+
+    uint pointer = imageAtomicAdd(pointerTexture, coords, 1);
+    imageStore(indexTexture, ivec3(coords, pointer), uvec4(instanceId));
+    vPos = vec4(viewPos, 1.0);
+  } else {
+    discard;
+  }
+}

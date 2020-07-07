@@ -12,6 +12,7 @@ smooth out vec3 vColor;
 smooth out vec3 viewPos;
 flat out vec3 viewCenter;
 flat out vec3 viewNormal;
+flat out uint instanceId;
 
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
@@ -39,4 +40,6 @@ void main() {
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
   viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
+
+  instanceId = gl_InstanceID;
 }

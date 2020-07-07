@@ -41,6 +41,7 @@ stringify_shaders(
     splat.frag
     acc.vert
     acc.frag
+    acc2.frag
     visibility.vert
     fullscreenquad.vert
     final.frag
@@ -52,6 +53,7 @@ stringify_shaders(
     rbfpeel.vert
     rbfinterpolate.frag
     clearacctexture.frag
+    clearacctexture2.frag
     finalacc.frag
 )
 set(GENERATED_HEADERS
@@ -59,6 +61,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.frag.h
     ${GENERATED_HEADER_DIR}/acc.vert.h
     ${GENERATED_HEADER_DIR}/acc.frag.h
+    ${GENERATED_HEADER_DIR}/acc2.frag.h
     ${GENERATED_HEADER_DIR}/visibility.vert.h
     ${GENERATED_HEADER_DIR}/fullscreenquad.vert.h
     ${GENERATED_HEADER_DIR}/final.frag.h
@@ -70,6 +73,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/rbfinterpolate.frag.h
     ${GENERATED_HEADER_DIR}/rbfpeel.vert.h
     ${GENERATED_HEADER_DIR}/clearacctexture.frag.h
+    ${GENERATED_HEADER_DIR}/clearacctexture2.frag.h
     ${GENERATED_HEADER_DIR}/finalacc.frag.h
 )
 

@@ -10,9 +10,11 @@
 
 namespace splatting {
 struct alignas(16) Point {
-  float3 position;
-  float3 normal;
-  uchar3 color;
+  float4 position;
+  float4 normal;
+  float4 covariance1;
+  float4 covariance2;
+  float4 color;
   float confidence;
   float radius;
 };

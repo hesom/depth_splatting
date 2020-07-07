@@ -20,6 +20,7 @@
 #include "pointcloudacc.h"
 #include "pointcloudcuda.h"
 #include "pointcloudewa.h"
+#include "pointcloudmahalanobis.h"
 #include "pointcloudpeeling.h"
 #include "pointcloudrbf.h"
 
@@ -65,6 +66,7 @@ int main(int argc, char **argv) {
     parser.Parse();
     numLayers = layers.Get();
   });
+  args::Command mahalanobis(method, "mahal", "novel radial basis function interpolation");
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
@@ -157,6 +159,8 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
     } else if (rbf) {
       pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, numLayers);
+    } else if (mahalanobis) {
+      pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
     } else {
       std::vector<Point> testPoints;
       Point p1;
@@ -178,7 +182,8 @@ int main(int argc, char **argv) {
       // pcl = std::make_unique<PointCloud>(testPoints);
       // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
       // pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
-      pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
+      // pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
+      pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
     }
 
     double lastFrame = 0.0f;
