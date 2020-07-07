@@ -20,10 +20,6 @@ private:
   GLuint m_fbo;
   GLuint m_depthBufferTexture;
 
-  // for performance reasons we have to store a copy of the per point vertex data
-  // to be accessed in the final render pass
-  GLuint m_ssbo;
-
 protected:
   virtual void initBuffers() override;
   virtual std::string getVertexShaderSource() const override;

@@ -54,8 +54,6 @@ PointCloudMahalanobis::~PointCloudMahalanobis() {
   glDeleteTextures(1, &m_depthBufferTexture);
   glDeleteFramebuffers(1, &m_visibilityFbo);
   glDeleteFramebuffers(1, &m_fbo);
-
-  glDeleteBuffers(1, &m_ssbo);
 }
 
 void PointCloudMahalanobis::initBuffers() {
@@ -123,12 +121,6 @@ void PointCloudMahalanobis::initBuffers() {
     throw std::runtime_error("Framebuffer not complete!");
   }
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-  glGenBuffers(1, &m_ssbo);
-  glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_ssbo);
-  glBufferData(GL_SHADER_STORAGE_BUFFER, m_points.size() * sizeof(Point), m_points.data(), GL_STATIC_DRAW);
-  glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, m_ssbo);
-  glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 }
 
 std::string PointCloudMahalanobis::getVertexShaderSource() const { return ACC_VERT_STR; }
@@ -319,7 +311,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
 
   // ------------ INTERPOLATION PASS -----------------------
   glDisable(GL_DEPTH_TEST);
-  glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, m_ssbo);
+  glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, m_vbo);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_positionTexture);
   glUseProgram(m_finalPassProgram);
