@@ -65,6 +65,7 @@ int main(int argc, char **argv) {
                                          DEFAULT_NUM_LAYERS);
     parser.Parse();
     numLayers = layers.Get();
+    numLayers = std::max(numLayers, 4U); // rbf method needs at least 4 layers
   });
   args::Command mahalanobis(method, "mahal", "novel mahalanobis distance plane fitting");
 
