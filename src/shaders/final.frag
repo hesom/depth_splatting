@@ -24,6 +24,9 @@ void main() {
   float d = texture(depthAccTexture, TexCoords).r;
   color /= counter;
   d = LinearizeDepth(TexCoords);
-  FragColor = vec4(counter / 20);
+
+  FragColor = color;
+  // uncomment to per-pixel visualize overdraw
+  // FragColor = vec4(counter / 20);
   gl_FragDepth = d;
 }
