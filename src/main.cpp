@@ -66,7 +66,7 @@ int main(int argc, char **argv) {
     parser.Parse();
     numLayers = layers.Get();
   });
-  args::Command mahalanobis(method, "mahal", "novel radial basis function interpolation");
+  args::Command mahalanobis(method, "mahal", "novel mahalanobis distance plane fitting");
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});

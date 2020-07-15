@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.linalg import ldl
 
 from sympy import (
     Symbol,
@@ -44,6 +45,7 @@ H = hessian(f, x)
 
 grad = sympy.lambdify([n, p, sigma, d], D)  # same arguments
 Hess = sympy.lambdify([n, p, sigma, d], H)  # takes 1x2, 1x2, 1x4, 1x1 arrays
+f = sympy.lambdify([n, p, sigma, d], f)
 
 # just for convenience
 def gradient(n, p, sigma, d):
@@ -63,28 +65,69 @@ def lagrangeMatrix(n, p, sigma, d):
     return M
 
 
+def loss(n, p, sigma, d):
+    return f(n, p, sigma.flatten(), d)
+
+
 def quadraticForm(A, X):
     return X.dot(A).dot(X)
 
 
+def plane(n, d, X):
+    return X.dot(n) + d
+
+
 fig = plt.figure()
-
-sigma1 = np.array([[1, 0], [0, 1]])
-n = np.array([1, 0])
-p = np.array([0, 5])
-d = 5
-
-D = gradient(n, p, sigma1, d)
-M = lagrangeMatrix(n, p, sigma1, d)
-
-dx = np.linalg.solve(M, D)
-print(dx)
-
 x, y = np.ogrid[-10:10:100j, -10:10:100j]
+X = np.array([y, x])
 
-X = np.array([x, y])
-Z = quadraticForm(sigma1, X)
+sigma1 = np.array([[2, 0], [0, 0.5]])
+p1 = np.array([5, 5])
+Z1 = quadraticForm(np.linalg.inv(sigma1), X + p1)
 
-plt.contour(x.flatten(), y.flatten(), Z, [1, 2, 3])
+sigma2 = np.array([[1, 0], [0, 1]])
+p2 = np.array([-5, 5])
+Z2 = quadraticForm(np.linalg.inv(sigma2), X + p2)
+
+sigma3 = np.array([[4, 0], [0, 1]])
+p3 = np.array([0, -5])
+Z3 = quadraticForm(np.linalg.inv(sigma3), X + p3)
+
+
+class Point:
+    def __init__(self, P, sigma):
+        self.P = P
+        self.sigma = sigma
+
+
+points = [Point(p1, sigma1), Point(p2, sigma2), Point(p3, sigma3)]
+
+n = np.array([1.0, 0.0])
+d = 0.0
+
+for i in range(10):
+    H = np.zeros((4, 4))
+    G = np.zeros(4)
+    for P in points:
+        H += lagrangeMatrix(n, P.P, P.sigma, d)
+        G -= gradient(n, P.P, P.sigma, d)
+    dn = np.linalg.solve(H, G)
+    n += dn[:2]
+    d += dn[2]
+
+E = plane(n, d, X)
+
+plt.contour(x.flatten(), y.flatten(), Z1, [0.5, 1, 2, 3])
+plt.contour(x.flatten(), y.flatten(), Z2, [0.5, 1, 2, 3])
+plt.contour(x.flatten(), y.flatten(), Z3, [0.5, 1, 2, 3])
+plt.contour(x.flatten(), y.flatten(), E, [0])
+
+# xx, yy = np.ogrid[-1:1:100j, -1:1:100j]
+# XX = np.array([yy, xx])
+# L = np.zeros((100, 100))
+# for P in points:
+#     L += loss(XX, P.P, P.sigma, d)
+# plt.pcolormesh(xx.flatten(), yy.flatten(), L)
+# plt.colorbar()
 
 plt.show()
