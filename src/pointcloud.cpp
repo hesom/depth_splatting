@@ -177,7 +177,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
-    points[i] = Point{p_, n_, covariance1, covariance2, c_, confidences[i], radii[i]};
+    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, radii[i]};
   }
   return points;
 }
