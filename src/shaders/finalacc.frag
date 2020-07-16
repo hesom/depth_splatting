@@ -26,14 +26,6 @@ layout(std430, binding = 0) buffer shader_data { Point points[]; };
 
 out vec4 fcolor;
 
-void matadd(out float[5][5] dst, in float[5][5] matrix1, in float[5][5] matrix2) {
-  for (int i = 0; i < dst.length(); i++) {
-    for (int j = 0; j < dst[i].length(); j++) {
-      dst[i][j] = matrix1[i][j] + matrix2[i][j];
-    }
-  }
-}
-
 void matadd_inplace(inout float[5][5] dst, in float[5][5] src) {
   for (int i = 0; i < dst.length(); i++) {
     for (int j = 0; j < dst[i].length(); j++) {
@@ -223,9 +215,9 @@ void main() {
     // solve newton iteration with hessian
     float[5] updateVec = {0, 0, 0, 0, 0};
     float[5][5] Hinv;
-    H[4][0] = normal.x;
-    H[4][1] = normal.y;
-    H[4][2] = normal.z;
+    H[4][0] = 2 * normal.x;
+    H[4][1] = 2 * normal.y;
+    H[4][2] = 2 * normal.z;
     H[4][3] = 0;
     H[4][4] = 0;
     H[0][4] = H[4][0];
@@ -233,7 +225,7 @@ void main() {
     H[2][4] = H[4][2];
     H[3][4] = H[4][3];
     invertBlockMatrix(Hinv, H);
-    G[4] = -(length(normal) - 1);
+    G[4] = -(pow(length(normal), 2) - 1);
     matMulVec(updateVec, Hinv, G);
 
     normal += vec3(updateVec[0], updateVec[1], updateVec[2]);
@@ -251,7 +243,7 @@ void main() {
 
   color /= pointer;
 
-  normal = int(pointer < 4) * avgNormal + int(pointer >= 4) * normal;
+  // normal = int(pointer < 4) * avgNormal + int(pointer >= 4) * normal;
 
   fcolor = vec4(normal, length(normal));
 }
