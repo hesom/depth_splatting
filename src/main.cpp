@@ -149,43 +149,45 @@ int main(int argc, char **argv) {
   glViewport(0, 0, WIDTH, HEIGHT);
   {
     auto plyPath = path.Get();
-    std::unique_ptr<IRenderable> pcl;
-    if (basic) {
-      pcl = std::make_unique<PointCloud>(plyPath);
-    } else if (ewa) {
-      pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
-    } else if (acc) {
-      pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
-    } else if (peel) {
-      pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
-    } else if (rbf) {
-      pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, numLayers);
-    } else if (mahalanobis) {
-      pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
-    } else {
-      std::vector<Point> testPoints;
-      Point p1;
-      p1.position = {0.5f, 0.0f, 1.0f};
-      p1.color = {255, 0, 0};
-      p1.normal = {1.0f, 0.0f, -1.0f};
-      p1.confidence = 10.0f;
-      p1.radius = 2.0f;
-      testPoints.push_back(p1);
-      Point p2;
-      p2.position = {-0.5f, 0.0f, 1.0f};
-      p2.color = {0, 255, 0};
-      p2.normal = {-1.0f, 0.0f, -1.0f};
-      p2.confidence = 10.0f;
-      p2.radius = 2.0f;
-      testPoints.push_back(p2);
-      // pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT, numLayers);
-      // pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
-      // pcl = std::make_unique<PointCloud>(testPoints);
-      // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
-      // pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
-      // pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
-      pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
-    }
+    // std::unique_ptr<IRenderable> pcl;
+    // if (basic) {
+    //   pcl = std::make_unique<PointCloud>(plyPath);
+    // } else if (ewa) {
+    //   pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+    // } else if (acc) {
+    //   pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
+    // } else if (peel) {
+    //   pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+    // } else if (rbf) {
+    //   pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, numLayers);
+    // } else if (mahalanobis) {
+    //   pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
+    // } else {
+    //   std::vector<Point> testPoints;
+    //   Point p1;
+    //   p1.position = {0.5f, 0.0f, 1.0f};
+    //   p1.color = {255, 0, 0};
+    //   p1.normal = {1.0f, 0.0f, -1.0f};
+    //   p1.confidence = 10.0f;
+    //   p1.radius = 2.0f;
+    //   testPoints.push_back(p1);
+    //   Point p2;
+    //   p2.position = {-0.5f, 0.0f, 1.0f};
+    //   p2.color = {0, 255, 0};
+    //   p2.normal = {-1.0f, 0.0f, -1.0f};
+    //   p2.confidence = 10.0f;
+    //   p2.radius = 2.0f;
+    //   testPoints.push_back(p2);
+    //   // pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT, numLayers);
+    //   // pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+    //   // pcl = std::make_unique<PointCloud>(testPoints);
+    //   // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
+    //   // pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
+    //   // pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
+    //   pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
+    // }
+
+    auto pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
 
     double lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window)) {
@@ -200,6 +202,14 @@ int main(int argc, char **argv) {
       std::string newTitle = WINDOW_TITLE + " | " + std::to_string(fps) + "fps";
       glfwSetWindowTitle(window, newTitle.c_str());
       processInput(window, camera, deltaTime);
+
+      if (glfwGetKey(window, GLFW_KEY_I)) {
+        pcl->incrementIterationVis();
+      }
+      if (glfwGetKey(window, GLFW_KEY_P)) {
+        pcl->decrementIterationVis();
+      }
+
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
       pcl->render(view, projection);
       glfwSwapBuffers(window);

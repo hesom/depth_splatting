@@ -1,5 +1,9 @@
 #version 450 core
 
+#extension GL_ARB_fragment_shader_interlock : require
+
+layout(pixel_interlock_ordered) in;
+
 smooth in vec3 vColor;
 smooth in vec3 viewPos;
 flat in vec3 viewCenter;
@@ -20,6 +24,7 @@ void main() {
   vec2 uv = vec2(gl_FragCoord.x / viewportWidth, gl_FragCoord.y / viewportHeight);
   float d = texture(depthBuffer, uv).x;
 
+  beginInvocationInterlockARB();
   if (gl_FragCoord.z < d) {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
@@ -29,4 +34,5 @@ void main() {
   } else {
     discard;
   }
+  endInvocationInterlockARB();
 }

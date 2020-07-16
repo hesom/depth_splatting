@@ -3,6 +3,7 @@
 #include "acc.vert.h"
 #include "acc2.frag.h"
 #include "clearacctexture2.frag.h"
+#include "copy.frag.h"
 #include "finalacc.frag.h"
 #include "fullscreenquad.vert.h"
 #include "splat.frag.h"
@@ -43,6 +44,8 @@ PointCloudMahalanobis::PointCloudMahalanobis(const std::string &filePath, int fb
 PointCloudMahalanobis::~PointCloudMahalanobis() {
   glDeleteTextures(1, &m_accCountTexture);
   glDeleteTextures(1, &m_indexTexture);
+  glDeleteTextures(1, &m_debugTexture);
+  glDeleteTextures(1, &m_debugDepthBuffer);
 
   glDeleteProgram(m_clearProgram);
   glDeleteProgram(m_finalPassProgram);
@@ -54,6 +57,7 @@ PointCloudMahalanobis::~PointCloudMahalanobis() {
   glDeleteTextures(1, &m_depthBufferTexture);
   glDeleteFramebuffers(1, &m_visibilityFbo);
   glDeleteFramebuffers(1, &m_fbo);
+  glDeleteFramebuffers(1, &m_debugFbo);
 }
 
 void PointCloudMahalanobis::initBuffers() {
@@ -120,6 +124,20 @@ void PointCloudMahalanobis::initBuffers() {
   if (complete != GL_FRAMEBUFFER_COMPLETE) {
     throw std::runtime_error("Framebuffer not complete!");
   }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+  glGenFramebuffers(1, &m_debugFbo);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
+  glGenTextures(1, &m_debugTexture);
+  glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_debugTexture, 0);
+  glGenTextures(1, &m_debugDepthBuffer);
+  glBindTexture(GL_TEXTURE_2D, m_debugDepthBuffer);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT24, m_frameBufferWidth, m_frameBufferHeight);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_debugDepthBuffer, 0);
+
+  glBindTexture(GL_TEXTURE_2D, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
@@ -236,6 +254,39 @@ void PointCloudMahalanobis::initShaderProgram() {
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
 
+  vertexShader = glCreateShader(GL_VERTEX_SHADER);
+  vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
+  vertexSource = vertexSourceStr.c_str();
+  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
+  glCompileShader(vertexShader);
+  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
+    throw std::runtime_error("Vertex shader compilation failed");
+  }
+
+  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+  fragmentSourceStr = std::string(COPY_FRAG_STR);
+  fragmentSource = fragmentSourceStr.c_str();
+  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
+  glCompileShader(fragmentShader);
+  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
+    throw std::runtime_error("Fragment shader compilation failed");
+  }
+
+  m_copyProgram = glCreateProgram();
+  glAttachShader(m_copyProgram, vertexShader);
+  glAttachShader(m_copyProgram, fragmentShader);
+
+  glLinkProgram(m_copyProgram);
+
+  if (!checkProgram(m_copyProgram)) {
+    throw std::runtime_error("Shader program linking failed");
+  }
+
+  glDetachShader(m_copyProgram, vertexShader);
+  glDetachShader(m_copyProgram, fragmentShader);
+  glDeleteShader(vertexShader);
+  glDeleteShader(fragmentShader);
+
   glUseProgram(m_program);
   glBindImageTexture(0, m_accCountTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
   glBindImageTexture(1, m_indexTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
@@ -254,10 +305,32 @@ void PointCloudMahalanobis::initShaderProgram() {
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "positionTexture"), 0);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "viewportWidth"), m_frameBufferWidth);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "viewportHeight"), m_frameBufferHeight);
+  glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
 
   GLuint block_index = glGetProgramResourceIndex(m_finalPassProgram, GL_SHADER_STORAGE_BLOCK, "shader_data");
   glShaderStorageBlockBinding(m_finalPassProgram, block_index, 0);
 
+  glUseProgram(0);
+}
+
+void PointCloudMahalanobis::setIterationVis(int iteration) {
+  m_iterationVis = iteration;
+  glUseProgram(m_finalPassProgram);
+  glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
+  glUseProgram(0);
+}
+
+void PointCloudMahalanobis::incrementIterationVis() {
+  m_iterationVis = std::min(10, m_iterationVis + 1);
+  glUseProgram(m_finalPassProgram);
+  glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
+  glUseProgram(0);
+}
+
+void PointCloudMahalanobis::decrementIterationVis() {
+  m_iterationVis = std::max(0, m_iterationVis - 1);
+  glUseProgram(m_finalPassProgram);
+  glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
   glUseProgram(0);
 }
 
@@ -309,7 +382,10 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
+  glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
+
   // ------------ INTERPOLATION PASS -----------------------
+  glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
   glDisable(GL_DEPTH_TEST);
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, m_vbo);
   glActiveTexture(GL_TEXTURE0);
@@ -317,6 +393,14 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glUseProgram(m_finalPassProgram);
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
+
+  // ------------- Debug Copy ------------------------
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glUseProgram(m_copyProgram);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+  glDrawArrays(GL_TRIANGLES, 0, 6);
+  glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
 
   // Cleanup
   glDepthMask(GL_TRUE);
