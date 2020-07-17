@@ -81,17 +81,21 @@ fig = plt.figure()
 x, y = np.ogrid[-10:10:100j, -10:10:100j]
 X = np.array([y, x])
 
-sigma1 = np.array([[2, 0], [0, 0.5]])
+sigma1 = np.array([[0.5, 0], [0, 0.5]])
 p1 = np.array([5, 5])
 Z1 = quadraticForm(np.linalg.inv(sigma1), X + p1)
 
-sigma2 = np.array([[1, 0], [0, 1]])
+sigma2 = np.array([[1, 0], [0, 2]])
 p2 = np.array([-5, 5])
 Z2 = quadraticForm(np.linalg.inv(sigma2), X + p2)
 
-sigma3 = np.array([[4, 0], [0, 1]])
+sigma3 = np.array([[2, 0], [0, 0.2]])
 p3 = np.array([0, -5])
 Z3 = quadraticForm(np.linalg.inv(sigma3), X + p3)
+
+sigma4 = np.array([[0.1, 0], [0, 0.1]])
+p4 = np.array([4, 0])
+Z4 = quadraticForm(np.linalg.inv(sigma4), X + p4)
 
 
 class Point:
@@ -100,12 +104,13 @@ class Point:
         self.sigma = sigma
 
 
-points = [Point(p1, sigma1), Point(p2, sigma2), Point(p3, sigma3)]
+points = [Point(p1, sigma1), Point(p2, sigma2), Point(p3, sigma3), Point(p4, sigma4)]
 
-n = np.array([1.0, 0.0])
-d = 0.0
+n = np.array([1.0, 1.0])
+n /= np.linalg.norm(n)
+d = -1000
 
-for i in range(10):
+for i in range(100):
     H = np.zeros((4, 4))
     G = np.zeros(4)
     for P in points:
@@ -116,10 +121,19 @@ for i in range(10):
     d += dn[2]
 
 E = plane(n, d, X)
+L = 0
+for P in points:
+    L += loss(n, P.P, P.sigma, d)
 
-plt.contour(x.flatten(), y.flatten(), Z1, [0.5, 1, 2, 3])
-plt.contour(x.flatten(), y.flatten(), Z2, [0.5, 1, 2, 3])
-plt.contour(x.flatten(), y.flatten(), Z3, [0.5, 1, 2, 3])
+print("n:", n)
+print("||n||:", np.linalg.norm(n))
+print("||grad||:", np.linalg.norm(G))
+print("Loss:", L)
+
+plt.contour(x.flatten(), y.flatten(), Z1, range(1, 20, 4))
+plt.contour(x.flatten(), y.flatten(), Z2, range(1, 20, 4))
+plt.contour(x.flatten(), y.flatten(), Z3, range(1, 20, 4))
+plt.contour(x.flatten(), y.flatten(), Z4, range(1, 20, 4))
 plt.contour(x.flatten(), y.flatten(), E, [0])
 
 # xx, yy = np.ogrid[-1:1:100j, -1:1:100j]

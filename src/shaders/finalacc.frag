@@ -55,11 +55,11 @@ void matMulVec(out float[5] dst, in float[5][5] mat, in float[5] vec) {
   }
 }
 
-void Grad_and_Hessian(out float[5][5] H, out float[5] G, vec3 p, vec3 n, mat3 Sigma, float d) {
+void Grad_and_Hessian(out float[5][5] H, out float[5] G, in vec3 p, in vec3 n, in mat3 Sigma, in float d) {
   float nTp = dot(n, p);
   float nTp2n = -2 * nTp;
   vec3 nSigma = Sigma * n;
-  float nTSigman = dot(nSigma, n);
+  float nTSigman = dot(n, nSigma);
   float nSigma1_2n = -2 * nSigma.x;
   float nSigma2_2n = -2 * nSigma.y;
   float nSigma3_2n = -2 * nSigma.z;
@@ -185,10 +185,12 @@ void main() {
   center /= pointer;
 
   vec3 normal = avgNormal;
-  float d = 0;
+  float d = -1000;
 
   mat4 debug = mat4(0);
   vec4 gradDebug = vec4(0);
+
+  normal = normalize(vec3(0.5, 1, 20));
 
   for (int iteration = 0; iteration < 10; iteration++) {
     float loss = 0;
@@ -199,19 +201,55 @@ void main() {
         H[i][j] = 0;
       }
     }
-    for (int i = 0; i < pointer; i++) {
-      uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
-      Point p = points[id];
-      mat3 Sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
-                        p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
+    // for (int i = 0; i < pointer; i++) {
+    //   uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
+    //   Point p = points[id];
+    //   mat3 Sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
+    //                     p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
 
+    //   float[5][5] localH;
+    //   float[5] localG;
+
+    //   Grad_and_Hessian(localH, localG, vec3(p.position) - center, normal, Sigma, d);
+    //   matadd_inplace(H, localH);
+    //   vecadd_inplace(G, localG);
+    // }
+
+    // test points
+    vec3 p1 = vec3(-1.0, 1.0, 1.0);
+    vec3 p2 = vec3(-1.0, -1.0, -1.0);
+    vec3 p3 = vec3(1.0, -1.0, 1.0);
+    vec3 p4 = vec3(1.0, 1.0, -1.0);
+    mat3 Sigma = mat3(1);
+    {
       float[5][5] localH;
       float[5] localG;
-
-      Grad_and_Hessian(localH, localG, vec3(p.position) - center, normal, Sigma, d);
+      Grad_and_Hessian(localH, localG, p1, normal, Sigma, d);
       matadd_inplace(H, localH);
       vecadd_inplace(G, localG);
     }
+    {
+      float[5][5] localH;
+      float[5] localG;
+      Grad_and_Hessian(localH, localG, p2, normal, Sigma, d);
+      matadd_inplace(H, localH);
+      vecadd_inplace(G, localG);
+    }
+    {
+      float[5][5] localH;
+      float[5] localG;
+      Grad_and_Hessian(localH, localG, p3, normal, Sigma, d);
+      matadd_inplace(H, localH);
+      vecadd_inplace(G, localG);
+    }
+    {
+      float[5][5] localH;
+      float[5] localG;
+      Grad_and_Hessian(localH, localG, p4, normal, Sigma, d);
+      matadd_inplace(H, localH);
+      vecadd_inplace(G, localG);
+    }
+
     // solve newton iteration with hessian
     float[5] updateVec = {0, 0, 0, 0, 0};
     float[5][5] Hinv;
@@ -235,7 +273,7 @@ void main() {
                  Hinv[0][2], Hinv[1][2], Hinv[2][2], Hinv[3][2], Hinv[0][3], Hinv[1][3], Hinv[2][3], Hinv[3][3]);
     if (iteration == iterationVis) {
       gradDebug = vec4(G[0], G[1], G[2], G[3]);
-      gradDebug = vec4(updateVec[0], updateVec[1], updateVec[2], updateVec[3]);
+      // gradDebug = vec4(updateVec[0], updateVec[1], updateVec[2], updateVec[3]);
     }
   }
 
@@ -245,5 +283,6 @@ void main() {
 
   // normal = int(pointer < 4) * avgNormal + int(pointer >= 4) * normal;
 
-  fcolor = vec4(normal, length(normal));
+  fcolor = vec4(gradDebug);
+  fcolor = vec4(normal, 1);
 }
