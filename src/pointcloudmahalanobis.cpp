@@ -47,6 +47,9 @@ PointCloudMahalanobis::~PointCloudMahalanobis() {
   glDeleteTextures(1, &m_debugTexture);
   glDeleteTextures(1, &m_debugDepthBuffer);
 
+  glDeleteTextures(1, &m_positionTexture);
+  glDeleteTextures(1, &m_viewposTexture);
+
   glDeleteProgram(m_clearProgram);
   glDeleteProgram(m_finalPassProgram);
   glDeleteProgram(m_visibilityPassProgram);
@@ -89,6 +92,12 @@ void PointCloudMahalanobis::initBuffers() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
+  glGenTextures(1, &m_viewposTexture);
+  glBindTexture(GL_TEXTURE_2D, m_viewposTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
   glBindTexture(GL_TEXTURE_2D, 0);
 
   glGenVertexArrays(1, &m_quadVao);
@@ -119,11 +128,14 @@ void PointCloudMahalanobis::initBuffers() {
 
   glGenFramebuffers(1, &m_fbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_positionTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_viewposTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_positionTexture, 0);
   complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
   if (complete != GL_FRAMEBUFFER_COMPLETE) {
     throw std::runtime_error("Framebuffer not complete!");
   }
+  GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+  glDrawBuffers(2, drawBuffers);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
   glGenFramebuffers(1, &m_debugFbo);
@@ -303,6 +315,7 @@ void PointCloudMahalanobis::initShaderProgram() {
   glBindImageTexture(1, m_indexTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
 
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "positionTexture"), 0);
+  glUniform1i(glGetUniformLocation(m_finalPassProgram, "viewposTexture"), 1);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "viewportWidth"), m_frameBufferWidth);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "viewportHeight"), m_frameBufferHeight);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
@@ -390,7 +403,11 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, m_vbo);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_positionTexture);
+  glActiveTexture(GL_TEXTURE1);
+  glBindTexture(GL_TEXTURE_2D, m_viewposTexture);
   glUseProgram(m_finalPassProgram);
+  modelviewLoc = glGetUniformLocation(m_finalPassProgram, "modelview");
+  glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 

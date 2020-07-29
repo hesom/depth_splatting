@@ -6,6 +6,7 @@ layout(pixel_interlock_ordered) in;
 
 smooth in vec3 vColor;
 smooth in vec3 viewPos;
+smooth in vec3 worldPos;
 flat in vec3 viewCenter;
 flat in vec3 viewNormal;
 flat in uint instanceId;
@@ -18,7 +19,8 @@ layout(location = 0) uniform sampler2D depthBuffer;
 uniform int viewportWidth;
 uniform int viewportHeight;
 
-out vec4 vPos;
+layout(location = 0) out vec4 vPos;
+layout(location = 1) out vec4 wPos;
 
 void main() {
   vec2 uv = vec2(gl_FragCoord.x / viewportWidth, gl_FragCoord.y / viewportHeight);
@@ -30,6 +32,7 @@ void main() {
 
     uint pointer = imageAtomicAdd(pointerTexture, coords, 1);
     imageStore(indexTexture, ivec3(coords, pointer), uvec4(instanceId));
+    wPos = vec4(worldPos, 1.0);
     vPos = vec4(viewPos, 1.0);
   } else {
     discard;

@@ -8,6 +8,7 @@ private:
   GLuint m_indexTexture;
   GLuint m_accCountTexture;
   GLuint m_positionTexture;
+  GLuint m_viewposTexture;
   int m_frameBufferWidth;
   int m_frameBufferHeight;
   int m_numArrayLayers;

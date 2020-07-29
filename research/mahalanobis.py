@@ -85,19 +85,19 @@ fig = plt.figure()
 x, y = np.ogrid[-10:10:100j, -10:10:100j]
 X = np.array([y, x])
 
-sigma1 = np.array([[0.5, .1], [.1, 0.5]])
+sigma1 = np.array([[0.5, 0.1], [0.1, 0.5]])
 p1 = np.array([5, -5])
 Z1 = quadraticForm(np.linalg.inv(sigma1), X + p1)
 
 sigma2 = np.array([[1, 0.5], [0.5, 2]])
-p2 = np.array([-2.5, 0.5])
+p2 = np.array([-4, 0.5])
 Z2 = quadraticForm(np.linalg.inv(sigma2), X + p2)
 
-sigma3 = np.array([[1, 0], [0, 0.2]])
+sigma3 = np.array([[0.5, .2], [.2, 0.2]])
 p3 = np.array([2.5, 5])
 Z3 = quadraticForm(np.linalg.inv(sigma3), X + p3)
 
-sigma4 = np.array([[0.1, .1], [.1, 1]])
+sigma4 = np.array([[0.1, 0.1], [0.1, 1]])
 p4 = np.array([5, 3])
 Z4 = quadraticForm(np.linalg.inv(sigma4), X + p4)
 

@@ -10,6 +10,7 @@ uniform mat4 projection;
 
 smooth out vec3 vColor;
 smooth out vec3 viewPos;
+smooth out vec3 worldPos;
 flat out vec3 viewCenter;
 flat out vec3 viewNormal;
 flat out uint instanceId;
@@ -40,6 +41,7 @@ void main() {
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
   viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
+  worldPos = rot * (radius * aPos) + offset;
 
   instanceId = gl_InstanceID;
 }
