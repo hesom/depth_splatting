@@ -36,6 +36,45 @@ const int p = 4;
 const float beta = 0.5;
 const float gamma = 1e-4;
 
+const float PI = 3.1415926535897932384626433832795;
+
+float trace(mat3 A) { return A[0][0] + A[1][1] + A[2][2]; }
+
+vec3 eigenvalues(mat3 A) {
+  vec3 eigs = vec3(0);
+  float p1 = pow(A[0][1], 2) + pow(A[0][2], 2) + pow(A[1][2], 2);
+  if (p1 == 0) {
+    eigs.x = A[0][0];
+    eigs.y = A[1][1];
+    eigs.z = A[2][2];
+  } else {
+    float q = trace(A) / 3;
+    float p2 = pow(A[0][0] - q, 2) + pow(A[1][1] - q, 2) + pow(A[2][2] - q, 2) + 2 * p1;
+    float p = sqrt(p2 / 6);
+
+    mat3 B = (1 / p) * (A - q * mat3(1));
+    float r = determinant(B) / 2;
+
+    float phi = 0;
+    if (r <= -1) {
+      phi = PI / 3;
+    } else if (r >= 1) {
+      phi = 0;
+    } else {
+      phi = acos(r) / 3;
+    }
+
+    eigs.x = q + 2 * p * cos(phi);
+    eigs.z = q + 2 * p * cos(phi + (2 * PI / 3));
+    eigs.y = 3 * q - eigs.x - eigs.z;
+  }
+
+  return eigs;
+}
+
+float min3(vec3 v) { return min(min(v.x, v.y), v.z); }
+float max3(vec3 v) { return max(max(v.x, v.y), v.z); }
+
 void Hessian_and_grad(out mat3 H, out vec3 G, vec3 p, mat3 Sigma, float theta, float phi, float d) {
 
   float sinTheta = sin(theta);
@@ -208,6 +247,35 @@ vec3 globalizedNewtonDirection(mat3 H, vec3 G) {
   }
 }
 
+void localNormalAndAverage(out vec3 n, out vec3 a, vec3 x, uint pointer) {
+  a = vec3(0);
+  n = vec3(0);
+  ivec2 coords = ivec2(gl_FragCoord.xy);
+  float weightsSum = 0;
+
+  for (int i = 0; i < pointer; i++) {
+    uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
+
+    Point p = points[id];
+    vec3 pos = (modelview * p.position).xyz;
+    vec3 normal = (transpose(inverse(mat3(modelview))) * p.normal.xyz);
+    float R = p.radius;
+    mat3 sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
+                         p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
+            
+    
+    float dist = sqrt(dot(x - pos, sigma*(x-pos)));
+
+    float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
+    n += w*normal;
+    a += w*pos;
+    weightsSum += w;
+  }
+
+  n = normalize(n);
+  a /= weightsSum;
+}
+
 void main() {
   vec2 uv = vec2(gl_FragCoord.x / viewportWidth, gl_FragCoord.y / viewportHeight);
   ivec2 coords = ivec2(gl_FragCoord.xy);
@@ -218,171 +286,296 @@ void main() {
 
   vec3 avgNormal;
   vec3 center;
-
+  vec3 viewCenter;
   for (int i = 0; i < pointer; i++) {
     uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
     Point p = points[id];
     color += p.color;
     center += p.position.xyz;
+    viewCenter += (modelview * p.position).xyz;
     avgNormal += p.normal.xyz;
   }
 
   avgNormal /= pointer;
   avgNormal = normalize(avgNormal);
   center /= pointer;
+  viewCenter /= pointer;
 
   vec3 fragWorldPos = texture(positionTexture, uv).xyz;
-
+  vec3 fragViewPos = texture(viewposTexture, uv).xyz;
+  float d0 = fragViewPos.z;
   vec3 normal = avgNormal;
 
   float d = 0;
-  float theta = acos(normal.z);
-  float phi = atan(normal.y, normal.z);
 
   mat3 firstH;
   vec3 firstG;
 
-  for (int iteration = 0; iteration < 20; iteration++) {
-    float loss = 0;
-    mat3 H = mat3(0);
-    vec3 G = vec3(0);
-    vec3 n = vec3(cos(phi) * sin(theta), sin(phi) * sin(theta), cos(theta));
-    for (int i = 0; i < pointer; i++) {
-      uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
-      Point p = points[id];
+  mat3 AAt = mat3(0);
+  vec3 Aty = vec3(0);
 
-      float R = p.radius;
-      float dist = length(fragWorldPos - p.position.xyz);
-      // float w = R / dist - 1;
-      float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
-      mat3 Sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
-                        p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
+  float dd = 0;
 
-      mat3 localH = mat3(0);
-      vec3 localG = vec3(0);
+  // for (int i = 0; i < pointer; i++) {
+  //   uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
 
-      Hessian_and_grad(localH, localG, p.position.xyz, Sigma, theta, phi, d);
-      H += w * localH;
-      G -= w * localG;
+  //   Point p = points[id];
+  //   vec3 pos = ((modelview * p.position).xyz);
 
-      loss += w * (pow(dot(n, p.position.xyz) - d, 2) / (dot(n, Sigma * n)));
-    }
+  //   float R = p.radius;
+  //   float dist = length(pos - fragViewPos);
+  //   // float w = R / dist - 1;
+  //   float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
 
-    // test points
-    // vec3 p1 = vec3(0.1, 0, 0);
-    // vec3 p2 = vec3(1, 1, 0);
-    // vec3 p3 = vec3(-0.1, 0, 1);
-    // vec3 p4 = vec3(1, 1, 1);
-    // mat3 Sigma = mat3(1);
-    // {
-    //   mat3 localH = mat3(0);
-    //   vec3 localG = vec3(0);
+  //   vec2 xy = pos.xy;
+  //   float z = -pos.z;
 
-    //   Hessian_and_grad(localH, localG, p1, Sigma, theta, phi, d);
-    //   H += localH;
-    //   G -= localG;
-    //   loss += pow(dot(n, p1) - d, 2) / (dot(n, Sigma * n));
-    // }
-    // {
-    //   mat3 localH = mat3(0);
-    //   vec3 localG = vec3(0);
+  //   // w = 1;
 
-    //   Hessian_and_grad(localH, localG, p2, Sigma, theta, phi, d);
-    //   H += localH;
-    //   G -= localG;
-    //   loss += pow(dot(n, p2) - d, 2) / (dot(n, Sigma * n));
-    // }
-    // {
-    //   mat3 localH = mat3(0);
-    //   vec3 localG = vec3(0);
+  //   mat3 a = outerProduct(vec3(xy, 1), vec3(xy, 1));
+  //   AAt += w * a;
 
-    //   Hessian_and_grad(localH, localG, p3, Sigma, theta, phi, d);
-    //   H += localH;
-    //   G -= localG;
-    //   loss += pow(dot(n, p3) - d, 2) / (dot(n, Sigma * n));
-    // }
-    // {
-    //   mat3 localH = mat3(0);
-    //   vec3 localG = vec3(0);
+  //   Aty += w * z * vec3(xy, 1);
 
-    //   Hessian_and_grad(localH, localG, p4, Sigma, theta, phi, d);
-    //   H += localH;
-    //   G -= localG;
-    //   loss += pow(dot(n, p4) - d, 2) / (dot(n, Sigma * n));
-    // }
+  //   dd += z;
+  // }
 
-    // solve newton iteration with hessian
+  // vec3 n = inverse(AAt) * Aty;
 
-    vec3 z = globalizedNewtonDirection(H, G);
+  // n = normalize(n);
 
-    // backtracking line search
-    float tau = 1;
-    // while (true) {
-    //   float L = 0;
-    //   float theta2 = theta + tau * z.x;
-    //   float phi2 = phi + tau * z.y;
-    //   float d2 = d + tau * z.z;
-    //   vec3 n = vec3(cos(phi2) * sin(theta2), sin(phi2) * sin(theta2), cos(theta2));
-    //   for (int i = 0; i < pointer; i++) {
-    //     uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
-    //     Point p = points[id];
-    //     float R = p.radius;
-    //     float dist = length(fragWorldPos - p.position.xyz);
-    //     // float w = R / dist - 1;
-    //     float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
-    //     mat3 Sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
-    //                       p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
-    //     L += w * (pow(dot(n, p.position.xyz - center) - d2, 2) / (dot(n, Sigma * n)));
-    //   }
+  //   if (pointer > 4) {
+  //   d = dot(n, vec3(fragViewPos.xy, 1.0));
+  // } else {
+  //   d = dd;
+  // }
 
-    //   // L += pow(dot(n, p1) - d2, 2) / (dot(n, Sigma * n));
-    //   // L += pow(dot(n, p2) - d2, 2) / (dot(n, Sigma * n));
-    //   // L += pow(dot(n, p3) - d2, 2) / (dot(n, Sigma * n));
-    //   // L += pow(dot(n, p4) - d2, 2) / (dot(n, Sigma * n));
+  mat3 A = mat3(0);
 
-    //   if (L <= (loss + gamma * tau * dot(G, z))) {
-    //     break;
-    //   } else {
-    //     tau = tau * beta;
-    //   }
-    // }
-    z = inverse(H) * G;
-    theta += tau * z.x;
-    phi += tau * z.y;
-    d += tau * z.z;
+  for (int i = 0; i < pointer; i++) {
+    uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
 
-    firstG = G;
+    Point p = points[id];
+    vec3 pos = ((modelview * p.position).xyz) - viewCenter;
+
+    float R = p.radius;
+    float dist = length(pos - (fragViewPos - viewCenter));
+    // float w = R / dist - 1;
+    float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
+    // w = 1;
+    mat3 a = outerProduct(pos, pos);
+    A += w * a;
+
+    dd += -pos.z;
   }
+
+  vec3 eigs = eigenvalues(A);
+
+  float minEig = min3(eigs);
+
+  dd /= pointer;
+  float L1 = 0;
+  float L2 = 0;
+  if (minEig == eigs.x) {
+    L1 = eigs.y;
+    L2 = eigs.z;
+  } else if (minEig == eigs.y) {
+    L1 = eigs.x;
+    L2 = eigs.z;
+  } else {
+    L1 = eigs.x;
+    L2 = eigs.y;
+  }
+  vec3 n = vec3(0);
+  mat3 B = (A - mat3(1) * L1) * (A - mat3(1) * L2);
+  if (length(B[0]) != 0) {
+    n = normalize(B[0]);
+  } else if (length(B[1]) != 0) {
+    n = normalize(B[1]);
+  } else {
+    n = normalize(B[2]);
+  }
+
+  if (dot(n, -fragViewPos) < 0) {
+    n = -n;
+  }
+
+  d = dot(fragViewPos.xyz, n);
+  dd = d;
+
+  float theta = acos(n.z);
+  float phi = atan(n.y, n.z);
+
+  // for (int iteration = 0; iteration < 10; iteration++) {
+  //   float loss = 0;
+  //   mat3 H = mat3(0);
+  //   vec3 G = vec3(0);
+  //   vec3 n = vec3(cos(phi) * sin(theta), sin(phi) * sin(theta), cos(theta));
+  //   for (int i = 0; i < pointer; i++) {
+  //     uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
+  //     Point p = points[id];
+
+  //     vec3 pos = ((modelview * p.position).xyz) - viewCenter;
+
+  //     float R = p.radius;
+  //     float dist = length(pos - (fragViewPos - viewCenter));
+  //     // float w = R / dist - 1;
+  //     float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
+  //     mat3 Sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
+  //                       p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
+
+  //     mat3 localH = mat3(0);
+  //     vec3 localG = vec3(0);
+
+  //     Hessian_and_grad(localH, localG, pos, Sigma, theta, phi, d);
+  //     H += w * localH;
+  //     G -= w * localG;
+
+  //     loss += w * (pow(dot(n, pos) - d, 2) / (dot(n, Sigma * n)));
+  //   }
+
+  //   // test points
+  //   // vec3 p1 = vec3(0.1, 0, 0);
+  //   // vec3 p2 = vec3(1, 1, 0);
+  //   // vec3 p3 = vec3(-0.1, 0, 1);
+  //   // vec3 p4 = vec3(1, 1, 1);
+  //   // mat3 Sigma = mat3(1);
+  //   // {
+  //   //   mat3 localH = mat3(0);
+  //   //   vec3 localG = vec3(0);
+
+  //   //   Hessian_and_grad(localH, localG, p1, Sigma, theta, phi, d);
+  //   //   H += localH;
+  //   //   G -= localG;
+  //   //   loss += pow(dot(n, p1) - d, 2) / (dot(n, Sigma * n));
+  //   // }
+  //   // {
+  //   //   mat3 localH = mat3(0);
+  //   //   vec3 localG = vec3(0);
+
+  //   //   Hessian_and_grad(localH, localG, p2, Sigma, theta, phi, d);
+  //   //   H += localH;
+  //   //   G -= localG;
+  //   //   loss += pow(dot(n, p2) - d, 2) / (dot(n, Sigma * n));
+  //   // }
+  //   // {
+  //   //   mat3 localH = mat3(0);
+  //   //   vec3 localG = vec3(0);
+
+  //   //   Hessian_and_grad(localH, localG, p3, Sigma, theta, phi, d);
+  //   //   H += localH;
+  //   //   G -= localG;
+  //   //   loss += pow(dot(n, p3) - d, 2) / (dot(n, Sigma * n));
+  //   // }
+  //   // {
+  //   //   mat3 localH = mat3(0);
+  //   //   vec3 localG = vec3(0);
+
+  //   //   Hessian_and_grad(localH, localG, p4, Sigma, theta, phi, d);
+  //   //   H += localH;
+  //   //   G -= localG;
+  //   //   loss += pow(dot(n, p4) - d, 2) / (dot(n, Sigma * n));
+  //   // }
+
+  //   // solve newton iteration with hessian
+
+  //   vec3 z = globalizedNewtonDirection(H, G);
+
+  //   // backtracking line search
+  //   float tau = 1;
+  //   // while (true) {
+  //   //   float L = 0;
+  //   //   float theta2 = theta + tau * z.x;
+  //   //   float phi2 = phi + tau * z.y;
+  //   //   float d2 = d + tau * z.z;
+  //   //   vec3 n = vec3(cos(phi2) * sin(theta2), sin(phi2) * sin(theta2), cos(theta2));
+  //   //   for (int i = 0; i < pointer; i++) {
+  //   //     uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
+  //   //     Point p = points[id];
+  //   //     float R = p.radius;
+  //   //     float dist = length(fragWorldPos - p.position.xyz);
+  //   //     // float w = R / dist - 1;
+  //   //     float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
+  //   //     mat3 Sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
+  //   //                       p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
+  //   //     L += w * (pow(dot(n, p.position.xyz - center) - d2, 2) / (dot(n, Sigma * n)));
+  //   //   }
+
+  //   //   // L += pow(dot(n, p1) - d2, 2) / (dot(n, Sigma * n));
+  //   //   // L += pow(dot(n, p2) - d2, 2) / (dot(n, Sigma * n));
+  //   //   // L += pow(dot(n, p3) - d2, 2) / (dot(n, Sigma * n));
+  //   //   // L += pow(dot(n, p4) - d2, 2) / (dot(n, Sigma * n));
+
+  //   //   if (L <= (loss + gamma * tau * dot(G, z))) {
+  //   //     break;
+  //   //   } else {
+  //   //     tau = tau * beta;
+  //   //   }
+  //   // }
+  //   z = inverse(H) * G;
+  //   theta += tau * z.x;
+  //   phi += tau * z.y;
+  //   d += tau * z.z;
+
+  //   firstG = G;
+  // }
 
   // compute view ray ~ plane intersection
 
-  color /= pointer;
+  // color /= pointer;
+
+  // normal = vec3(sin(theta) * cos(phi), sin(theta) * sin(phi), cos(theta));
+  // normal = int(pointer < 4) * avgNormal + int(pointer >= 4) * normal;
+  // if (normal.z < 0) {
+  //   normal = -normal;
+  // }
+  // if (avgNormal.z < 0) {
+  //   avgNormal = -avgNormal;
+  // }
+
+  // if (pointer < 4) {
+  //   normal = avgNormal;
+  // }
+
+  // if (dot(normal, avgNormal) < 0) {
+  //   normal = avgNormal;
+  // }
+
+  // vec3 p0 = d * normal;
+  // p0 = (modelview * vec4(p0, 1.0)).xyz;
+  // normal = mat3(modelview) * normal;
+  // d = dot(p0, normal);
+
+  // vec3 viewPos = normalize(texture(viewposTexture, uv).xyz);
+  // float alpha = d / dot(normal, -viewPos);
+  // vec3 p = alpha * (-viewPos);
+
+  // fcolor = vec4(vec3(abs(p.z) / 8), 1);
 
   normal = vec3(sin(theta) * cos(phi), sin(theta) * sin(phi), cos(theta));
-  // normal = int(pointer < 4) * avgNormal + int(pointer >= 4) * normal;
-  if (normal.z < 0) {
-    normal = -normal;
+  if (dot(n, -fragViewPos) < 0) {
+    n = -n;
   }
-  if (avgNormal.z < 0) {
-    avgNormal = -avgNormal;
+  d = dot(fragViewPos.xyz, normal) - d;
+
+  // almost orthogonal projection
+  vec3 x = fragViewPos;
+  vec3 x0 = x;
+  for (int iter = 0; iter < 20; iter++) {
+    vec3 a;
+    vec3 n;
+    localNormalAndAverage(n, a, x, pointer);
+    float f = dot(n, x0 - a);
+    x = x0 - f*n;
   }
 
   if (pointer < 4) {
-    normal = avgNormal;
+    dd = d0;
   }
 
-  if (dot(normal, avgNormal) < 0) {
-    normal = avgNormal;
-  }
+  //dd = x.z;
 
-  vec3 p0 = d * normal;
-  p0 = (modelview * vec4(p0, 1.0)).xyz;
-  normal = mat3(modelview) * normal;
-  d = dot(p0, normal);
+  float diff = abs(dd - fragViewPos.z);
 
-  vec3 viewPos = normalize(texture(viewposTexture, uv).xyz);
-  float alpha = d / dot(normal, -viewPos);
-  vec3 p = alpha * (-viewPos);
-
-  fcolor = vec4(vec3(abs(p.z) / 8), 1);
+  fcolor = vec4(-dd);
 }

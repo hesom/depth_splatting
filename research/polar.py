@@ -82,10 +82,11 @@ def globalizedNewtonStep(H, G):
     z = np.linalg.solve(H, G)
 
     criterion = np.dot(G, z)
-    if criterion >= min(alpha1, alpha2*np.linalg.norm(z)**p)*np.dot(z, z):
+    if criterion >= min(alpha1, alpha2 * np.linalg.norm(z) ** p) * np.dot(z, z):
         return z
     else:
         return G
+
 
 # https://arxiv.org/pdf/1707.08028.pdf
 def pt_inverse(H):
@@ -134,7 +135,7 @@ sigma2 = np.array([[1, 0.5], [0.5, 2]])
 p2 = np.array([-5, 5])
 Z2 = quadraticForm(np.linalg.inv(sigma2), X + p2)
 
-sigma3 = np.array([[0.5, .2], [.2, 0.2]])
+sigma3 = np.array([[0.5, 0.2], [0.2, 0.2]])
 p3 = np.array([5, 5])
 Z3 = quadraticForm(np.linalg.inv(sigma3), X + p3)
 
@@ -150,11 +151,14 @@ class Point:
 
 
 points = [Point(p1, sigma1), Point(p2, sigma2), Point(p3, sigma3), Point(p4, sigma4)]
+
+
 def lloss(alpha, d):
     L = 0
     for P in points:
         L += loss(alpha, P.P, P.sigma, d)
     return L
+
 
 alpha = 0
 d = 0
@@ -169,7 +173,7 @@ gamma = 10e-4
 extrema = []
 
 # for n in [np.array([1.0, 0.0]), np.array([0.0, 1.0]), np.array([-1.0, 0.0]), np.array([0.0, -1.0])]:
-for iteration in range(100):
+for iteration in range(10):
     alpha = np.pi * np.random.rand(1)
     for i in range(20):
         H = np.zeros((2, 2))
@@ -179,10 +183,14 @@ for iteration in range(100):
             G -= gradient(alpha, P.P, P.sigma, d)
         dn = globalizedNewtonStep(H, G)
         tau = 1
-        while(lloss(alpha + tau*dn[0], d + tau*dn[1]) > lloss(alpha, d) + gamma*tau*np.dot(G, dn)):
-            tau = tau*beta
-        alpha += tau*dn[0]
-        d += tau*dn[1]
+        while lloss(alpha + tau * dn[0], d + tau * dn[1]) > lloss(
+            alpha, d
+        ) + gamma * tau * np.dot(G, dn):
+            tau = tau * beta
+        # dn = np.linalg.inv(H) @ G
+        # tau = 1
+        alpha += tau * dn[0]
+        d += tau * dn[1]
     L = lloss(alpha, d)
     if L < bestloss:
         bestfit = (alpha, d)
@@ -210,8 +218,9 @@ sigma2_inv = np.linalg.inv(sigma2)
 sigma3_inv = np.linalg.inv(sigma3)
 sigma4_inv = np.linalg.inv(sigma4)
 A = sigma1_inv + sigma2_inv + sigma3_inv + sigma4_inv
-a = np.linalg.inv(A) @ (sigma1_inv @ p1 + sigma2_inv @
-                        p2 + sigma3_inv @ p3 + sigma4_inv @ p4)
+a = np.linalg.inv(A) @ (
+    sigma1_inv @ p1 + sigma2_inv @ p2 + sigma3_inv @ p3 + sigma4_inv @ p4
+)
 
 plt.contour(x.flatten(), y.flatten(), Z1, range(1, 20, 4))
 plt.contour(x.flatten(), y.flatten(), Z2, range(1, 20, 4))
@@ -224,7 +233,7 @@ plt.legend()
 plt.show()
 
 # polar coordinates in x and cartesian (real) coordinates in y
-xx, yy = np.ogrid[0 : 2*np.pi : 200j, -10:10:200j]
+xx, yy = np.ogrid[0 : 2 * np.pi : 200j, -10:10:200j]
 
 L = np.zeros((200, 200))
 for P in points:
@@ -239,6 +248,8 @@ print("Max: ", np.max(L))
 s = mlab.surf(xx.flatten(), yy.flatten() / 10, L / 500)
 mlab.axes(xlabel="alpha", ylabel="d", zlabel="loss")
 for alpha, d, ll in extrema:
-    alpha = math.fmod(2*np.pi + math.fmod(alpha, 2*np.pi), 2*np.pi)
-    mlab.points3d(alpha, d/10, ll/500, mode="2dcross", scale_factor=0.25)
+    alpha = math.fmod(2 * np.pi + math.fmod(alpha, 2 * np.pi), 2 * np.pi)
+    mlab.points3d(alpha, d / 10, ll / 500, mode="2dcross", scale_factor=0.25)
+
+mlab.savefig('Energy.png')
 mlab.show()
