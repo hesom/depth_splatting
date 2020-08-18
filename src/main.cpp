@@ -4,6 +4,7 @@
 // system headers
 #include <iostream>
 #include <memory>
+#include <fstream>
 
 // dependency headers
 #include <GLFW/glfw3.h>
@@ -23,6 +24,9 @@
 #include "pointcloudmahalanobis.h"
 #include "pointcloudpeeling.h"
 #include "pointcloudrbf.h"
+#include "mesh.h"
+
+#include "utils.h"
 
 // constants
 
@@ -72,6 +76,8 @@ int main(int argc, char **argv) {
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
   args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
+  args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"}, std::string("./models/fireplace_room.obj"));
+  args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"}, std::string("./models/camera.txt"));
 
   parser.RequireCommand(false);
 
@@ -187,6 +193,26 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
     }
 
+    Mesh mesh("./models/fireplace_room.obj");
+
+    glm::mat4 T;
+
+    std::ifstream inFile;
+    inFile.open(gtTransform.Get(), std::ifstream::in);
+
+    inFile >> T[0][0] >> T[0][1] >> T[0][2] >> T[0][3];
+    inFile >> T[1][0] >> T[1][1] >> T[1][2] >> T[1][3];
+    inFile >> T[2][0] >> T[2][1] >> T[2][2] >> T[2][3];
+    inFile >> T[3][0] >> T[3][1] >> T[3][2] >> T[3][3];
+
+    auto coordinateTransform = glm::mat4({-1.0f, 0.0f, 0.0f, 0.0f,
+                                          0.0f, -1.0f, 0.0f, 0.0f,
+                                          0.0f, 0.0f, 1.0f, 0.0f,
+                                          0.0f, 0.0f, 0.0f, 1.0f});
+    T = glm::transpose(T);
+    T = T * coordinateTransform;
+    T = glm::inverse(T);
+
     double lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window)) {
       int width, height;
@@ -202,7 +228,9 @@ int main(int argc, char **argv) {
       processInput(window, camera, deltaTime);
 
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-      pcl->render(view, projection);
+      // pcl->render(view, projection);
+
+      mesh.render(view*T, projection);
       glfwSwapBuffers(window);
       glfwPollEvents();
     }
