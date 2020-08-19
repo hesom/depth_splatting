@@ -12,6 +12,8 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
 
+#include "globalstate.h"
+
 namespace splatting {
 PointCloudAcc::PointCloudAcc(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   Point p;
@@ -98,7 +100,7 @@ void PointCloudAcc::initBuffers() {
   if (complete != GL_FRAMEBUFFER_COMPLETE) {
     throw std::runtime_error("Framebuffer not complete!");
   }
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 }
 
 std::string PointCloudAcc::getVertexShaderSource() const { return ACC_VERT_STR; }
@@ -243,7 +245,7 @@ void PointCloudAcc::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
   glBindVertexArray(m_vao);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glDrawBuffer(GL_BACK);
   glDisable(GL_DEPTH_TEST);
   glDepthMask(GL_FALSE);

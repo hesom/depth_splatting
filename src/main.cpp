@@ -2,9 +2,9 @@
 #define _USE_MATH_DEFINES
 
 // system headers
+#include <fstream>
 #include <iostream>
 #include <memory>
-#include <fstream>
 
 // dependency headers
 #include <GLFW/glfw3.h>
@@ -17,6 +17,7 @@
 
 // internal headers
 #include "camera.h"
+#include "mesh.h"
 #include "pointcloud.h"
 #include "pointcloudacc.h"
 #include "pointcloudcuda.h"
@@ -24,9 +25,11 @@
 #include "pointcloudmahalanobis.h"
 #include "pointcloudpeeling.h"
 #include "pointcloudrbf.h"
-#include "mesh.h"
 
+#include "globalstate.h"
 #include "utils.h"
+
+#include "framebufferdiff.h"
 
 // constants
 
@@ -44,6 +47,9 @@ const float CY = 240.0f;
 // clipping planes in m
 const float NEAR = 0.01f;
 const float FAR = 8.0f;
+
+bool showDiffImage = true;
+bool switchMethod = false;
 
 void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
@@ -76,8 +82,10 @@ int main(int argc, char **argv) {
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
   args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
-  args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"}, std::string("./models/fireplace_room.obj"));
-  args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"}, std::string("./models/camera.txt"));
+  args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
+                                      std::string("./models/fireplace_room.obj"));
+  args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
+                                           std::string("./models/camera.txt"));
 
   parser.RequireCommand(false);
 
@@ -130,6 +138,15 @@ int main(int argc, char **argv) {
     camera->ProcessMouseMovement(xoffset, yoffset);
   });
 
+  glfwSetKeyCallback(window, [](GLFWwindow *window, int key, int scancode, int action, int mods) {
+    if (key == GLFW_KEY_I && action == GLFW_PRESS) {
+      showDiffImage = !showDiffImage;
+    }
+    if (key == GLFW_KEY_RIGHT_BRACKET && action == GLFW_PRESS) {
+      switchMethod = true;
+    }
+  });
+
   glfwSetFramebufferSizeCallback(window,
                                  [](GLFWwindow *window, int width, int height) { glViewport(0, 0, width, height); });
 
@@ -156,18 +173,25 @@ int main(int argc, char **argv) {
   {
     auto plyPath = path.Get();
     std::unique_ptr<IRenderable> pcl;
+    int currMethod = 0;
     if (basic) {
       pcl = std::make_unique<PointCloud>(plyPath);
+      currMethod = 0;
     } else if (ewa) {
       pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+      currMethod = 1;
     } else if (acc) {
       pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
+      currMethod = 2;
     } else if (peel) {
       pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
+      currMethod = 3;
     } else if (rbf) {
       pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, numLayers);
+      currMethod = 4;
     } else if (mahalanobis) {
       pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
+      currMethod = 5;
     } else {
       std::vector<Point> testPoints;
       Point p1;
@@ -186,11 +210,11 @@ int main(int argc, char **argv) {
       testPoints.push_back(p2);
       // pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT, numLayers);
       // pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
-      // pcl = std::make_unique<PointCloud>(testPoints);
+      pcl = std::make_unique<PointCloud>(plyPath);
       // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
       // pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
       // pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
-      pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
+      // pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
     }
 
     Mesh mesh("./models/fireplace_room.obj");
@@ -205,13 +229,13 @@ int main(int argc, char **argv) {
     inFile >> T[2][0] >> T[2][1] >> T[2][2] >> T[2][3];
     inFile >> T[3][0] >> T[3][1] >> T[3][2] >> T[3][3];
 
-    auto coordinateTransform = glm::mat4({-1.0f, 0.0f, 0.0f, 0.0f,
-                                          0.0f, -1.0f, 0.0f, 0.0f,
-                                          0.0f, 0.0f, 1.0f, 0.0f,
-                                          0.0f, 0.0f, 0.0f, 1.0f});
+    auto coordinateTransform =
+        glm::mat4({-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f});
     T = glm::transpose(T);
     T = T * coordinateTransform;
     T = glm::inverse(T);
+
+    FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
 
     double lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window)) {
@@ -227,10 +251,40 @@ int main(int argc, char **argv) {
       glfwSetWindowTitle(window, newTitle.c_str());
       processInput(window, camera, deltaTime);
 
-      glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-      // pcl->render(view, projection);
+      if (switchMethod) {
+        currMethod = (currMethod + 1) % 3;
+        switch (currMethod) {
+          case 0:
+          pcl = std::make_unique<PointCloud>(plyPath);
+          std::cout << "Using method: Basic" << std::endl;
+          break;
+          case 1:
+          pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+          std::cout << "Using method: EWA" << std::endl;
+          break;
+          case 2:
+          pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
+          std::cout << "Using method: Mahalanobis" << std::endl;
+          break;
+          default:
+          break;
+          }
+          switchMethod = false;
+      }
 
-      mesh.render(view*T, projection);
+      glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+      if (showDiffImage) {
+        frameBufferDiffRenderer.beginRenderComp();
+        pcl->render(view, projection);
+        frameBufferDiffRenderer.endRenderComp();
+        frameBufferDiffRenderer.beginRenderRef();
+        mesh.render(view * T, projection);
+        frameBufferDiffRenderer.endRenderRef();
+
+        frameBufferDiffRenderer.render();
+      } else {
+        pcl->render(view, projection);
+      }
       glfwSwapBuffers(window);
       glfwPollEvents();
     }

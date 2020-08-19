@@ -13,3 +13,6 @@
 [submodule "dependencies/args"]
 	path = dependencies/args
 	url = git@github.com:Taywee/args.git
+[submodule "dependencies/tinycolormap"]
+	path = dependencies/tinycolormap
+	url = git@github.com:yuki-koyama/tinycolormap.git

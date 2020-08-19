@@ -9,7 +9,10 @@
 #include "splatcount.frag.h"
 #include "utils.h"
 #include "visibility.vert.h"
+#include "visibility.frag.h"
 #include <iostream>
+
+#include "globalstate.h"
 
 namespace splatting {
 PointCloudEwa::PointCloudEwa(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
@@ -81,7 +84,7 @@ void PointCloudEwa::initBuffers() {
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_counterTexture, 0);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, m_depthAccTexture, 0);
   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_depthBuffer);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 
   glGenVertexArrays(1, &m_quadVao);
   glBindVertexArray(m_quadVao);
@@ -111,7 +114,7 @@ void PointCloudEwa::initShaderProgram() {
   }
 
   auto fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  auto fragmentSourceStr = std::string(SPLAT_FRAG_STR);
+  auto fragmentSourceStr = std::string(VISIBILITY_FRAG_STR);
   const char *fragmentSource = fragmentSourceStr.c_str();
   glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
   glCompileShader(fragmentShader);
@@ -215,7 +218,7 @@ void PointCloudEwa::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
   glDepthMask(GL_TRUE);
   glDisable(GL_BLEND);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glClear(GL_COLOR_BUFFER_BIT);
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);

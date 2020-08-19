@@ -261,14 +261,13 @@ void localNormalAndAverage(out vec3 n, out vec3 a, vec3 x, uint pointer) {
     vec3 normal = (transpose(inverse(mat3(modelview))) * p.normal.xyz);
     float R = p.radius;
     mat3 sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
-                         p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
-            
-    
-    float dist = sqrt(dot(x - pos, sigma*(x-pos)));
+                      p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
+
+    float dist = sqrt(dot(x - pos, sigma * (x - pos)));
 
     float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
-    n += w*normal;
-    a += w*pos;
+    n += w * normal;
+    a += w * pos;
     weightsSum += w;
   }
 
@@ -281,38 +280,38 @@ void main() {
   ivec2 coords = ivec2(gl_FragCoord.xy);
   uint pointer = imageLoad(pointerTexture, coords).r;
 
-  vec4 acc = vec4(0);
-  vec4 color;
+  // vec4 acc = vec4(0);
+  // vec4 color;
 
-  vec3 avgNormal;
-  vec3 center;
-  vec3 viewCenter;
-  for (int i = 0; i < pointer; i++) {
-    uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
-    Point p = points[id];
-    color += p.color;
-    center += p.position.xyz;
-    viewCenter += (modelview * p.position).xyz;
-    avgNormal += p.normal.xyz;
-  }
+  // vec3 avgNormal;
+  // vec3 center;
+  // vec3 viewCenter;
+  // for (int i = 0; i < pointer; i++) {
+  //   uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
+  //   Point p = points[id];
+  //   color += p.color;
+  //   center += p.position.xyz;
+  //   viewCenter += (modelview * p.position).xyz;
+  //   avgNormal += p.normal.xyz;
+  // }
 
-  avgNormal /= pointer;
-  avgNormal = normalize(avgNormal);
-  center /= pointer;
-  viewCenter /= pointer;
+  // avgNormal /= pointer;
+  // avgNormal = normalize(avgNormal);
+  // center /= pointer;
+  // viewCenter /= pointer;
 
   vec3 fragWorldPos = texture(positionTexture, uv).xyz;
   vec3 fragViewPos = texture(viewposTexture, uv).xyz;
   float d0 = fragViewPos.z;
-  vec3 normal = avgNormal;
+  // vec3 normal = avgNormal;
 
-  float d = 0;
+  // float d = 0;
 
-  mat3 firstH;
-  vec3 firstG;
+  // mat3 firstH;
+  // vec3 firstG;
 
-  mat3 AAt = mat3(0);
-  vec3 Aty = vec3(0);
+  // mat3 AAt = mat3(0);
+  // vec3 Aty = vec3(0);
 
   float dd = 0;
 
@@ -350,61 +349,61 @@ void main() {
   //   d = dd;
   // }
 
-  mat3 A = mat3(0);
+  // mat3 A = mat3(0);
 
-  for (int i = 0; i < pointer; i++) {
-    uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
+  // for (int i = 0; i < pointer; i++) {
+  //   uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
 
-    Point p = points[id];
-    vec3 pos = ((modelview * p.position).xyz) - viewCenter;
+  //   Point p = points[id];
+  //   vec3 pos = ((modelview * p.position).xyz) - viewCenter;
 
-    float R = p.radius;
-    float dist = length(pos - (fragViewPos - viewCenter));
-    // float w = R / dist - 1;
-    float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
-    // w = 1;
-    mat3 a = outerProduct(pos, pos);
-    A += w * a;
+  //   float R = p.radius;
+  //   float dist = length(pos - (fragViewPos - viewCenter));
+  //   // float w = R / dist - 1;
+  //   float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
+  //   // w = 1;
+  //   mat3 a = outerProduct(pos, pos);
+  //   A += w * a;
 
-    dd += -pos.z;
-  }
+  //   dd += -pos.z;
+  // }
 
-  vec3 eigs = eigenvalues(A);
+  // vec3 eigs = eigenvalues(A);
 
-  float minEig = min3(eigs);
+  // float minEig = min3(eigs);
 
-  dd /= pointer;
-  float L1 = 0;
-  float L2 = 0;
-  if (minEig == eigs.x) {
-    L1 = eigs.y;
-    L2 = eigs.z;
-  } else if (minEig == eigs.y) {
-    L1 = eigs.x;
-    L2 = eigs.z;
-  } else {
-    L1 = eigs.x;
-    L2 = eigs.y;
-  }
-  vec3 n = vec3(0);
-  mat3 B = (A - mat3(1) * L1) * (A - mat3(1) * L2);
-  if (length(B[0]) != 0) {
-    n = normalize(B[0]);
-  } else if (length(B[1]) != 0) {
-    n = normalize(B[1]);
-  } else {
-    n = normalize(B[2]);
-  }
+  // dd /= pointer;
+  // float L1 = 0;
+  // float L2 = 0;
+  // if (minEig == eigs.x) {
+  //   L1 = eigs.y;
+  //   L2 = eigs.z;
+  // } else if (minEig == eigs.y) {
+  //   L1 = eigs.x;
+  //   L2 = eigs.z;
+  // } else {
+  //   L1 = eigs.x;
+  //   L2 = eigs.y;
+  // }
+  // vec3 n = vec3(0);
+  // mat3 B = (A - mat3(1) * L1) * (A - mat3(1) * L2);
+  // if (length(B[0]) != 0) {
+  //   n = normalize(B[0]);
+  // } else if (length(B[1]) != 0) {
+  //   n = normalize(B[1]);
+  // } else {
+  //   n = normalize(B[2]);
+  // }
 
-  if (dot(n, -fragViewPos) < 0) {
-    n = -n;
-  }
+  // if (dot(n, -fragViewPos) < 0) {
+  //   n = -n;
+  // }
 
-  d = dot(fragViewPos.xyz, n);
-  dd = d;
+  // d = dot(fragViewPos.xyz, n);
+  // dd = d;
 
-  float theta = acos(n.z);
-  float phi = atan(n.y, n.z);
+  // float theta = acos(n.z);
+  // float phi = atan(n.y, n.z);
 
   // for (int iteration = 0; iteration < 10; iteration++) {
   //   float loss = 0;
@@ -552,11 +551,11 @@ void main() {
 
   // fcolor = vec4(vec3(abs(p.z) / 8), 1);
 
-  normal = vec3(sin(theta) * cos(phi), sin(theta) * sin(phi), cos(theta));
-  if (dot(n, -fragViewPos) < 0) {
-    n = -n;
-  }
-  d = dot(fragViewPos.xyz, normal) - d;
+  // normal = vec3(sin(theta) * cos(phi), sin(theta) * sin(phi), cos(theta));
+  // if (dot(n, -fragViewPos) < 0) {
+  //   n = -n;
+  // }
+  // d = dot(fragViewPos.xyz, normal) - d;
 
   // almost orthogonal projection
   vec3 x = fragViewPos;
@@ -566,14 +565,14 @@ void main() {
     vec3 n;
     localNormalAndAverage(n, a, x, pointer);
     float f = dot(n, x0 - a);
-    x = x0 - f*n;
+    x = x0 - f * n;
   }
+
+  dd = x.z;
 
   if (pointer < 4) {
     dd = d0;
   }
-
-  //dd = x.z;
 
   float diff = abs(dd - fragViewPos.z);
 

@@ -7,5 +7,5 @@ layout(location = 0) out vec4 fcolor;
 void main(){
     float d = -viewpos.z;
 
-    fcolor = vec4(vec3(d / 5), 1);
+    fcolor = vec4(vec3(d), 1);
 }

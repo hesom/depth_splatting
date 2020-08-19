@@ -11,6 +11,8 @@
 #include "utils.h"
 #include <iostream>
 
+#include "globalstate.h"
+
 namespace splatting {
 PointCloudPeeling::PointCloudPeeling(int fbWidth, int fbHeight, unsigned int numLayers)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight), m_numLayers(numLayers) {
@@ -113,7 +115,7 @@ void PointCloudPeeling::initBuffers() {
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_debugDepthBuffer, 0);
 
   glBindTexture(GL_TEXTURE_2D, 0);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 }
 
 PointCloudPeeling::~PointCloudPeeling() {
@@ -352,7 +354,7 @@ void PointCloudPeeling::render(const glm::mat4 &modelview, const glm::mat4 &proj
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glUseProgram(m_copyProgram);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_debugTexture);

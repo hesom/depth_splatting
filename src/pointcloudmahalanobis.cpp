@@ -6,12 +6,14 @@
 #include "copy.frag.h"
 #include "finalacc.frag.h"
 #include "fullscreenquad.vert.h"
-#include "splat.frag.h"
+#include "visibility.frag.h"
 #include "utils.h"
 #include "visibility.vert.h"
 #include <algorithm>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
+
+#include "globalstate.h"
 
 namespace splatting {
 PointCloudMahalanobis::PointCloudMahalanobis(int fbWidth, int fbHeight)
@@ -136,7 +138,7 @@ void PointCloudMahalanobis::initBuffers() {
   }
   GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
   glDrawBuffers(2, drawBuffers);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 
   glGenFramebuffers(1, &m_debugFbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
@@ -150,7 +152,7 @@ void PointCloudMahalanobis::initBuffers() {
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_debugDepthBuffer, 0);
 
   glBindTexture(GL_TEXTURE_2D, 0);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 }
 
 std::string PointCloudMahalanobis::getVertexShaderSource() const { return ACC_VERT_STR; }
@@ -243,7 +245,7 @@ void PointCloudMahalanobis::initShaderProgram() {
   }
 
   fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  fragmentSourceStr = std::string(SPLAT_FRAG_STR);
+  fragmentSourceStr = std::string(VISIBILITY_FRAG_STR);
   fragmentSource = fragmentSourceStr.c_str();
   glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
   glCompileShader(fragmentShader);
@@ -369,7 +371,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
 
   glBindVertexArray(m_vao);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glDrawBuffer(GL_BACK);
   glDisable(GL_DEPTH_TEST);
   glDepthMask(GL_FALSE);
@@ -393,7 +395,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glBindVertexArray(m_vao);
 
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 
   glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
 
@@ -412,7 +414,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
   // ------------- Debug Copy ------------------------
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glUseProgram(m_copyProgram);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_debugTexture);
@@ -422,5 +424,6 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   // Cleanup
   glDepthMask(GL_TRUE);
   glDisable(GL_CULL_FACE);
+
 }
 } // namespace splatting

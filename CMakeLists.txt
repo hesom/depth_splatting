@@ -32,6 +32,7 @@ add_subdirectory(${LIB_ROOT_DIR}/glfw)
 add_subdirectory(${LIB_ROOT_DIR}/tinyply)
 add_subdirectory(${LIB_ROOT_DIR}/googletest)
 add_subdirectory(${LIB_ROOT_DIR}/args)
+add_subdirectory(${LIB_ROOT_DIR}/tinycolormap)
 
 file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*" "src/*.cu")
 
@@ -43,6 +44,7 @@ stringify_shaders(
     acc.frag
     acc2.frag
     visibility.vert
+    visibility.frag
     fullscreenquad.vert
     final.frag
     splatcount.frag
@@ -57,6 +59,7 @@ stringify_shaders(
     finalacc.frag
     mesh.vert
     mesh.frag
+    diff.frag
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
@@ -65,6 +68,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/acc.frag.h
     ${GENERATED_HEADER_DIR}/acc2.frag.h
     ${GENERATED_HEADER_DIR}/visibility.vert.h
+    ${GENERATED_HEADER_DIR}/visibility.frag.h
     ${GENERATED_HEADER_DIR}/fullscreenquad.vert.h
     ${GENERATED_HEADER_DIR}/final.frag.h
     ${GENERATED_HEADER_DIR}/splatcount.frag.h
@@ -79,6 +83,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/finalacc.frag.h
     ${GENERATED_HEADER_DIR}/mesh.vert.h
     ${GENERATED_HEADER_DIR}/mesh.frag.h
+    ${GENERATED_HEADER_DIR}/diff.frag.h
 )
 
 add_executable(${targetname}
@@ -94,6 +99,7 @@ target_include_directories(${targetname}
     PRIVATE ${LIB_ROOT_DIR}/glad
     PRIVATE ${LIB_ROOT_DIR}/KHR
     PRIVATE ${LIB_ROOT_DIR}/glm
+    PRIVATE ${LIB_ROOT_DIR}/tinycolormap/include
     PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
     PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
