@@ -260,8 +260,9 @@ void localNormalAndAverage(out vec3 n, out vec3 a, vec3 x, uint pointer) {
     vec3 pos = (modelview * p.position).xyz;
     vec3 normal = (transpose(inverse(mat3(modelview))) * p.normal.xyz);
     float R = p.radius;
-    mat3 sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y,
-                      p.covariance2.z, p.covariance2.y, p.covariance2.z, p.covariance1.z);
+    mat3 sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y,
+                      p.covariance2.x, p.covariance1.y,p.covariance2.z,
+                      p.covariance2.y, p.covariance2.z, p.covariance1.z);
 
     float dist = sqrt(dot(x - pos, sigma * (x - pos)));
 

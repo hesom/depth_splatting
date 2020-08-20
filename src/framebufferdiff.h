@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glad/glad.h>
+#include <cuda_runtime.h>
 
 namespace splatting {
 class FrameBufferDifferenceRenderer {
@@ -24,6 +25,17 @@ private:
   int m_fbWidth;
   int m_fbHeight;
 
+  cudaGraphicsResource_t m_cudaTex1;
+  cudaGraphicsResource_t m_cudaTex2;
+
+  cudaArray_t m_cudaArray1;
+  cudaArray_t m_cudaArray2;
+
+  float* m_deviceBuffer;
+  int* m_deviceMask;
+private:
+  void setupCuda();
+
 public:
   FrameBufferDifferenceRenderer(int fbWidth, int fbHeight);
   ~FrameBufferDifferenceRenderer();
@@ -35,5 +47,7 @@ public:
   void endRenderComp();
 
   void render();
+
+  float computeMSE();
 };
 } // namespace splatting

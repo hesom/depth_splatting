@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include <vector>
 
 #define TINYCOLORMAP_WITH_GLM
@@ -11,8 +12,7 @@
 
 #include "utils.h"
 
-#include <stdexcept>
-
+#include <cuda_gl_interop.h>
 namespace splatting {
 
 FrameBufferDifferenceRenderer::FrameBufferDifferenceRenderer(int fbWidth, int fbHeight)
@@ -48,8 +48,9 @@ FrameBufferDifferenceRenderer::FrameBufferDifferenceRenderer(int fbWidth, int fb
   // generate colormap
   std::vector<float> cmap;
   const int numSamples = 1000;
-  for(int i = 0; i < numSamples; i++){
-    auto color = tinycolormap::GetColor(double(i) / double(numSamples), tinycolormap::ColormapType::Magma).ConvertToGLM();
+  for (int i = 0; i < numSamples; i++) {
+    auto color =
+        tinycolormap::GetColor(double(i) / double(numSamples), tinycolormap::ColormapType::Magma).ConvertToGLM();
     cmap.push_back(color.r);
     cmap.push_back(color.g);
     cmap.push_back(color.b);
@@ -57,7 +58,7 @@ FrameBufferDifferenceRenderer::FrameBufferDifferenceRenderer(int fbWidth, int fb
 
   glGenTextures(1, &m_cmapTex);
   glBindTexture(GL_TEXTURE_1D, m_cmapTex);
-  glTexImage1D(GL_TEXTURE_1D, 0, GL_RGB32F, cmap.size()/3, 0, GL_RGB, GL_FLOAT, cmap.data());
+  glTexImage1D(GL_TEXTURE_1D, 0, GL_RGB32F, cmap.size() / 3, 0, GL_RGB, GL_FLOAT, cmap.data());
   glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -140,6 +141,8 @@ FrameBufferDifferenceRenderer::FrameBufferDifferenceRenderer(int fbWidth, int fb
   glUniform1i(heightLocation, m_fbHeight);
 
   glUseProgram(0);
+
+  setupCuda();
 }
 
 FrameBufferDifferenceRenderer::~FrameBufferDifferenceRenderer() {
@@ -157,6 +160,14 @@ FrameBufferDifferenceRenderer::~FrameBufferDifferenceRenderer() {
   glDeleteVertexArrays(1, &m_vao);
 
   glDeleteProgram(m_program);
+
+  cudaGraphicsUnregisterResource(m_cudaTex1);
+  cudaGraphicsUnregisterResource(m_cudaTex2);
+
+  cudaFreeArray(m_cudaArray1);
+  cudaFreeArray(m_cudaArray2);
+  cudaFree(m_deviceBuffer);
+  cudaFree(m_deviceMask);
 }
 
 void FrameBufferDifferenceRenderer::beginRenderRef() {

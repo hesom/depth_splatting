@@ -50,6 +50,7 @@ const float FAR = 8.0f;
 
 bool showDiffImage = true;
 bool switchMethod = false;
+bool calcMSE = false;
 
 void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
@@ -144,6 +145,10 @@ int main(int argc, char **argv) {
     }
     if (key == GLFW_KEY_RIGHT_BRACKET && action == GLFW_PRESS) {
       switchMethod = true;
+    }
+
+    if(key == GLFW_KEY_M && action == GLFW_PRESS){
+      calcMSE = true;
     }
   });
 
@@ -282,6 +287,10 @@ int main(int argc, char **argv) {
         frameBufferDiffRenderer.endRenderRef();
 
         frameBufferDiffRenderer.render();
+
+        auto x = frameBufferDiffRenderer.computeMSE();
+        std::cout << x << std::endl;
+        calcMSE = false;
       } else {
         pcl->render(view, projection);
       }

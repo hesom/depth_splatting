@@ -11,7 +11,7 @@ uniform int viewportHeight;
 
 out vec4 fcolor;
 
-const float scale = 1e2;
+const float scale = 5e1;
 
 void main() {
   vec2 pos = gl_FragCoord.xy / vec2(viewportWidth, viewportHeight);
@@ -20,13 +20,15 @@ void main() {
 
   bool zero = (ref == 0 || comp == 0);
   float dist = abs(ref - comp);
-  vec4 mappedColor = texture(cmapTex, scale*dist);
+  vec4 mappedColor = texture(cmapTex, scale * dist);
 
   if (pos.x > 0.95) {
     fcolor = texture(cmapTex, pos.y);
   } else {
     if (zero || dist > 0.1) {
-      fcolor = vec4(0);
+      fcolor = vec4(0.0);
+    } else if (any(isnan(comp)) || any(isinf(comp))) {
+      fcolor = vec4(0.0, 1.0, 0.0, 1.0);
     } else {
       fcolor = mappedColor;
     }

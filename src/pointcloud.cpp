@@ -69,22 +69,22 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   PlyFile file;
   file.parse_header(*file_stream);
 
-  std::cout << "\t[ply_header] Type: " << (file.is_binary_file() ? "binary" : "ascii") << std::endl;
-  for (const auto &c : file.get_comments())
-    std::cout << "\t[ply_header] Comment: " << c << std::endl;
-  for (const auto &c : file.get_info())
-    std::cout << "\t[ply_header] Info: " << c << std::endl;
+  // std::cout << "\t[ply_header] Type: " << (file.is_binary_file() ? "binary" : "ascii") << std::endl;
+  // for (const auto &c : file.get_comments())
+  //   std::cout << "\t[ply_header] Comment: " << c << std::endl;
+  // for (const auto &c : file.get_info())
+  //   std::cout << "\t[ply_header] Info: " << c << std::endl;
 
-  for (const auto &e : file.get_elements()) {
-    std::cout << "\t[ply_header] element: " << e.name << " (" << e.size << ")" << std::endl;
-    for (const auto &p : e.properties) {
-      std::cout << "\t[ply_header] \tproperty: " << p.name << " (type=" << tinyply::PropertyTable[p.propertyType].str
-                << ")";
-      if (p.isList)
-        std::cout << " (list_type=" << tinyply::PropertyTable[p.listType].str << ")";
-      std::cout << std::endl;
-    }
-  }
+  // for (const auto &e : file.get_elements()) {
+  //   std::cout << "\t[ply_header] element: " << e.name << " (" << e.size << ")" << std::endl;
+  //   for (const auto &p : e.properties) {
+  //     std::cout << "\t[ply_header] \tproperty: " << p.name << " (type=" << tinyply::PropertyTable[p.propertyType].str
+  //               << ")";
+  //     if (p.isList)
+  //       std::cout << " (list_type=" << tinyply::PropertyTable[p.listType].str << ")";
+  //     std::cout << std::endl;
+  //   }
+  // }
 
   std::shared_ptr<PlyData> position, normal, color, confidence, radius;
 
@@ -101,9 +101,9 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   file.read(*file_stream);
   read_timer.stop();
 
-  const double parsing_time = read_timer.get() / 1000.f;
-  std::cout << "\tparsing " << size_mb << "mb in " << parsing_time << " seconds [" << (size_mb / parsing_time)
-            << " MBps]" << std::endl;
+  // const double parsing_time = read_timer.get() / 1000.f;
+  // std::cout << "\tparsing " << size_mb << "mb in " << parsing_time << " seconds [" << (size_mb / parsing_time)
+  //           << " MBps]" << std::endl;
 
   if (!position) {
     throw std::runtime_error("No point position in PLY file");
@@ -173,11 +173,32 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   float4 covariance1{1.0f, 1.0f, 1.0f, 0.0f};
   float4 covariance2{0.0f, 0.0f, 0.0f, 0.0f};
 
+  Eigen::Matrix3d covar;
+  Eigen::Vector3d mean;
+  covar << 0.000002, 0.0, 0.0,
+            0.0, 0.000002, 0.0,
+            0.0, 0.0, 0.00005;
+  mean << 0.0, 0.0, 0.0;
+
+  covariance1.x = covar(0,0);
+  covariance1.y = covar(1,1);
+  covariance1.z = covar(2,2);
+  covariance1.w = 0;
+
+  covariance2.x = covar(0,1);
+  covariance2.y = covar(0,2);
+  covariance2.z = covar(1,2);
+  covariance2.w = 0;
+
+  Eigen::EigenMultivariateNormal<double> noiseGenerator(mean, covar, false, 1);
+  auto samples = noiseGenerator.samples(position->count);
+
   for (size_t i = 0; i < position->count; i++) {
-    float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
+    auto col = samples.col(i);
+    float4 p_ = float4{positions[i].x+col(0), positions[i].y+col(1), positions[i].z+col(2), 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
-    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, 1e-2 /*radii[i]*/};
+    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, 2e-2 /*radii[i]*/};
   }
   return points;
 }

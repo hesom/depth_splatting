@@ -16,3 +16,6 @@
 [submodule "dependencies/tinycolormap"]
 	path = dependencies/tinycolormap
 	url = git@github.com:yuki-koyama/tinycolormap.git
+[submodule "dependencies/eigen"]
+	path = dependencies/eigen
+	url = https://gitlab.com/libeigen/eigen.git

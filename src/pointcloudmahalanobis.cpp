@@ -70,9 +70,7 @@ void PointCloudMahalanobis::initBuffers() {
 
   GLint maxArrayLayers;
   glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers);
-  m_numArrayLayers = std::min(64, maxArrayLayers);
-
-  std::cout << "Using " << m_numArrayLayers << " Array Texture Layers" << std::endl;
+  m_numArrayLayers = std::min(128, maxArrayLayers);
 
   glGenTextures(1, &m_indexTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_indexTexture);
@@ -160,10 +158,7 @@ std::string PointCloudMahalanobis::getVertexShaderSource() const { return ACC_VE
 std::string PointCloudMahalanobis::getFragmentShaderSource() const { return ACC2_FRAG_STR; }
 
 void PointCloudMahalanobis::initShaderProgram() {
-  std::cout << "Compiling Accumulation Shader" << std::endl;
   PointCloud::initShaderProgram();
-
-  std::cout << "Compiling Clear Shader" << std::endl;
 
   auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
   auto vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
@@ -198,8 +193,6 @@ void PointCloudMahalanobis::initShaderProgram() {
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
 
-  std::cout << "Compiling Interpolation Shader" << std::endl;
-
   vertexShader = glCreateShader(GL_VERTEX_SHADER);
   vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
   vertexSource = vertexSourceStr.c_str();
@@ -232,8 +225,6 @@ void PointCloudMahalanobis::initShaderProgram() {
   glDetachShader(m_finalPassProgram, fragmentShader);
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
-
-  std::cout << "Compiling Visibility Shader" << std::endl;
 
   vertexShader = glCreateShader(GL_VERTEX_SHADER);
   vertexSourceStr = std::string(VISIBILITY_VERT_STR);

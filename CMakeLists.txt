@@ -103,6 +103,7 @@ target_include_directories(${targetname}
     PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
     PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
+    PRIVATE ${LIB_ROOT_DIR}/eigen
 )
 
 find_package(OpenGL REQUIRED)
