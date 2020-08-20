@@ -266,7 +266,7 @@ void localNormalAndAverage(out vec3 n, out vec3 a, vec3 x, uint pointer) {
 
     float dist = sqrt(dot(x - pos, sigma * (x - pos)));
 
-    float w = pow(1 - dist / (R + 0.01), 4) * (4 * dist / (R + 0.01) + 1);
+    float w = exp(-dist*dist / (R*R));
     n += w * normal;
     a += w * pos;
     weightsSum += w;
@@ -280,6 +280,11 @@ void main() {
   vec2 uv = vec2(gl_FragCoord.x / viewportWidth, gl_FragCoord.y / viewportHeight);
   ivec2 coords = ivec2(gl_FragCoord.xy);
   uint pointer = imageLoad(pointerTexture, coords).r;
+
+  if(pointer == 0){
+    fcolor = vec4(0);
+    return;
+  }
 
   // vec4 acc = vec4(0);
   // vec4 color;
@@ -559,21 +564,25 @@ void main() {
   // d = dot(fragViewPos.xyz, normal) - d;
 
   // almost orthogonal projection
+  vec3 viewDir = -fragViewPos;
   vec3 x = fragViewPos;
   vec3 x0 = x;
-  for (int iter = 0; iter < 20; iter++) {
+  for (int iter = 0; iter < 5; iter++) {
     vec3 a;
     vec3 n;
     localNormalAndAverage(n, a, x, pointer);
     float f = dot(n, x0 - a);
     x = x0 - f * n;
+
+    float alpha = dot(x, n) / dot(viewDir, n);
+    x = alpha*viewDir;
   }
 
   dd = x.z;
 
-  if (pointer < 4) {
-    dd = d0;
-  }
+  // if (pointer < 4) {
+  //   dd = d0;
+  // }
 
   float diff = abs(dd - fragViewPos.z);
 

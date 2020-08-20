@@ -70,7 +70,7 @@ void PointCloudMahalanobis::initBuffers() {
 
   GLint maxArrayLayers;
   glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers);
-  m_numArrayLayers = std::min(128, maxArrayLayers);
+  m_numArrayLayers = std::min(256, maxArrayLayers);
 
   glGenTextures(1, &m_indexTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_indexTexture);
@@ -345,6 +345,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glDisable(GL_STENCIL_TEST);
 
   // ----------- VISIBILITY PASS -------------------
+
   glBindFramebuffer(GL_FRAMEBUFFER, m_visibilityFbo);
   glClear(GL_DEPTH_BUFFER_BIT);
 
@@ -363,7 +364,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glBindVertexArray(m_vao);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
-  glDrawBuffer(GL_BACK);
+  glDrawBuffer(GL_COLOR_ATTACHMENT0);
   glDisable(GL_DEPTH_TEST);
   glDepthMask(GL_FALSE);
 
@@ -375,7 +376,6 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
   glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
-
   // ----------- LAYER EXTRACTION PASS -------------------
   glUseProgram(m_program);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
@@ -387,8 +387,6 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
 
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
-
-  glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
 
   // ------------ INTERPOLATION PASS -----------------------
   glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
@@ -404,13 +402,13 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
+
   // ------------- Debug Copy ------------------------
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glUseProgram(m_copyProgram);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_debugTexture);
   glDrawArrays(GL_TRIANGLES, 0, 6);
-  glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
 
   // Cleanup
   glDepthMask(GL_TRUE);

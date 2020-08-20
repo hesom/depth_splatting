@@ -79,6 +79,7 @@ Mesh::~Mesh() {}
 
 void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
     glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
     glUseProgram(m_program);
     auto modelviewLoc = glGetUniformLocation(m_program, "modelview");
     glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
@@ -92,6 +93,7 @@ void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) const
     glBindVertexArray(0);
     glUseProgram(0);
 
+    glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
 }
 } // namespace splatting

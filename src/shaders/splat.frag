@@ -2,6 +2,7 @@
 
 in vec3 vColor;
 in vec4 vPos;
+flat in vec3 viewCenter;
 
 out vec4 FragColor;
 

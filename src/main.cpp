@@ -38,7 +38,7 @@ const unsigned int DEFAULT_NUM_LAYERS = 2;
 
 // camera parameters
 const int WIDTH = 1600;
-const int HEIGHT = 900;
+const int HEIGHT = 800;
 const float FX = 528.0f;
 const float FY = 528.0f;
 const float CX = 320.0f;
@@ -82,7 +82,7 @@ int main(int argc, char **argv) {
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
-  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
+  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/fireplace_room.ply"));
   args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
                                       std::string("./models/fireplace_room.obj"));
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
@@ -280,7 +280,7 @@ int main(int argc, char **argv) {
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
       if (showDiffImage) {
         frameBufferDiffRenderer.beginRenderComp();
-        pcl->render(view, projection);
+        pcl->render(view*T, projection);
         frameBufferDiffRenderer.endRenderComp();
         frameBufferDiffRenderer.beginRenderRef();
         mesh.render(view * T, projection);
@@ -292,7 +292,7 @@ int main(int argc, char **argv) {
         std::cout << x << std::endl;
         calcMSE = false;
       } else {
-        pcl->render(view, projection);
+        pcl->render(view*T, projection);
       }
       glfwSwapBuffers(window);
       glfwPollEvents();

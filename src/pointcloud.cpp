@@ -92,8 +92,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   normal = file.request_properties_from_element("vertex", {"nx", "ny", "nz"});
 
   color = file.request_properties_from_element("vertex", {"red", "green", "blue"});
-  confidence = file.request_properties_from_element("vertex", {"confidence"});
-  radius = file.request_properties_from_element("vertex", {"radius"});
+  // radius = file.request_properties_from_element("vertex", {"radius"});
 
   manual_timer read_timer;
 
@@ -114,9 +113,9 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   if (!color) {
     throw std::runtime_error("No point color in PLY file");
   }
-  if (!radius) {
-    throw std::runtime_error("No point radius in PLY file");
-  }
+  // if (!radius) {
+  //   throw std::runtime_error("No point radius in PLY file");
+  // }
 
   std::vector<Point> points;
   points.resize(position->count);
@@ -125,19 +124,19 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   std::vector<float3> normals;
   std::vector<uchar3> colors;
   std::vector<float> confidences;
-  std::vector<float> radii;
+  // std::vector<float> radii;
 
   positions.resize(position->count);
   normals.resize(normal->count);
   colors.resize(color->count);
-  confidences.resize(confidence->count);
-  radii.resize(radius->count);
+  // confidences.resize(confidence->count);
+  // radii.resize(radius->count);
 
   auto t1 = std::async(std::launch::async, [&]() {
     size_t numVerticesBytes = position->buffer.size_bytes();
     std::memcpy(positions.data(), position->buffer.get(), numVerticesBytes);
     std::transform(positions.begin(), positions.end(), positions.begin(), [](float3 position) {
-      return float3{-position.x, -position.y, position.z};
+      return float3{position.x, position.y, position.z};
     });
   });
 
@@ -145,7 +144,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     size_t numVerticesBytes = normal->buffer.size_bytes();
     std::memcpy(normals.data(), normal->buffer.get(), numVerticesBytes);
     std::transform(normals.begin(), normals.end(), normals.begin(), [](float3 normal) {
-      return float3{-normal.x, -normal.y, normal.z};
+      return float3{normal.x, normal.y, normal.z};
     });
   });
 
@@ -154,21 +153,21 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     std::memcpy(colors.data(), color->buffer.get(), numVerticesBytes);
   });
 
-  auto t4 = std::async(std::launch::async, [&]() {
-    size_t numVerticesBytes = confidence->buffer.size_bytes();
-    std::memcpy(confidences.data(), confidence->buffer.get(), numVerticesBytes);
-  });
+  // auto t4 = std::async(std::launch::async, [&]() {
+  //   size_t numVerticesBytes = confidence->buffer.size_bytes();
+  //   std::memcpy(confidences.data(), confidence->buffer.get(), numVerticesBytes);
+  // });
 
-  auto t5 = std::async(std::launch::async, [&]() {
-    size_t numVerticesBytes = radius->buffer.size_bytes();
-    std::memcpy(radii.data(), radius->buffer.get(), numVerticesBytes);
-  });
+  // auto t5 = std::async(std::launch::async, [&]() {
+  //   size_t numVerticesBytes = radius->buffer.size_bytes();
+  //   std::memcpy(radii.data(), radius->buffer.get(), numVerticesBytes);
+  // });
 
   t1.get();
   t2.get();
   t3.get();
-  t4.get();
-  t5.get();
+  // t4.get();
+  // t5.get();
 
   float4 covariance1{1.0f, 1.0f, 1.0f, 0.0f};
   float4 covariance2{0.0f, 0.0f, 0.0f, 0.0f};
@@ -178,6 +177,9 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   covar << 0.000002, 0.0, 0.0,
             0.0, 0.000002, 0.0,
             0.0, 0.0, 0.00005;
+    // covar << 1, 0.0, 0.0,
+    //         0.0, 1, 0.0,
+    //         0.0, 0.0, 1;
   mean << 0.0, 0.0, 0.0;
 
   covariance1.x = covar(0,0);
@@ -196,9 +198,10 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   for (size_t i = 0; i < position->count; i++) {
     auto col = samples.col(i);
     float4 p_ = float4{positions[i].x+col(0), positions[i].y+col(1), positions[i].z+col(2), 1.0f};
+    // float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
-    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, 2e-2 /*radii[i]*/};
+    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, 1e-2 /*radii[i]*/};
   }
   return points;
 }

@@ -35,13 +35,14 @@ void main() {
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));
 
-  viewPos = (modelview * vec4(rot * (radius * aPos) + offset, 1.0)).xyz;
+  mat3 viewRot = inverse(mat3(modelview));
+  viewPos = (modelview * vec4(viewRot * (radius * aPos) + offset, 1.0)).xyz;
   viewCenter = (modelview * vec4(offset, 1.0)).xyz;
   gl_Position = projection * vec4(viewPos, 1.0);
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
   viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
   worldPos = rot * (radius * aPos) + offset;
-
+  //viewPos = (modelview * vec4(worldPos, 1.0)).xyz;
   instanceId = gl_InstanceID;
 }

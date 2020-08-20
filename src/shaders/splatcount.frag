@@ -1,14 +1,27 @@
 #version 450 core
 
 in vec3 vColor;
+in vec4 vPos;
+flat in vec3 viewCenter;
 
 layout(location = 0) out vec4 FragColor;
 layout(location = 1) out vec4 counter;
 layout(location = 2) out vec4 accDepth;
 
+float gauss(float x /* in [0,1] */)
+{
+    const float pi = 3.14159265358979323846;
+    const float sigma = 1e-2; // chosen so that there is almost no visible cutoff
+    return exp(- x * x / (2.0 * sigma * sigma)) / (sigma * sqrt(2.0 * pi));
+}
+
 void main() {
-  FragColor = vec4(vColor, 1.0f);
-  counter = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+
+  float dist = length(viewCenter - vPos.xyz);
+  float weight = gauss(dist);
+
+  FragColor = weight*vec4(vColor, 1.0f);
+  counter = weight*vec4(1.0f, 1.0f, 1.0f, 1.0f);
   float d = gl_FragCoord.z;
-  accDepth = vec4(d, d, d, 1.0);
+  accDepth = weight*vec4(d, d, d, 1.0);
 }
