@@ -45,7 +45,7 @@ void main() {
 
   mat3 rot2 = mat3(rotationMatrix(viewAxis, viewTheta));
 
-  mat3 viewRot = rot2 * transpose(mat3(modelview));
+  mat3 viewRot =transpose(mat3(modelview))* rot2;
   viewPos = (modelview * vec4(viewRot * ((radius+eps) * aPos) + offset, 1.0)).xyz;
   gl_Position = projection * vec4(viewPos, 1.0);
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
