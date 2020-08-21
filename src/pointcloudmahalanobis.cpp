@@ -341,7 +341,7 @@ void PointCloudMahalanobis::decrementIterationVis() {
 }
 
 void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
-  //glEnable(GL_CULL_FACE);
+  glEnable(GL_CULL_FACE);
   glDisable(GL_STENCIL_TEST);
 
   // ----------- VISIBILITY PASS -------------------
@@ -370,7 +370,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
 
   // ---------- IMAGE LOAD STORE CLEAR PASS--------------
 
-  // clear all textures
+  // clear all textures (this is faster than glClearTexImage)
   glUseProgram(m_clearProgram);
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);

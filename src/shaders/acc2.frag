@@ -2,7 +2,7 @@
 
 #extension GL_ARB_fragment_shader_interlock : require
 
-layout(pixel_interlock_ordered) in;
+layout(pixel_interlock_unordered) in;
 
 smooth in vec3 vColor;
 smooth in vec3 viewPos;
@@ -39,7 +39,7 @@ void main() {
 
   float fragZ = LinearizeDepth(gl_FragCoord.z);
 
-  beginInvocationInterlockARB();
+  // beginInvocationInterlockARB();
   if (fragZ < d && fragZ > d - eps) {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
@@ -50,5 +50,5 @@ void main() {
   } else {
     discard;
   }
-  endInvocationInterlockARB();
+  // endInvocationInterlockARB();
 }
