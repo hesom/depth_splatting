@@ -15,6 +15,8 @@ flat out vec3 viewCenter;
 flat out vec3 viewNormal;
 flat out uint instanceId;
 
+const float eps = 1e-3;
+
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
   float s = sin(angle);
@@ -32,17 +34,24 @@ void main() {
   vec3 axis = cross(normal, currOrientation);
   float theta = acos(dot(currOrientation, normalize(normal)));
 
+  viewCenter = (modelview * vec4(offset, 1.0)).xyz;
+  vec3 viewDir = normalize(-viewCenter);
+  vec3 viewAxis = cross(viewDir, currOrientation);
+  float viewTheta = acos(dot(currOrientation, viewDir));
+
+
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));
 
-  mat3 viewRot = inverse(mat3(modelview));
-  viewPos = (modelview * vec4(viewRot * (radius * aPos) + offset, 1.0)).xyz;
-  viewCenter = (modelview * vec4(offset, 1.0)).xyz;
+  mat3 rot2 = mat3(rotationMatrix(viewAxis, viewTheta));
+
+  mat3 viewRot = rot2 * transpose(mat3(modelview));
+  viewPos = (modelview * vec4(viewRot * ((radius+eps) * aPos) + offset, 1.0)).xyz;
   gl_Position = projection * vec4(viewPos, 1.0);
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
   viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
-  worldPos = rot * (radius * aPos) + offset;
+  worldPos = rot * ((radius+eps) * aPos) + offset;
   //viewPos = (modelview * vec4(worldPos, 1.0)).xyz;
   instanceId = gl_InstanceID;
 }

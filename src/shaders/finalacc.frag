@@ -25,6 +25,8 @@ struct Point {
   float radius;
 };
 
+Point pointBuffer[128];
+
 layout(std430, binding = 0) buffer shader_data { Point points[]; };
 
 out vec4 fcolor;
@@ -256,13 +258,18 @@ void localNormalAndAverage(out vec3 n, out vec3 a, vec3 x, uint pointer) {
   for (int i = 0; i < pointer; i++) {
     uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
 
+    mat3 M = mat3(modelview);
+    mat3 Minv = transpose(M);
+
     Point p = points[id];
     vec3 pos = (modelview * p.position).xyz;
-    vec3 normal = (transpose(inverse(mat3(modelview))) * p.normal.xyz);
+    vec3 normal = transpose(Minv) * p.normal.xyz;
     float R = p.radius;
     mat3 sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y,
                       p.covariance2.x, p.covariance1.y,p.covariance2.z,
                       p.covariance2.y, p.covariance2.z, p.covariance1.z);
+    
+    sigma = M * sigma * Minv;
 
     float dist = sqrt(dot(x - pos, sigma * (x - pos)));
 
@@ -564,7 +571,9 @@ void main() {
   // d = dot(fragViewPos.xyz, normal) - d;
 
   // almost orthogonal projection
-  vec3 viewDir = -fragViewPos;
+  vec3 l0 = vec3(0,0,0);
+  vec3 viewDir = -normalize(fragViewPos - l0);
+  
   vec3 x = fragViewPos;
   vec3 x0 = x;
   for (int iter = 0; iter < 5; iter++) {
@@ -574,8 +583,8 @@ void main() {
     float f = dot(n, x0 - a);
     x = x0 - f * n;
 
-    float alpha = dot(x, n) / dot(viewDir, n);
-    x = alpha*viewDir;
+    float alpha = dot(x - l0, n) / dot(viewDir, n);
+    x = l0 + alpha*viewDir;
   }
 
   dd = x.z;

@@ -175,8 +175,8 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   Eigen::Matrix3d covar;
   Eigen::Vector3d mean;
   covar << 0.000002, 0.0, 0.0,
-            0.0, 0.000002, 0.0,
-            0.0, 0.0, 0.00005;
+            0.0, 0.000003, 0.0,
+            0.0, 0.0, 0.00001;
     // covar << 1, 0.0, 0.0,
     //         0.0, 1, 0.0,
     //         0.0, 0.0, 1;

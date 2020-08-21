@@ -70,7 +70,7 @@ void PointCloudMahalanobis::initBuffers() {
 
   GLint maxArrayLayers;
   glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers);
-  m_numArrayLayers = std::min(256, maxArrayLayers);
+  m_numArrayLayers = std::min(128, maxArrayLayers);
 
   glGenTextures(1, &m_indexTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_indexTexture);
@@ -341,7 +341,7 @@ void PointCloudMahalanobis::decrementIterationVis() {
 }
 
 void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
-  glEnable(GL_CULL_FACE);
+  //glEnable(GL_CULL_FACE);
   glDisable(GL_STENCIL_TEST);
 
   // ----------- VISIBILITY PASS -------------------
