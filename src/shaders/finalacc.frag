@@ -25,9 +25,9 @@ struct Point {
   float radius;
 };
 
-Point pointBuffer[128];
+uint idBuffer[128];
 
-layout(std430, binding = 0) buffer shader_data { Point points[]; };
+layout(std430, binding = 0) restrict readonly buffer shader_data { Point points[]; };
 
 out vec4 fcolor;
 
@@ -256,12 +256,10 @@ void localNormalAndAverage(out vec3 n, out vec3 a, vec3 x, uint pointer) {
   float weightsSum = 0;
 
   for (int i = 0; i < pointer; i++) {
-    uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
-
     mat3 M = mat3(modelview);
     mat3 Minv = transpose(M);
 
-    Point p = points[id];
+    Point p = points[idBuffer[i]];
     vec3 pos = (modelview * p.position).xyz;
     vec3 normal = transpose(Minv) * p.normal.xyz;
     float R = p.radius;
@@ -291,6 +289,12 @@ void main() {
   if(pointer == 0){
     fcolor = vec4(0);
     return;
+  }
+
+  // cache points in local storage
+  for (int i = 0; i < pointer; i++) {
+    uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
+    idBuffer[i] = id;
   }
 
   // vec4 acc = vec4(0);
@@ -594,6 +598,8 @@ void main() {
   // }
 
   float diff = abs(dd - fragViewPos.z);
+
+  //points[idBuffer[0]].position = points[idBuffer[0]].position + vec4(0.001, 0.0, 0.0, 0.0);
 
   fcolor = vec4(-dd);
 }
