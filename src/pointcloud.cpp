@@ -92,7 +92,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   normal = file.request_properties_from_element("vertex", {"nx", "ny", "nz"});
 
   color = file.request_properties_from_element("vertex", {"red", "green", "blue"});
-  // radius = file.request_properties_from_element("vertex", {"radius"});
+  radius = file.request_properties_from_element("vertex", {"radius"});
 
   manual_timer read_timer;
 
@@ -113,9 +113,9 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   if (!color) {
     throw std::runtime_error("No point color in PLY file");
   }
-  // if (!radius) {
-  //   throw std::runtime_error("No point radius in PLY file");
-  // }
+  if (!radius) {
+    throw std::runtime_error("No point radius in PLY file");
+  }
 
   std::vector<Point> points;
   points.resize(position->count);
@@ -124,13 +124,13 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   std::vector<float3> normals;
   std::vector<uchar3> colors;
   std::vector<float> confidences;
-  // std::vector<float> radii;
+  std::vector<float> radii;
 
   positions.resize(position->count);
   normals.resize(normal->count);
   colors.resize(color->count);
   // confidences.resize(confidence->count);
-  // radii.resize(radius->count);
+  radii.resize(radius->count);
 
   auto t1 = std::async(std::launch::async, [&]() {
     size_t numVerticesBytes = position->buffer.size_bytes();
@@ -158,16 +158,16 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   //   std::memcpy(confidences.data(), confidence->buffer.get(), numVerticesBytes);
   // });
 
-  // auto t5 = std::async(std::launch::async, [&]() {
-  //   size_t numVerticesBytes = radius->buffer.size_bytes();
-  //   std::memcpy(radii.data(), radius->buffer.get(), numVerticesBytes);
-  // });
+  auto t5 = std::async(std::launch::async, [&]() {
+    size_t numVerticesBytes = radius->buffer.size_bytes();
+    std::memcpy(radii.data(), radius->buffer.get(), numVerticesBytes);
+  });
 
   t1.get();
   t2.get();
   t3.get();
   // t4.get();
-  // t5.get();
+  t5.get();
 
   float4 covariance1{1.0f, 1.0f, 1.0f, 0.0f};
   float4 covariance2{0.0f, 0.0f, 0.0f, 0.0f};
@@ -195,7 +195,6 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   std::vector<float3> noise;
   std::vector<float4> covariances1;
   std::vector<float4> covariances2;
-  std::vector<float> radii;
   Eigen::EigenMultivariateNormal<double> noiseGenerator(mean, covar, false);
   noiseGenerator.setSeed(1);
 
@@ -233,10 +232,6 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
 
     Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver;
     solver.compute(covar.inverse());
-
-    auto maxEig = solver.eigenvalues().maxCoeff();
-
-    radii.push_back(maxEig);
   }
 
 
@@ -246,7 +241,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
-    points[i] = Point{p_, n_, covariances1[i], covariances2[i], c_, 1 /*confidences[i]*/, 1e-2/*radii[i]*/};
+    points[i] = Point{p_, n_, covariances1[i], covariances2[i], c_, 1 /*confidences[i]*/, radii[i]};
   }
   return points;
 }
