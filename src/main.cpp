@@ -82,7 +82,8 @@ int main(int argc, char **argv) {
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
-  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/fireplace_room.ply"));
+  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"},
+                                    std::string("./models/scene0_anim2.ply"));
   args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
                                       std::string("./models/fireplace_room.obj"));
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
@@ -147,8 +148,12 @@ int main(int argc, char **argv) {
       switchMethod = true;
     }
 
-    if(key == GLFW_KEY_M && action == GLFW_PRESS){
+    if (key == GLFW_KEY_M && action == GLFW_PRESS) {
       calcMSE = true;
+    }
+
+    if (key == GLFW_KEY_O && action == GLFW_PRESS) {
+      g_anisotropic = !g_anisotropic;
     }
   });
 
@@ -252,35 +257,36 @@ int main(int argc, char **argv) {
       double deltaTime = glfwGetTime() - lastFrame;
       lastFrame = currentFrame;
       int fps = static_cast<int>(1.0f / deltaTime);
-      std::string newTitle = WINDOW_TITLE + " | " + std::to_string(fps) + "fps";
+      std::string isotropyString = g_anisotropic ? "anisotropic" : "isotropic";
+      std::string newTitle = WINDOW_TITLE + " | " + isotropyString + " | " + std::to_string(fps) + "fps";
       glfwSetWindowTitle(window, newTitle.c_str());
       processInput(window, camera, deltaTime);
 
       if (switchMethod) {
         currMethod = (currMethod + 1) % 3;
         switch (currMethod) {
-          case 0:
+        case 0:
           pcl = std::make_unique<PointCloud>(plyPath);
           std::cout << "Using method: Basic" << std::endl;
           break;
-          case 1:
+        case 1:
           pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
           std::cout << "Using method: EWA" << std::endl;
           break;
-          case 2:
+        case 2:
           pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
           std::cout << "Using method: Mahalanobis" << std::endl;
           break;
-          default:
+        default:
           break;
-          }
-          switchMethod = false;
+        }
+        switchMethod = false;
       }
 
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
       if (showDiffImage) {
         frameBufferDiffRenderer.beginRenderComp();
-        pcl->render(view*T, projection);
+        pcl->render(view * coordinateTransform, projection);
         frameBufferDiffRenderer.endRenderComp();
         frameBufferDiffRenderer.beginRenderRef();
         mesh.render(view * T, projection);
@@ -288,11 +294,13 @@ int main(int argc, char **argv) {
 
         frameBufferDiffRenderer.render();
 
-        auto x = frameBufferDiffRenderer.computeMSE();
-        std::cout << x << std::endl;
-        calcMSE = false;
+        if(calcMSE){
+          auto x = frameBufferDiffRenderer.computeMSE();
+          std::cout << x << std::endl;
+          calcMSE = false;
+        }
       } else {
-        pcl->render(view*T, projection);
+        pcl->render(view * coordinateTransform, projection);
       }
       glfwSwapBuffers(window);
       glfwPollEvents();

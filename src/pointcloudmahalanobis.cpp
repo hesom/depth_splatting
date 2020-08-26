@@ -399,6 +399,8 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glUseProgram(m_finalPassProgram);
   modelviewLoc = glGetUniformLocation(m_finalPassProgram, "modelview");
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
+  modelviewLoc = glGetUniformLocation(m_finalPassProgram, "anisotropic");
+  glUniform1i(modelviewLoc, g_anisotropic);
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 

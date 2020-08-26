@@ -2,7 +2,7 @@
 
 #extension GL_ARB_fragment_shader_interlock : require
 
-layout(pixel_interlock_unordered) in;
+layout(pixel_interlock_ordered) in;
 
 smooth in vec3 vColor;
 smooth in vec3 viewPos;

@@ -192,16 +192,61 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   covariance2.z = covar(1,2);
   covariance2.w = 0;
 
-  Eigen::EigenMultivariateNormal<double> noiseGenerator(mean, covar, false, 1);
-  auto samples = noiseGenerator.samples(position->count);
+  std::vector<float3> noise;
+  std::vector<float4> covariances1;
+  std::vector<float4> covariances2;
+  std::vector<float> radii;
+  Eigen::EigenMultivariateNormal<double> noiseGenerator(mean, covar, false);
+  noiseGenerator.setSeed(1);
+
+  for(size_t i = 0; i < position->count; i++){
+    auto x = positions[i].x;
+    Eigen::Matrix3d covar;
+    covar << 1e-7 + abs(x)*(0.0000002)/(8.0), 0.0, 0.0,
+             0.0, 1e-7 + abs(x)*(0.00002)/(8.0), 0.0,
+             0.0, 0.0, 1e-7 + abs(x)*(0.0003)/(8.0);
+    noiseGenerator.setCovar(covar);
+    auto samples = noiseGenerator.samples(1);
+    auto col = samples.col(0);
+    
+    float3 n;
+    n.x = col(0);
+    n.y = col(1);
+    n.z = col(2);
+
+    float4 covariance1;
+    float4 covariance2;
+
+    covariance1.x = covar(0,0);
+    covariance1.y = covar(1,1);
+    covariance1.z = covar(2,2);
+    covariance1.w = 0;
+
+    covariance2.x = covar(0,1);
+    covariance2.y = covar(0,2);
+    covariance2.z = covar(1,2);
+    covariance2.w = 0;
+
+    noise.push_back(n);
+    covariances1.push_back(covariance1);
+    covariances2.push_back(covariance2);
+
+    Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver;
+    solver.compute(covar.inverse());
+
+    auto maxEig = solver.eigenvalues().maxCoeff();
+
+    radii.push_back(maxEig);
+  }
+
 
   for (size_t i = 0; i < position->count; i++) {
-    auto col = samples.col(i);
-    float4 p_ = float4{positions[i].x+col(0), positions[i].y+col(1), positions[i].z+col(2), 1.0f};
-    // float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
+    auto n = noise[i];
+    //float4 p_ = float4{positions[i].x+n.x, positions[i].y + n.y, positions[i].z+n.z, 1.0f};
+    float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
-    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, 1e-2 /*radii[i]*/};
+    points[i] = Point{p_, n_, covariances1[i], covariances2[i], c_, 1 /*confidences[i]*/, 1e-2/*radii[i]*/};
   }
   return points;
 }
