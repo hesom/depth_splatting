@@ -19,7 +19,7 @@ layout(location = 0) uniform sampler2D depthBuffer;
 uniform int viewportWidth;
 uniform int viewportHeight;
 
-const float eps = 0.1;
+const float eps = 1;
 const float near = 0.01;
 const float far = 8.0;
 
@@ -39,16 +39,16 @@ void main() {
 
   float fragZ = LinearizeDepth(gl_FragCoord.z);
 
-  // beginInvocationInterlockARB();
-  if (fragZ < d && fragZ > d - eps) {
+  beginInvocationInterlockARB();
+  // if (fragZ < d) {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
     uint pointer = imageAtomicAdd(pointerTexture, coords, 1);
     imageStore(indexTexture, ivec3(coords, pointer), uvec4(instanceId));
     wPos = vec4(worldPos, 1.0);
     vPos = vec4(viewPos, 1.0);
-  } else {
-    discard;
-  }
-  // endInvocationInterlockARB();
+  // } else {
+  //   discard;
+  // }
+  endInvocationInterlockARB();
 }

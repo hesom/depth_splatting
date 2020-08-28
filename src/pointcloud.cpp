@@ -5,6 +5,7 @@
 #include <cmath>
 #include <future>
 #include <thread>
+#include <algorithm>
 
 #include <glad/glad.h>
 #include <glm/gtc/type_ptr.hpp>

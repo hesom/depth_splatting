@@ -44,6 +44,21 @@ const float PI = 3.1415926535897932384626433832795;
 
 float trace(mat3 A) { return A[0][0] + A[1][1] + A[2][2]; }
 
+float hit_sphere(vec3 center, float radius, vec3 rayOrig, vec3 rayDir) {
+  radius = radius - 1e-6;
+  vec3 oc = rayOrig - center;
+  float a = dot(rayDir, rayDir);
+  float b = 2.0 * dot(oc, rayDir);
+  float c = dot(oc, oc) - radius * radius;
+  float discriminant = b * b - 4 * a * c;
+  if (discriminant < 0) {
+    return -1.0;
+  } else {
+    float numerator = -b - sqrt(discriminant);
+    return float(numerator > 0.0) * numerator / (2.0 * a) + float(numerator <= 0.0) * -1;
+  }
+}
+
 vec3 eigenvalues(mat3 A) {
   vec3 eigs = vec3(0);
   float p1 = pow(A[0][1], 2) + pow(A[0][2], 2) + pow(A[1][2], 2);
@@ -122,7 +137,7 @@ void localNormalAndAverage(out vec3 n, out vec3 a, vec3 x, uint pointer) {
   a /= weightsSum;
 }
 
-void WNP(out float W, out vec3 N, out vec3 P, vec3 x, uint pointer) {
+void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint pointer, vec3 rayDir) {
 
   const mat3 M = mat3(modelview);
   const mat3 Minv = transpose(M);
@@ -131,13 +146,18 @@ void WNP(out float W, out vec3 N, out vec3 P, vec3 x, uint pointer) {
   N = vec3(0);
   P = vec3(0);
 
+  float minDist = 999999999.9;
+
   for (int i = 0; i < pointer; i++) {
     Point p = points[idBuffer[i]];
     vec3 pos = (modelview * p.position).xyz;
     vec3 normal = M * p.normal.xyz;
 
-    float R = p.radius + 1e-4;
+    float R = p.radius;
     mat3 sigma = mat3(1);
+    float dist = hit_sphere(pos, p.radius, x, rayDir);
+
+    minDist = float(dist != -1) * min(minDist, dist) + float(dist == -1) * minDist;
 
     if (anisotropic != 0) {
       sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.y, p.covariance2.x, p.covariance1.y, p.covariance2.z,
@@ -145,7 +165,8 @@ void WNP(out float W, out vec3 N, out vec3 P, vec3 x, uint pointer) {
     }
     sigma = M * sigma * Minv;
     float d = sqrt(dot(x - pos, sigma * (x - pos)));
-    float w = max(pow(1 - d / R, 4) * (4 * d / R + 1), 0);
+    float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
+
     if (w == 0)
       continue;
 
@@ -153,6 +174,8 @@ void WNP(out float W, out vec3 N, out vec3 P, vec3 x, uint pointer) {
     N += w * normal;
     P += w * pos;
   }
+
+  distToNext = float(minDist < 9999) * minDist;
 
   N /= W;
   P /= W;
@@ -165,9 +188,7 @@ void main() {
   ivec2 coords = ivec2(gl_FragCoord.xy);
   uint pointer = imageLoad(pointerTexture, coords).r;
 
-  vec3 fragWorldPos = texture(positionTexture, uv).xyz;
   vec3 fragViewPos = texture(viewposTexture, uv).xyz;
-  float d0 = fragViewPos.z;
 
   if (pointer == 0) {
     fcolor = vec4(0);
@@ -177,8 +198,10 @@ void main() {
   // cache points in local storage
   float maxDist = 0;
   float minDist = 9999999.0;
+  float minRad = 9999999.0;
 
-  vec3 ray = -normalize(fragViewPos);
+  vec3 ray = normalize(fragViewPos);
+  vec3 rayOrig = vec3(0);
 
   for (int i = 0; i < pointer; i++) {
     uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
@@ -187,64 +210,44 @@ void main() {
     vec3 pos = (modelview * p.position).xyz;
     vec3 normal = mat3(modelview) * p.normal.xyz;
 
-    float d = dot(pos, normal) / (dot(ray, normal));
-
-    vec3 intersect = d * ray;
-    float dist = length(intersect);
+    float dist = hit_sphere(pos, p.radius, rayOrig, ray);
 
     maxDist = max(dist, maxDist);
     minDist = min(dist, minDist);
+    minRad = min(p.radius, minRad);
 
     idBuffer[i] = id;
   }
 
-  float dd = 0;
+  vec3 x = vec3(0);
 
-  // almost orthogonal projection
-  vec3 l0 = vec3(0, 0, 0);
-  vec3 viewDir = -normalize(fragViewPos - l0);
-
-  vec3 x = fragViewPos;
-  vec3 x0 = x;
-  // for (int iter = 0; iter < 20; iter++) {
-  //   vec3 a;
-  //   vec3 n;
-  //   localNormalAndAverage(n, a, x, pointer);
-  //   float f = dot(n, x0 - a);
-  //   x = x0 - f * n;
-
-  //   float alpha = dot(x - l0, n) / dot(viewDir, n);
-  //   x = l0 + alpha * viewDir;
-  // }
-
-  int numIter = 40;
-  float oldF = 0;
-  float oldT = minDist;
-  float t_hit = 0;
+  int numIter = 20;
+  float t = minDist;
+  float F = 0;
   for (int iter = 0; iter < numIter; iter++) {
-    float t = mix(minDist, maxDist, iter / (numIter - 1));
-    x = l0 - t * viewDir;
+    x = rayOrig + t * ray;
 
     float w;
     vec3 n;
     vec3 a;
 
-    WNP(w, n, a, x, pointer);
+    float distToNext;
 
-    if (w == 0)
-      continue;
-    float F = dot(x - a, n);
-    if (F * oldF < 0) {
-      t_hit = mix(oldT, t, oldF / (oldF - F));
-      break;
+    WNP(w, n, a, distToNext, x, pointer, ray);
+
+    if (w == 0) {
+      if (distToNext > 0) {
+        t += distToNext;
+      }
+    } else {
+      F = dot(x - a, n);
+      t += F;
     }
-    oldF = F;
-    oldT = t;
   }
 
-  x = l0 - t_hit * viewDir;
+  x = rayOrig + t * ray;
 
-  if(minDist == maxDist){
+  if (minDist == maxDist) {
     Point p = points[idBuffer[0]];
     vec3 pos = (modelview * p.position).xyz;
     vec3 normal = mat3(modelview) * p.normal.xyz;
@@ -252,11 +255,11 @@ void main() {
     float d = dot(pos, normal) / (dot(ray, normal));
 
     x = d * ray;
-  }else if(t_hit == 0.0){
-    x = vec3(0,0,0);
   }
 
-  dd = x.z;
+  fcolor = vec4(-x.z);
 
-  fcolor = vec4(-dd);
+  if (F > 0.01) {
+    fcolor = vec4(0);
+  }
 }

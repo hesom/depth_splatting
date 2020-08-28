@@ -362,7 +362,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
 
   glBindVertexArray(m_vao);
-  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
+  // glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glDrawBuffer(GL_COLOR_ATTACHMENT0);
   glDisable(GL_DEPTH_TEST);
@@ -377,6 +377,7 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
 
   glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
   // ----------- LAYER EXTRACTION PASS -------------------
+  glEnable(GL_CULL_FACE);
   glUseProgram(m_program);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
   glClear(GL_COLOR_BUFFER_BIT);
