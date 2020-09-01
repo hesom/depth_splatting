@@ -167,7 +167,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     float d = sqrt(dot(x - pos, sigma * (x - pos)));
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
 
-    if (w == 0)
+    if (w == 0 || isnan(w) || isinf(w))
       continue;
 
     W += w;
@@ -238,6 +238,9 @@ void main() {
     if (w == 0) {
       if (distToNext > 0) {
         t += distToNext;
+      }else{
+        fcolor = vec4(0);
+        return;
       }
     } else {
       F = dot(x - a, n);

@@ -46,12 +46,18 @@ void main() {
   mat3 rot2 = mat3(rotationMatrix(viewAxis, viewTheta));
 
   mat3 viewRot =transpose(mat3(modelview))* rot2;
+
+  //viewRot = mat3(rotationMatrix(axis, theta));
   viewPos = (modelview * vec4(viewRot * ((1*radius) * aPos) + offset, 1.0)).xyz;
   gl_Position = projection * vec4(viewPos, 1.0);
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
   viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
   worldPos = rot * ((radius) * aPos) + offset;
-  //viewPos = (modelview * vec4(worldPos, 1.0)).xyz;
+  vec3 trueVPos = (modelview * vec4(worldPos, 1.0)).xyz;
   instanceId = gl_InstanceID;
+
+  if(dot(viewNormal, trueVPos) > 0){
+    gl_Position = vec4(100.0, 100.0, 100.0, 1.0);
+  }
 }
