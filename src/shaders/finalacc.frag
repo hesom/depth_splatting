@@ -221,9 +221,10 @@ void main() {
 
   vec3 x = vec3(0);
 
-  int numIter = 20;
+  int numIter = 100;
   float t = minDist;
   float F = 0;
+  float oldF = 0;
   for (int iter = 0; iter < numIter; iter++) {
     x = rayOrig + t * ray;
 
@@ -238,13 +239,17 @@ void main() {
     if (w == 0) {
       if (distToNext > 0) {
         t += distToNext;
-      }else{
+      } else {
         fcolor = vec4(0);
         return;
       }
     } else {
       F = dot(x - a, n);
       t += F;
+
+      if (F < 2e-5) {
+        break;
+      }
     }
   }
 
