@@ -227,7 +227,7 @@ int main(int argc, char **argv) {
       // pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
     }
 
-    Mesh mesh("./models/fireplace_room.obj");
+    Mesh mesh(gtPath.Get());
 
     glm::mat4 T;
 
