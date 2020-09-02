@@ -1,14 +1,12 @@
 #include "pointcloudmls.h"
 
 #include "acc.vert.h"
-#include "acc2.frag.h"
-#include "clearacctexture2.frag.h"
+#include "acc.frag.h"
+#include "clearacctexture.frag.h"
 #include "copy.frag.h"
 #include "finalacc.frag.h"
 #include "fullscreenquad.vert.h"
-#include "visibility.frag.h"
 #include "utils.h"
-#include "visibility.vert.h"
 #include <algorithm>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
@@ -140,7 +138,7 @@ void PointCloudMLS::initBuffers() {
 
 std::string PointCloudMLS::getVertexShaderSource() const { return ACC_VERT_STR; }
 
-std::string PointCloudMLS::getFragmentShaderSource() const { return ACC2_FRAG_STR; }
+std::string PointCloudMLS::getFragmentShaderSource() const { return ACC_FRAG_STR; }
 
 void PointCloudMLS::initShaderProgram() {
   PointCloud::initShaderProgram();
@@ -155,7 +153,7 @@ void PointCloudMLS::initShaderProgram() {
   }
 
   auto fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  auto fragmentSourceStr = std::string(CLEARACCTEXTURE2_FRAG_STR);
+  auto fragmentSourceStr = std::string(CLEARACCTEXTURE_FRAG_STR);
   const char *fragmentSource = fragmentSourceStr.c_str();
   glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
   glCompileShader(fragmentShader);
