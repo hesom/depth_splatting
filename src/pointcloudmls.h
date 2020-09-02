@@ -3,7 +3,7 @@
 #include "pointcloud.h"
 
 namespace splatting {
-class PointCloudMahalanobis : public PointCloud {
+class PointCloudMLS : public PointCloud {
 private:
   GLuint m_indexTexture;
   GLuint m_accCountTexture;
@@ -32,10 +32,10 @@ protected:
   virtual void initShaderProgram() override;
 
 public:
-  PointCloudMahalanobis(int fbWidth, int fbHeight);
-  PointCloudMahalanobis(const std::vector<Point> &points, int fbWidth, int fbHeight);
-  PointCloudMahalanobis(const std::string &filePath, int fbWidth, int fbHeight);
-  virtual ~PointCloudMahalanobis();
+  PointCloudMLS(int fbWidth, int fbHeight);
+  PointCloudMLS(const std::vector<Point> &points, int fbWidth, int fbHeight);
+  PointCloudMLS(const std::string &filePath, int fbWidth, int fbHeight);
+  virtual ~PointCloudMLS();
 
   void setIterationVis(int iteration);
   void incrementIterationVis();

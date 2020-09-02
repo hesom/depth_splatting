@@ -1,4 +1,4 @@
-#include "pointcloudmahalanobis.h"
+#include "pointcloudmls.h"
 
 #include "acc.vert.h"
 #include "acc2.frag.h"
@@ -16,7 +16,7 @@
 #include "globalstate.h"
 
 namespace splatting {
-PointCloudMahalanobis::PointCloudMahalanobis(int fbWidth, int fbHeight)
+PointCloudMLS::PointCloudMLS(int fbWidth, int fbHeight)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   Point p;
   p.position = {1.0f, 1.0f, -10.0f};
@@ -30,20 +30,20 @@ PointCloudMahalanobis::PointCloudMahalanobis(int fbWidth, int fbHeight)
   initBuffers();
   initShaderProgram();
 }
-PointCloudMahalanobis::PointCloudMahalanobis(const std::vector<Point> &points, int fbWidth, int fbHeight)
+PointCloudMLS::PointCloudMLS(const std::vector<Point> &points, int fbWidth, int fbHeight)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   m_points = points;
 
   initBuffers();
   initShaderProgram();
 }
-PointCloudMahalanobis::PointCloudMahalanobis(const std::string &filePath, int fbWidth, int fbHeight)
+PointCloudMLS::PointCloudMLS(const std::string &filePath, int fbWidth, int fbHeight)
     : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   m_points = readPLY(filePath);
   initBuffers();
   initShaderProgram();
 }
-PointCloudMahalanobis::~PointCloudMahalanobis() {
+PointCloudMLS::~PointCloudMLS() {
   glDeleteTextures(1, &m_accCountTexture);
   glDeleteTextures(1, &m_indexTexture);
   glDeleteTextures(1, &m_debugTexture);
@@ -62,7 +62,7 @@ PointCloudMahalanobis::~PointCloudMahalanobis() {
   glDeleteFramebuffers(1, &m_debugFbo);
 }
 
-void PointCloudMahalanobis::initBuffers() {
+void PointCloudMLS::initBuffers() {
   PointCloud::initBuffers();
 
   GLint maxArrayLayers;
@@ -138,11 +138,11 @@ void PointCloudMahalanobis::initBuffers() {
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 }
 
-std::string PointCloudMahalanobis::getVertexShaderSource() const { return ACC_VERT_STR; }
+std::string PointCloudMLS::getVertexShaderSource() const { return ACC_VERT_STR; }
 
-std::string PointCloudMahalanobis::getFragmentShaderSource() const { return ACC2_FRAG_STR; }
+std::string PointCloudMLS::getFragmentShaderSource() const { return ACC2_FRAG_STR; }
 
-void PointCloudMahalanobis::initShaderProgram() {
+void PointCloudMLS::initShaderProgram() {
   PointCloud::initShaderProgram();
 
   auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
@@ -268,28 +268,28 @@ void PointCloudMahalanobis::initShaderProgram() {
   glUseProgram(0);
 }
 
-void PointCloudMahalanobis::setIterationVis(int iteration) {
+void PointCloudMLS::setIterationVis(int iteration) {
   m_iterationVis = iteration;
   glUseProgram(m_finalPassProgram);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
   glUseProgram(0);
 }
 
-void PointCloudMahalanobis::incrementIterationVis() {
+void PointCloudMLS::incrementIterationVis() {
   m_iterationVis = std::min(10, m_iterationVis + 1);
   glUseProgram(m_finalPassProgram);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
   glUseProgram(0);
 }
 
-void PointCloudMahalanobis::decrementIterationVis() {
+void PointCloudMLS::decrementIterationVis() {
   m_iterationVis = std::max(0, m_iterationVis - 1);
   glUseProgram(m_finalPassProgram);
   glUniform1i(glGetUniformLocation(m_finalPassProgram, "iterationVis"), m_iterationVis);
   glUseProgram(0);
 }
 
-void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
+void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   glEnable(GL_CULL_FACE);
   glDisable(GL_STENCIL_TEST);
 

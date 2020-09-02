@@ -22,7 +22,7 @@
 #include "pointcloudacc.h"
 #include "pointcloudcuda.h"
 #include "pointcloudewa.h"
-#include "pointcloudmahalanobis.h"
+#include "pointcloudmls.h"
 #include "pointcloudpeeling.h"
 #include "pointcloudrbf.h"
 
@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
     numLayers = layers.Get();
     numLayers = std::max(numLayers, 4U); // rbf method needs at least 4 layers
   });
-  args::Command mahalanobis(method, "mahal", "novel mahalanobis distance plane fitting");
+  args::Command mls(method, "mls", "novel anisotropic moving least squares method");
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
@@ -199,8 +199,8 @@ int main(int argc, char **argv) {
     } else if (rbf) {
       pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, numLayers);
       currMethod = 4;
-    } else if (mahalanobis) {
-      pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
+    } else if (mls) {
+      pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
       currMethod = 5;
     } else {
       std::vector<Point> testPoints;
@@ -274,7 +274,7 @@ int main(int argc, char **argv) {
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
+          pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
           std::cout << "Using method: Mahalanobis" << std::endl;
           break;
         default:
