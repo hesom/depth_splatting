@@ -227,7 +227,7 @@ int main(int argc, char **argv) {
           break;
         case 2:
           pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
-          std::cout << "Using method: Mahalanobis" << std::endl;
+          std::cout << "Using method: MLS" << std::endl;
           break;
         default:
           break;
