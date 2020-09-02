@@ -16,10 +16,7 @@ private:
   GLuint m_quadVao;
   GLuint m_quadVbo;
   GLuint m_finalPassProgram;
-  GLuint m_visibilityPassProgram;
-  GLuint m_visibilityFbo;
   GLuint m_fbo;
-  GLuint m_depthBufferTexture;
 
   GLuint m_copyProgram;
   GLuint m_debugFbo;

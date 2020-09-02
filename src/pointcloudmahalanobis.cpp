@@ -54,13 +54,10 @@ PointCloudMahalanobis::~PointCloudMahalanobis() {
 
   glDeleteProgram(m_clearProgram);
   glDeleteProgram(m_finalPassProgram);
-  glDeleteProgram(m_visibilityPassProgram);
 
   glDeleteBuffers(1, &m_quadVbo);
   glDeleteVertexArrays(1, &m_quadVao);
 
-  glDeleteTextures(1, &m_depthBufferTexture);
-  glDeleteFramebuffers(1, &m_visibilityFbo);
   glDeleteFramebuffers(1, &m_fbo);
   glDeleteFramebuffers(1, &m_debugFbo);
 }
@@ -114,23 +111,11 @@ void PointCloudMahalanobis::initBuffers() {
   glEnableVertexAttribArray(1);
   glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
 
-  glGenTextures(1, &m_depthBufferTexture);
-  glBindTexture(GL_TEXTURE_2D, m_depthBufferTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT32, m_frameBufferWidth, m_frameBufferHeight);
-
-  glGenFramebuffers(1, &m_visibilityFbo);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_visibilityFbo);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_depthBufferTexture, 0);
-  auto complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-  if (complete != GL_FRAMEBUFFER_COMPLETE) {
-    throw std::runtime_error("Framebuffer not complete!");
-  }
-
   glGenFramebuffers(1, &m_fbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_viewposTexture, 0);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_positionTexture, 0);
-  complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+  auto complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
   if (complete != GL_FRAMEBUFFER_COMPLETE) {
     throw std::runtime_error("Framebuffer not complete!");
   }
@@ -227,39 +212,6 @@ void PointCloudMahalanobis::initShaderProgram() {
   glDeleteShader(fragmentShader);
 
   vertexShader = glCreateShader(GL_VERTEX_SHADER);
-  vertexSourceStr = std::string(VISIBILITY_VERT_STR);
-  vertexSource = vertexSourceStr.c_str();
-  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
-  glCompileShader(vertexShader);
-  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
-    throw std::runtime_error("Vertex shader compilation failed");
-  }
-
-  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  fragmentSourceStr = std::string(VISIBILITY_FRAG_STR);
-  fragmentSource = fragmentSourceStr.c_str();
-  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
-  glCompileShader(fragmentShader);
-  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
-    throw std::runtime_error("Fragment shader compilation failed");
-  }
-
-  m_visibilityPassProgram = glCreateProgram();
-  glAttachShader(m_visibilityPassProgram, vertexShader);
-  glAttachShader(m_visibilityPassProgram, fragmentShader);
-
-  glLinkProgram(m_visibilityPassProgram);
-
-  if (!checkProgram(m_visibilityPassProgram)) {
-    throw std::runtime_error("Shader program linking failed");
-  }
-
-  glDetachShader(m_visibilityPassProgram, vertexShader);
-  glDetachShader(m_visibilityPassProgram, fragmentShader);
-  glDeleteShader(vertexShader);
-  glDeleteShader(fragmentShader);
-
-  vertexShader = glCreateShader(GL_VERTEX_SHADER);
   vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
   vertexSource = vertexSourceStr.c_str();
   glShaderSource(vertexShader, 1, &vertexSource, nullptr);
@@ -295,9 +247,6 @@ void PointCloudMahalanobis::initShaderProgram() {
   glUseProgram(m_program);
   glBindImageTexture(0, m_accCountTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
   glBindImageTexture(1, m_indexTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-  glUniform1i(glGetUniformLocation(m_program, "depthBuffer"), 0);
-  glUniform1i(glGetUniformLocation(m_program, "viewportWidth"), m_frameBufferWidth);
-  glUniform1i(glGetUniformLocation(m_program, "viewportHeight"), m_frameBufferHeight);
 
   glUseProgram(m_clearProgram);
   glBindImageTexture(0, m_accCountTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
@@ -344,30 +293,6 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glEnable(GL_CULL_FACE);
   glDisable(GL_STENCIL_TEST);
 
-  // ----------- VISIBILITY PASS -------------------
-
-  glBindFramebuffer(GL_FRAMEBUFFER, m_visibilityFbo);
-  glClear(GL_DEPTH_BUFFER_BIT);
-
-  glEnable(GL_DEPTH_TEST);
-  glDepthMask(GL_TRUE);
-
-  glUseProgram(m_visibilityPassProgram);
-
-  glDrawBuffer(GL_NONE);
-
-  auto modelviewLoc = glGetUniformLocation(m_visibilityPassProgram, "modelview");
-  glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
-  auto projectionLoc = glGetUniformLocation(m_visibilityPassProgram, "projection");
-  glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-
-  glBindVertexArray(m_vao);
-  // glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
-  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
-  glDrawBuffer(GL_COLOR_ATTACHMENT0);
-  glDisable(GL_DEPTH_TEST);
-  glDepthMask(GL_FALSE);
-
   // ---------- IMAGE LOAD STORE CLEAR PASS--------------
 
   // clear all textures (this is faster than glClearTexImage)
@@ -382,8 +307,6 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
   glClear(GL_COLOR_BUFFER_BIT);
   setUniformVariables(modelview, projection);
-  glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, m_depthBufferTexture);
   glBindVertexArray(m_vao);
 
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
@@ -398,10 +321,10 @@ void PointCloudMahalanobis::render(const glm::mat4 &modelview, const glm::mat4 &
   glActiveTexture(GL_TEXTURE1);
   glBindTexture(GL_TEXTURE_2D, m_viewposTexture);
   glUseProgram(m_finalPassProgram);
-  modelviewLoc = glGetUniformLocation(m_finalPassProgram, "modelview");
+  auto modelviewLoc = glGetUniformLocation(m_finalPassProgram, "modelview");
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
-  modelviewLoc = glGetUniformLocation(m_finalPassProgram, "anisotropic");
-  glUniform1i(modelviewLoc, g_anisotropic);
+  auto anisotropicLoc = glGetUniformLocation(m_finalPassProgram, "anisotropic");
+  glUniform1i(anisotropicLoc, g_anisotropic);
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
