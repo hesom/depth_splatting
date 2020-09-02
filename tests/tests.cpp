@@ -3,7 +3,6 @@
 #include <gtest/gtest.h>
 
 #include "pointcloud.h"
-#include "pointcloudcuda.h"
 #include <iostream>
 
 using namespace splatting;
@@ -77,5 +76,3 @@ TEST_F(GLTest, PCLoadFromFile) {
   EXPECT_GT(pcl.getPoints().size(), 1);
   EXPECT_ANY_THROW(PointCloud pcl2("notexisting"));
 }
-
-TEST_F(GLTest, CudaInit) { EXPECT_NO_THROW(PointCloudCUDA pcl(640, 480)); }

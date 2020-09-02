@@ -41,20 +41,14 @@ stringify_shaders(
     splat.vert
     splat.frag
     acc.vert
-    acc.frag
     acc2.frag
     visibility.vert
     visibility.frag
     fullscreenquad.vert
     final.frag
     splatcount.frag
-    peel.vert
-    peel.frag
     interpolate.frag
     copy.frag
-    rbfpeel.vert
-    rbfinterpolate.frag
-    clearacctexture.frag
     clearacctexture2.frag
     finalacc.frag
     mesh.vert
@@ -65,20 +59,14 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
     ${GENERATED_HEADER_DIR}/splat.frag.h
     ${GENERATED_HEADER_DIR}/acc.vert.h
-    ${GENERATED_HEADER_DIR}/acc.frag.h
     ${GENERATED_HEADER_DIR}/acc2.frag.h
     ${GENERATED_HEADER_DIR}/visibility.vert.h
     ${GENERATED_HEADER_DIR}/visibility.frag.h
     ${GENERATED_HEADER_DIR}/fullscreenquad.vert.h
     ${GENERATED_HEADER_DIR}/final.frag.h
     ${GENERATED_HEADER_DIR}/splatcount.frag.h
-    ${GENERATED_HEADER_DIR}/peel.vert.h
-    ${GENERATED_HEADER_DIR}/peel.frag.h
     ${GENERATED_HEADER_DIR}/interpolate.frag.h
     ${GENERATED_HEADER_DIR}/copy.frag.h
-    ${GENERATED_HEADER_DIR}/rbfinterpolate.frag.h
-    ${GENERATED_HEADER_DIR}/rbfpeel.vert.h
-    ${GENERATED_HEADER_DIR}/clearacctexture.frag.h
     ${GENERATED_HEADER_DIR}/clearacctexture2.frag.h
     ${GENERATED_HEADER_DIR}/finalacc.frag.h
     ${GENERATED_HEADER_DIR}/mesh.vert.h
@@ -122,8 +110,6 @@ set(unit_test_name run_unit_tests)
 add_executable(${unit_test_name}
     tests/tests.cpp
     src/pointcloud.cpp
-    src/pointcloudcuda.cpp
-    src/pointcloudcuda.cu
     src/glad.c
     )
 set_target_properties(${unit_test_name} PROPERTIES

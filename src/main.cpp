@@ -19,12 +19,8 @@
 #include "camera.h"
 #include "mesh.h"
 #include "pointcloud.h"
-#include "pointcloudacc.h"
-#include "pointcloudcuda.h"
 #include "pointcloudewa.h"
 #include "pointcloudmls.h"
-#include "pointcloudpeeling.h"
-#include "pointcloudrbf.h"
 
 #include "globalstate.h"
 #include "utils.h"
@@ -64,20 +60,6 @@ int main(int argc, char **argv) {
   args::Group method(parser, "Specify the rendering method", args::Group::Validators::AtMostOne);
   args::Command basic(method, "basic", "Basic splatting");
   args::Command ewa(method, "ewa", "EWA-like splatting");
-  args::Command acc(method, "acc", "novel per-pixel accumulation method");
-  args::Command peel(method, "peel", "novel depth peeling method", [&](args::Subparser &parser) {
-    args::ValueFlag<unsigned int> layers(parser, "layers", "Number of layers for depth peeling", {"layers", 'l'},
-                                         DEFAULT_NUM_LAYERS);
-    parser.Parse();
-    numLayers = layers.Get();
-  });
-  args::Command rbf(method, "rbf", "novel radial basis function interpolation", [&](args::Subparser &parser) {
-    args::ValueFlag<unsigned int> layers(parser, "layers", "Number of layers for depth peeling", {"layers", 'l'},
-                                         DEFAULT_NUM_LAYERS);
-    parser.Parse();
-    numLayers = layers.Get();
-    numLayers = std::max(numLayers, 4U); // rbf method needs at least 4 layers
-  });
   args::Command mls(method, "mls", "novel anisotropic moving least squares method");
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
@@ -190,41 +172,11 @@ int main(int argc, char **argv) {
     } else if (ewa) {
       pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
       currMethod = 1;
-    } else if (acc) {
-      pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
-      currMethod = 2;
-    } else if (peel) {
-      pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
-      currMethod = 3;
-    } else if (rbf) {
-      pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, numLayers);
-      currMethod = 4;
     } else if (mls) {
       pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
-      currMethod = 5;
+      currMethod = 2;
     } else {
-      std::vector<Point> testPoints;
-      Point p1;
-      p1.position = {0.5f, 0.0f, 1.0f};
-      p1.color = {255, 0, 0};
-      p1.normal = {1.0f, 0.0f, -1.0f};
-      p1.confidence = 10.0f;
-      p1.radius = 2.0f;
-      testPoints.push_back(p1);
-      Point p2;
-      p2.position = {-0.5f, 0.0f, 1.0f};
-      p2.color = {0, 255, 0};
-      p2.normal = {-1.0f, 0.0f, -1.0f};
-      p2.confidence = 10.0f;
-      p2.radius = 2.0f;
-      testPoints.push_back(p2);
-      // pcl = std::make_unique<PointCloudPeeling>(testPoints, WIDTH, HEIGHT, numLayers);
-      // pcl = std::make_unique<PointCloudPeeling>(plyPath, WIDTH, HEIGHT, numLayers);
       pcl = std::make_unique<PointCloud>(plyPath);
-      // pcl = std::make_unique<PointCloudCUDA>(plyPath, WIDTH, HEIGHT);
-      // pcl = std::make_unique<PointCloudRBF>(plyPath, WIDTH, HEIGHT, 4);
-      // pcl = std::make_unique<PointCloudAcc>(plyPath, WIDTH, HEIGHT);
-      // pcl = std::make_unique<PointCloudMahalanobis>(plyPath, WIDTH, HEIGHT);
     }
 
     Mesh mesh(gtPath.Get());
