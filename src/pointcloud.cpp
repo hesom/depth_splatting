@@ -2,10 +2,11 @@
 
 #include "pointcloud.h"
 
+#include <algorithm>
 #include <cmath>
 #include <future>
+#include <random>
 #include <thread>
-#include <algorithm>
 
 #include <glad/glad.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -170,79 +171,53 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   // t4.get();
   t5.get();
 
-  float4 covariance1{1.0f, 1.0f, 1.0f, 0.0f};
-  float4 covariance2{0.0f, 0.0f, 0.0f, 0.0f};
+  std::default_random_engine generator;
+  generator.seed(1);
 
-  Eigen::Matrix3d covar;
-  Eigen::Vector3d mean;
-  covar << 0.000002, 0.0, 0.0,
-            0.0, 0.000003, 0.0,
-            0.0, 0.0, 0.00001;
-    // covar << 1, 0.0, 0.0,
-    //         0.0, 1, 0.0,
-    //         0.0, 0.0, 1;
-  mean << 0.0, 0.0, 0.0;
+  for (size_t i = 0; i < position->count; i++) {
+    glm::vec3 pos = glm::vec3(positions[i].x, positions[i].y, positions[i].z);
+    auto viewdir = normalize(pos);
+    float x = pos.x;
+    float y = pos.y;
+    float z = pos.z;
+    float sigma_L = (abs(z) / 528.0f) * 0.8f;
+    float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
+    std::normal_distribution<float> distribution_L(0.0f, sigma_L);
+    std::normal_distribution<float> distribution_z(0.0f, sigma_z);
 
-  covariance1.x = covar(0,0);
-  covariance1.y = covar(1,1);
-  covariance1.z = covar(2,2);
-  covariance1.w = 0;
+    glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
+    glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), pos, glm::vec3(0.0f, 0.0f, 1.0f)));
 
-  covariance2.x = covar(0,1);
-  covariance2.y = covar(0,2);
-  covariance2.z = covar(1,2);
-  covariance2.w = 0;
+    sigma = sigma*sigma;
 
-  std::vector<float3> noise;
-  std::vector<float4> covariances1;
-  std::vector<float4> covariances2;
-  Eigen::EigenMultivariateNormal<double> noiseGenerator(mean, covar, false);
-  noiseGenerator.setSeed(1);
-
-  for(size_t i = 0; i < position->count; i++){
-    auto x = positions[i].x;
-    Eigen::Matrix3d covar;
-    covar << 1e-7 + abs(x)*(0.0000002)/(8.0), 0.0, 0.0,
-             0.0, 1e-7 + abs(x)*(0.00002)/(8.0), 0.0,
-             0.0, 0.0, 1e-7 + abs(x)*(0.0003)/(8.0);
-    noiseGenerator.setCovar(covar);
-    auto samples = noiseGenerator.samples(1);
-    auto col = samples.col(0);
-    
-    float3 n;
-    n.x = col(0);
-    n.y = col(1);
-    n.z = col(2);
+    sigma = glm::transpose(V) * sigma * V;
 
     float4 covariance1;
     float4 covariance2;
 
-    covariance1.x = covar(0,0);
-    covariance1.y = covar(1,1);
-    covariance1.z = covar(2,2);
-    covariance1.w = 0;
+    float minUncertainty = std::min(sigma_L, sigma_z);
+    float maxUncertainty = std::max(sigma_L, sigma_z);
 
-    covariance2.x = covar(0,1);
-    covariance2.y = covar(0,2);
-    covariance2.z = covar(1,2);
-    covariance2.w = 0;
+    covariance1.x = sigma[0][0];
+    covariance1.y = sigma[1][1];
+    covariance1.z = sigma[2][2];
+    covariance2.x = sigma[0][1];
+    covariance2.y = sigma[0][2];
+    covariance2.z = sigma[1][2];
 
-    noise.push_back(n);
-    covariances1.push_back(covariance1);
-    covariances2.push_back(covariance2);
+    covariance1.w = 3*maxUncertainty;
+    covariance2.w = 3*minUncertainty;
 
-    Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver;
-    solver.compute(covar.inverse());
-  }
+    float nx = distribution_L(generator);
+    float ny = distribution_L(generator);
+    float nz = distribution_z(generator);
 
-
-  for (size_t i = 0; i < position->count; i++) {
-    auto n = noise[i];
-    //float4 p_ = float4{positions[i].x+n.x, positions[i].y + n.y, positions[i].z+n.z, 1.0f};
-    float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
+    float4 p_ =
+        float4{positions[i].x + viewdir.x * nx, positions[i].y + viewdir.y * ny, positions[i].z + viewdir.z * nz, 1.0f};
+    // float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
-    points[i] = Point{p_, n_, covariances1[i], covariances2[i], c_, 1 /*confidences[i]*/, radii[i]};
+    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, radii[i]};
   }
   return points;
 }
@@ -291,6 +266,16 @@ void PointCloud::initBuffers() {
   glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, radius)));
   glEnableVertexAttribArray(4);
   glVertexAttribDivisor(4, 1);
+
+  glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(Point),
+                        reinterpret_cast<void *>(offsetof(Point, covariance1)));
+  glEnableVertexAttribArray(5);
+  glVertexAttribDivisor(5, 1);
+
+  glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(Point),
+                        reinterpret_cast<void *>(offsetof(Point, covariance2)));
+  glEnableVertexAttribArray(6);
+  glVertexAttribDivisor(6, 1);
 
   glBindVertexArray(0);
 }

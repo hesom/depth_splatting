@@ -4,9 +4,13 @@ layout(location = 1) in vec3 offset;
 layout(location = 2) in vec3 normal;
 layout(location = 3) in vec3 color;
 layout(location = 4) in float radius;
+layout(location = 5) in vec4 covariance1;
+layout(location = 6) in vec4 covariance2;
 
 uniform mat4 modelview;
 uniform mat4 projection;
+
+uniform int anisotropic;
 
 smooth out vec3 vColor;
 smooth out vec3 viewPos;
@@ -47,13 +51,18 @@ void main() {
 
   mat3 viewRot =transpose(mat3(modelview))* rot2;
 
+  float R = radius;
+  if(anisotropic != 0){
+    R = covariance2.w;
+  }
+
   //viewRot = mat3(rotationMatrix(axis, theta));
-  viewPos = (modelview * vec4(viewRot * ((1*radius) * aPos) + offset, 1.0)).xyz;
+  viewPos = (modelview * vec4(viewRot * ((1*R) * aPos) + offset, 1.0)).xyz;
   gl_Position = projection * vec4(viewPos, 1.0);
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
   viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
-  worldPos = rot * ((radius) * aPos) + offset;
+  worldPos = rot * ((R) * aPos) + offset;
   vec3 trueVPos = (modelview * vec4(worldPos, 1.0)).xyz;
   instanceId = gl_InstanceID;
 

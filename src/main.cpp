@@ -34,7 +34,7 @@ const unsigned int DEFAULT_NUM_LAYERS = 2;
 
 // camera parameters
 const int WIDTH = 1600;
-const int HEIGHT = 800;
+const int HEIGHT = 900;
 const float FX = 528.0f;
 const float FY = 528.0f;
 const float CX = 320.0f;

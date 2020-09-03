@@ -305,6 +305,8 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
   glClear(GL_COLOR_BUFFER_BIT);
   setUniformVariables(modelview, projection);
+  auto anisotropicLoc = glGetUniformLocation(m_program, "anisotropic");
+  glUniform1i(anisotropicLoc, g_anisotropic);
   glBindVertexArray(m_vao);
 
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
@@ -321,7 +323,7 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glUseProgram(m_finalPassProgram);
   auto modelviewLoc = glGetUniformLocation(m_finalPassProgram, "modelview");
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
-  auto anisotropicLoc = glGetUniformLocation(m_finalPassProgram, "anisotropic");
+  anisotropicLoc = glGetUniformLocation(m_finalPassProgram, "anisotropic");
   glUniform1i(anisotropicLoc, g_anisotropic);
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);

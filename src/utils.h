@@ -12,6 +12,7 @@
 #include <eigen3/Eigen/Dense>
 #include <glad/glad.h>
 #include <glm/glm.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <random>
 
 #include <cuda_runtime.h>
@@ -54,9 +55,7 @@ public:
     setCovar(covar);
   }
 
-  void setSeed(uint64_t seed){
-    randN.seed(seed);
-  }
+  void setSeed(uint64_t seed) { randN.seed(seed); }
 
   void setMean(const Matrix<Scalar, Dynamic, 1> &mean) { _mean = mean; }
   void setCovar(const Matrix<Scalar, Dynamic, Dynamic> &covar) {
@@ -215,6 +214,39 @@ inline void writeMat(const glm::mat4 &mat) {
   std::cout << mat[2][0] << "," << mat[2][1] << "," << mat[2][2] << "," << mat[2][3] << std::endl;
   std::cout << mat[3][0] << "," << mat[3][1] << "," << mat[3][2] << "," << mat[3][3] << std::endl;
   std::cout << std::endl;
+}
+
+inline glm::vec3 eigenvalues(const glm::mat3 &A) {
+  using namespace glm;
+  vec3 eigs = vec3(0);
+  float p1 = pow(A[0][1], 2) + pow(A[0][2], 2) + pow(A[1][2], 2);
+  if (p1 == 0) {
+    eigs.x = A[0][0];
+    eigs.y = A[1][1];
+    eigs.z = A[2][2];
+  } else {
+    float q = (A[0][0] + A[1][1] + A[2][2]) / 3.0f;
+    float p2 = pow(A[0][0] - q, 2) + pow(A[1][1] - q, 2) + pow(A[2][2] - q, 2) + 2.0f * p1;
+    float p = sqrt(p2 / 6.0f);
+
+    mat3 B = (1 / p) * (A - q * mat3(1));
+    float r = determinant(B) / 2.0f;
+
+    float phi = 0;
+    if (r <= -1) {
+      phi = glm::pi<float>() / 3.0f;
+    } else if (r >= 1.0f) {
+      phi = 0.0f;
+    } else {
+      phi = acos(r) / 3.0f;
+    }
+
+    eigs.x = q + 2.0f * p * cos(phi);
+    eigs.z = q + 2.0f * p * cos(phi + (2.0f * glm::pi<float>() / 3.0f));
+    eigs.y = 3 * q - eigs.x - eigs.z;
+
+    return eigs;
+  }
 }
 
 inline void writeVec(const glm::vec4 &vec) {
