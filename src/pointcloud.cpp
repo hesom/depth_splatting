@@ -177,8 +177,8 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   for (size_t i = 0; i < position->count; i++) {
     glm::vec3 pos = glm::vec3(positions[i].x, positions[i].y, positions[i].z);
     auto viewdir = normalize(pos);
-    float x = pos.x;
-    float y = pos.y;
+    float x = -pos.x;
+    float y = -pos.y;
     float z = pos.z;
     float sigma_L = (abs(z) / 528.0f) * 0.8f;
     float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);

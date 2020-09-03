@@ -52,6 +52,22 @@ float hit_sphere(vec3 center, float radius, vec3 rayOrig, vec3 rayDir) {
   }
 }
 
+float hit_ellipse(vec3 center, mat3 A, vec3 rayOrig, vec3 rayDir){
+  rayOrig = inverse(A) * rayOrig;
+  rayDir = normalize(inverse(A) * rayDir);
+
+  float dist = hit_sphere(center, 1, rayOrig, rayDir);
+
+  vec3 p = rayOrig + dist*rayDir;
+
+  return length(A * p - A*rayOrig);
+}
+
+mat3 extractSigma(vec4 covariance1, vec4 covariance2){
+  return mat3(covariance1.x, covariance2.x, covariance2.z, covariance2.x, covariance1.y, covariance2.y,
+                   covariance2.z, covariance2.y, covariance1.z);
+}
+
 float min3(vec3 v) { return min(min(v.x, v.y), v.z); }
 float max3(vec3 v) { return max(max(v.x, v.y), v.z); }
 
@@ -72,7 +88,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     vec3 normal = M * p.normal.xyz;
 
     float R = p.radius;
-    if(anisotropic != 0){
+    if (anisotropic != 0) {
       R = p.covariance2.w;
     }
     mat3 sigma = mat3(1);
@@ -81,9 +97,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     minDist = float(dist != -1) * min(minDist, dist) + float(dist == -1) * minDist;
 
     if (anisotropic != 0) {
-      sigma = mat3(p.covariance1.x, p.covariance2.x, p.covariance2.z,
-                   p.covariance2.x, p.covariance1.y, p.covariance2.y,
-                   p.covariance2.z, p.covariance2.y, p.covariance1.z);
+      sigma = extractSigma(p.covariance1, p.covariance2);
       sigma = inverse(sigma);
     }
 
@@ -91,8 +105,8 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
 
     float d = sqrt(dot(x - pos, sigma * (x - pos)));
 
-    if(anisotropic != 0){
-      R = 3.0+0.2;
+    if (anisotropic != 0) {
+      R = 4;
     }
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
 
@@ -127,6 +141,7 @@ void main() {
   // cache points in local storage
   float maxDist = 0;
   float minDist = 9999999.0;
+  float maxRad = 0.0;
   float minRad = 9999999.0;
 
   vec3 ray = normalize(fragViewPos);
@@ -140,14 +155,15 @@ void main() {
     vec3 normal = mat3(modelview) * p.normal.xyz;
 
     float R = p.radius;
-    if(anisotropic != 0){
+    if (anisotropic != 0) {
       R = p.covariance2.w;
     }
-
+    
     float dist = hit_sphere(pos, R, rayOrig, ray);
 
     maxDist = max(dist, maxDist);
     minDist = min(dist, minDist);
+    maxRad = max(R, maxRad);
     minRad = min(R, minRad);
 
     idBuffer[i] = id;
@@ -199,5 +215,15 @@ void main() {
     x = d * ray;
   }
 
+  float w;
+  vec3 n;
+  vec3 a;
+
+  float distToNext;
+
+  WNP(w, n, a, distToNext, x, pointer, ray);
+
   fcolor = vec4(-x.z);
+
+  //fcolor = vec4(0.5*(n+1), 0.0f);
 }
