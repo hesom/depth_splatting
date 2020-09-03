@@ -35,6 +35,9 @@ out vec4 fcolor;
 
 const float PI = 3.1415926535897932384626433832795;
 
+const float EARLY_STOP_DIST = 2e-5;
+const uint MAX_ITER = 100;
+
 float trace(mat3 A) { return A[0][0] + A[1][1] + A[2][2]; }
 
 float hit_sphere(vec3 center, float radius, vec3 rayOrig, vec3 rayDir) {
@@ -171,11 +174,10 @@ void main() {
 
   vec3 x = vec3(0);
 
-  int numIter = 100;
   float t = minDist;
   float F = 0;
   float oldF = 0;
-  for (int iter = 0; iter < numIter; iter++) {
+  for (int iter = 0; iter < MAX_ITER; iter++) {
     x = rayOrig + t * ray;
 
     float w;
@@ -197,7 +199,7 @@ void main() {
       F = dot(x - a, n);
       t += F;
 
-      if (F < 2e-5) {
+      if (F < EARLY_STOP_DIST) {
         break;
       }
     }
