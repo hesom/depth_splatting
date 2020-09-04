@@ -91,8 +91,8 @@ float hit_ellipse(vec3 center, mat3 A, vec3 rayOrig, vec3 rayDir) {
 }
 
 mat3 extractSigma(vec4 covariance1, vec4 covariance2) {
-  return mat3(covariance1.x, covariance2.x, covariance2.z, covariance2.x, covariance1.y, covariance2.y, covariance2.z,
-              covariance2.y, covariance1.z);
+  return mat3(covariance1.x, covariance2.x, covariance2.y, covariance2.x, covariance1.y, covariance2.z, covariance2.y,
+              covariance2.z, covariance1.z);
 }
 
 float min3(vec3 v) { return min(min(v.x, v.y), v.z); }
@@ -140,7 +140,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     float d = sqrt(dot(x - pos, sigma * (x - pos)));
 
     if (anisotropic != 0) {
-      R = 3;
+      R = 5;
     }
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
 

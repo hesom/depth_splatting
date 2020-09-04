@@ -253,6 +253,11 @@ inline void writeVec(const glm::vec4 &vec) {
   std::cout << std::endl;
 }
 
+inline void writeVec(const glm::vec3 &vec) {
+  std::cout << vec.x << "," << vec.y << "," << vec.z << std::endl;
+  std::cout << std::endl;
+}
+
 } // namespace splatting
 
 #define checkCudaErrors(ans)                                                                                           \
