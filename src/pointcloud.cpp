@@ -188,7 +188,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
     glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), pos, glm::vec3(0.0f, 0.0f, 1.0f)));
 
-    sigma = sigma*sigma;
+    sigma = sigma * sigma;
 
     sigma = glm::transpose(V) * sigma * V;
 
@@ -205,8 +205,8 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     covariance2.y = sigma[0][2];
     covariance2.z = sigma[1][2];
 
-    covariance1.w = 3*maxUncertainty;
-    covariance2.w = 3*minUncertainty;
+    covariance1.w = 3 * minUncertainty;
+    covariance2.w = 3 * minUncertainty;
 
     float nx = distribution_L(generator);
     float ny = distribution_L(generator);

@@ -59,7 +59,7 @@ float hit_sphere(vec3 center, float radius, vec3 rayOrig, vec3 rayDir) {
 }
 
 float hit_ellipse(vec3 center, mat3 A, vec3 rayOrig, vec3 rayDir) {
-  A = 100*inverse(A);
+  A = 100 * inverse(A);
   vec3 oc = rayOrig - center;
   float a = A[0][0];
   float b = A[1][1];
@@ -79,7 +79,7 @@ float hit_ellipse(vec3 center, mat3 A, vec3 rayOrig, vec3 rayDir) {
   linearTerm *= 2;
 
   float constantTerm = dot(abc, oc * oc);
-  constantTerm += (2 * d * oc.x * oc.y + 2 * e * oc.x * oc.z + 2 * f * oc.y * oc.z);
+  constantTerm += (2 * d * oc.x * oc.y + 2 * e * oc.x * oc.z + 2 * f * oc.y * oc.z - 1.0);
 
   float discriminant = linearTerm * linearTerm - 4 * quadTerm * constantTerm;
   if (discriminant < 0) {
@@ -128,7 +128,9 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
 
     float dist = 0.0;
     if (anisotropic != 0) {
-      dist = hit_ellipse(pos, oldSigma, x, rayDir);
+      float scale = 1.0 / p.covariance2.w;
+      scale -= 1e-3;
+      dist = hit_ellipse(pos, scale * oldSigma, x, rayDir);
     } else {
       dist = hit_sphere(pos, R, x, rayDir);
     }
@@ -138,7 +140,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     float d = sqrt(dot(x - pos, sigma * (x - pos)));
 
     if (anisotropic != 0) {
-      R = 4;
+      R = 3;
     }
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
 
@@ -196,7 +198,9 @@ void main() {
       mat3 sigma = extractSigma(p.covariance1, p.covariance2);
       // sigma = inverse(sigma);
       sigma = M * sigma * Minv;
-      dist = hit_ellipse(pos, sigma, rayOrig, ray);
+      float scale = 1.0 / p.covariance2.w;
+      scale -= 1e-3;
+      dist = hit_ellipse(pos, scale * sigma, rayOrig, ray);
     } else {
       dist = hit_sphere(pos, R, rayOrig, ray);
     }
