@@ -64,8 +64,7 @@ int main(int argc, char **argv) {
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
-  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"},
-                                    std::string("./models/scene0_anim2.ply"));
+  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
   args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
                                       std::string("./models/fireplace_room.obj"));
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
@@ -246,7 +245,7 @@ int main(int argc, char **argv) {
 
         frameBufferDiffRenderer.render();
 
-        if(calcMSE){
+        if (calcMSE) {
           auto x = frameBufferDiffRenderer.computeMAE();
           std::cout << x << std::endl;
           calcMSE = false;

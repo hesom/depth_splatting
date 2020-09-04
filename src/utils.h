@@ -9,7 +9,7 @@
 #include <thread>
 #include <vector>
 
-#include <eigen3/Eigen/Dense>
+#include <Eigen/Dense>
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -244,9 +244,8 @@ inline glm::vec3 eigenvalues(const glm::mat3 &A) {
     eigs.x = q + 2.0f * p * cos(phi);
     eigs.z = q + 2.0f * p * cos(phi + (2.0f * glm::pi<float>() / 3.0f));
     eigs.y = 3 * q - eigs.x - eigs.z;
-
-    return eigs;
   }
+  return eigs;
 }
 
 inline void writeVec(const glm::vec4 &vec) {
