@@ -43,30 +43,29 @@ void main() {
   vec3 viewAxis = cross(viewDir, currOrientation);
   float viewTheta = acos(dot(currOrientation, viewDir));
 
-
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));
 
   mat3 rot2 = mat3(rotationMatrix(viewAxis, viewTheta));
 
-  mat3 viewRot =transpose(mat3(modelview))* rot2;
+  mat3 viewRot = transpose(mat3(modelview)) * rot2;
 
   float R = radius;
-  // if(anisotropic != 0){
-  //   R = covariance2.w;
-  // }
+  if (anisotropic != 0) {
+    R = covariance1.w;
+  }
 
-  //viewRot = mat3(rotationMatrix(axis, theta));
+  // viewRot = mat3(rotationMatrix(axis, theta));
   viewPos = (modelview * vec4(viewRot * (R * aPos) + offset, 1.0)).xyz;
   gl_Position = projection * vec4(viewPos, 1.0);
   mat3 normalmatrix = mat3(inverse(transpose(modelview)));
   viewNormal = normalize(normalmatrix * normalize(normal));
   vColor = color;
-  worldPos = rot * ((R) * aPos) + offset;
+  worldPos = rot * ((R)*aPos) + offset;
   vec3 trueVPos = (modelview * vec4(worldPos, 1.0)).xyz;
   instanceId = gl_InstanceID;
 
-  if(dot(viewNormal, trueVPos) > 0){
+  if (dot(viewNormal, trueVPos) > 0) {
     gl_Position = vec4(100.0, 100.0, 100.0, 1.0);
   }
 }
