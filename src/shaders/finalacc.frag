@@ -38,6 +38,9 @@ const float PI = 3.1415926535897932384626433832795;
 const float EARLY_STOP_DIST = 2e-5;
 const uint MAX_ITER = 100;
 
+const mat3 M = mat3(modelview);
+const mat3 Minv = transpose(M);
+
 float trace(mat3 A) { return A[0][0] + A[1][1] + A[2][2]; }
 
 float hit_sphere(vec3 center, float radius, vec3 rayOrig, vec3 rayDir) {
@@ -55,29 +58,47 @@ float hit_sphere(vec3 center, float radius, vec3 rayOrig, vec3 rayDir) {
   }
 }
 
-float hit_ellipse(vec3 center, mat3 A, vec3 rayOrig, vec3 rayDir){
-  rayOrig = inverse(A) * rayOrig;
-  rayDir = normalize(inverse(A) * rayDir);
+float hit_ellipse(vec3 center, mat3 A, vec3 rayOrig, vec3 rayDir) {
+  A = 100*inverse(A);
+  vec3 oc = rayOrig - center;
+  float a = A[0][0];
+  float b = A[1][1];
+  float c = A[2][2];
+  float d = A[0][1];
+  float e = A[0][2];
+  float f = A[1][2];
 
-  float dist = hit_sphere(center, 1, rayOrig, rayDir);
+  vec3 abc = vec3(a, b, c);
 
-  vec3 p = rayOrig + dist*rayDir;
+  float quadTerm = dot(abc, rayDir * rayDir);
+  quadTerm += (2 * d * rayDir.x * rayDir.y + 2 * e * rayDir.x * rayDir.z + 2 * f * rayDir.y * rayDir.z);
 
-  return length(A * p - A*rayOrig);
+  float linearTerm = dot(abc, oc * rayDir);
+  linearTerm += (d * (oc.x * rayDir.y + oc.y * rayDir.x) + e * (oc.x * rayDir.z + oc.z * rayDir.x) +
+                 f * (oc.y * rayDir.z + oc.z * rayDir.y));
+  linearTerm *= 2;
+
+  float constantTerm = dot(abc, oc * oc);
+  constantTerm += (2 * d * oc.x * oc.y + 2 * e * oc.x * oc.z + 2 * f * oc.y * oc.z);
+
+  float discriminant = linearTerm * linearTerm - 4 * quadTerm * constantTerm;
+  if (discriminant < 0) {
+    return -1.0;
+  } else {
+    float numerator = -linearTerm - sqrt(discriminant);
+    return float(numerator > 0.0) * numerator / (2.0 * quadTerm) + float(numerator <= 0.0) * -1;
+  }
 }
 
-mat3 extractSigma(vec4 covariance1, vec4 covariance2){
-  return mat3(covariance1.x, covariance2.x, covariance2.z, covariance2.x, covariance1.y, covariance2.y,
-                   covariance2.z, covariance2.y, covariance1.z);
+mat3 extractSigma(vec4 covariance1, vec4 covariance2) {
+  return mat3(covariance1.x, covariance2.x, covariance2.z, covariance2.x, covariance1.y, covariance2.y, covariance2.z,
+              covariance2.y, covariance1.z);
 }
 
 float min3(vec3 v) { return min(min(v.x, v.y), v.z); }
 float max3(vec3 v) { return max(max(v.x, v.y), v.z); }
 
 void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint pointer, vec3 rayDir) {
-
-  const mat3 M = mat3(modelview);
-  const mat3 Minv = transpose(M);
 
   W = 0;
   N = vec3(0);
@@ -95,16 +116,23 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       R = p.covariance2.w;
     }
     mat3 sigma = mat3(1);
-    float dist = hit_sphere(pos, R, x, rayDir);
-
-    minDist = float(dist != -1) * min(minDist, dist) + float(dist == -1) * minDist;
 
     if (anisotropic != 0) {
       sigma = extractSigma(p.covariance1, p.covariance2);
       sigma = inverse(sigma);
     }
-
     sigma = M * sigma * Minv;
+
+    float dist = 0.0;
+    if (anisotropic != 0) {
+      mat3 sigma = extractSigma(p.covariance1, p.covariance2);
+      sigma = M*sigma*Minv;
+      dist = hit_ellipse(pos, sigma, x, rayDir);
+    } else {
+      dist = hit_sphere(pos, R, x, rayDir);
+    }
+
+    minDist = float(dist != -1) * min(minDist, dist) + float(dist == -1) * minDist;
 
     float d = sqrt(dot(x - pos, sigma * (x - pos)));
 
@@ -161,8 +189,16 @@ void main() {
     if (anisotropic != 0) {
       R = p.covariance2.w;
     }
-    
-    float dist = hit_sphere(pos, R, rayOrig, ray);
+
+    float dist = 0.0;
+    if (anisotropic != 0) {
+      mat3 sigma = extractSigma(p.covariance1, p.covariance2);
+      // sigma = inverse(sigma);
+      sigma = M * sigma * Minv;
+      dist = hit_ellipse(pos, sigma, rayOrig, ray);
+    } else {
+      dist = hit_sphere(pos, R, rayOrig, ray);
+    }
 
     maxDist = max(dist, maxDist);
     minDist = min(dist, minDist);
@@ -227,5 +263,5 @@ void main() {
 
   fcolor = vec4(-x.z);
 
-  //fcolor = vec4(0.5*(n+1), 0.0f);
+  // fcolor = vec4(0.5*(n+1), 0.0f);
 }

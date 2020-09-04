@@ -52,9 +52,9 @@ void main() {
   mat3 viewRot =transpose(mat3(modelview))* rot2;
 
   float R = radius;
-  if(anisotropic != 0){
-    R = covariance2.w;
-  }
+  // if(anisotropic != 0){
+  //   R = covariance2.w;
+  // }
 
   //viewRot = mat3(rotationMatrix(axis, theta));
   viewPos = (modelview * vec4(viewRot * (R * aPos) + offset, 1.0)).xyz;

@@ -69,7 +69,7 @@ int main(int argc, char **argv) {
   args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
                                       std::string("./models/fireplace_room.obj"));
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
-                                           std::string("./models/camera.txt"));
+                                           std::string("./models/scene0_anim2.camera"));
 
   parser.RequireCommand(false);
 
