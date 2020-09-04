@@ -116,18 +116,19 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       R = p.covariance2.w;
     }
     mat3 sigma = mat3(1);
+    mat3 oldSigma = mat3(1);
 
     if (anisotropic != 0) {
       sigma = extractSigma(p.covariance1, p.covariance2);
+      oldSigma = sigma;
       sigma = inverse(sigma);
     }
     sigma = M * sigma * Minv;
+    oldSigma = M * oldSigma * Minv;
 
     float dist = 0.0;
     if (anisotropic != 0) {
-      mat3 sigma = extractSigma(p.covariance1, p.covariance2);
-      sigma = M*sigma*Minv;
-      dist = hit_ellipse(pos, sigma, x, rayDir);
+      dist = hit_ellipse(pos, oldSigma, x, rayDir);
     } else {
       dist = hit_sphere(pos, R, x, rayDir);
     }
