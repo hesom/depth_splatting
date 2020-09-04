@@ -247,7 +247,7 @@ int main(int argc, char **argv) {
         frameBufferDiffRenderer.render();
 
         if(calcMSE){
-          auto x = frameBufferDiffRenderer.computeMSE();
+          auto x = frameBufferDiffRenderer.computeMAE();
           std::cout << x << std::endl;
           calcMSE = false;
         }

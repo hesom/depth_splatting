@@ -33,8 +33,14 @@ private:
 
   float* m_deviceBuffer;
   int* m_deviceMask;
-private:
+
+  enum class ErrorType {
+    MSE,
+    MAE
+  };
+
   void setupCuda();
+  float launchErrorKernel(ErrorType e);
 
 public:
   FrameBufferDifferenceRenderer(int fbWidth, int fbHeight);
@@ -48,6 +54,8 @@ public:
 
   void render();
 
+  float computeRMSE();
   float computeMSE();
+  float computeMAE();
 };
 } // namespace splatting
