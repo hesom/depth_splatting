@@ -30,7 +30,6 @@
 // constants
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const unsigned int DEFAULT_NUM_LAYERS = 2;
 
 // camera parameters
 const int WIDTH = 1600;
@@ -55,7 +54,6 @@ void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum 
 int main(int argc, char **argv) {
   using namespace splatting;
 
-  unsigned int numLayers = DEFAULT_NUM_LAYERS;
   args::ArgumentParser parser("Splatting research program");
   args::Group method(parser, "Specify the rendering method", args::Group::Validators::AtMostOne);
   args::Command basic(method, "basic", "Basic splatting");
