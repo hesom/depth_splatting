@@ -4,3 +4,5 @@
 extern GLuint g_renderTarget;
 
 extern bool g_anisotropic;
+
+extern float g_mlsScaleParam;

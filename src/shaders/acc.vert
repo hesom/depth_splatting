@@ -11,6 +11,7 @@ uniform mat4 modelview;
 uniform mat4 projection;
 
 uniform int anisotropic;
+uniform float scale;
 
 smooth out vec3 vColor;
 smooth out vec3 viewPos;
@@ -33,6 +34,54 @@ mat4 rotationMatrix(vec3 axis, float angle) {
               0.0, 0.0, 1.0);
 }
 
+mat3 cholesky(mat3 A){
+  mat3 L = mat3(0);
+  for(int i = 0; i < 3; i++){
+    for(int j = 0; j <= i; j++){
+      float sum = 0;
+      if(j == i){
+        for(int k = 0; k < j; k++){
+          sum += pow(L[j][k], 2);
+        }
+        L[j][j] = sqrt(A[j][j] - sum);
+      }else{
+        for(int k = 0; k < j; k++){
+          sum += (L[i][k] * L[j][k]);
+        }
+      }
+      L[i][j] = (A[i][j] - sum) / L[j][j];
+    }
+  }
+
+  return L;
+}
+
+mat3 extractSigma(vec4 covariance1, vec4 covariance2) {
+  return mat3(covariance1.x, covariance2.x, covariance2.y, covariance2.x, covariance1.y, covariance2.z, covariance2.y,
+              covariance2.z, covariance1.z);
+}
+
+float getEllipsoidProjectionWidth(mat3 A, float scale) {
+  // The ellipsoid is defined as
+  // x^TAx - 1 = 0
+
+  mat3 L = cholesky(A);
+
+  // x direction
+  vec3 dirX = vec3(1, 0, 0);
+  vec3 wX = inverse(L)*dirX;
+  float sx = length(wX);
+
+  // y direction
+  vec3 dirY = vec3(0, 1, 0);
+  vec3 wY = inverse(L)*dirY;
+  float sy = length(wY);
+
+  float lambda = max(sx, sy);
+
+  return scale / lambda;
+}
+
 void main() {
   vec3 currOrientation = vec3(0.0, 0.0, 1.0); // straight to the front
   vec3 axis = cross(normal, currOrientation);
@@ -52,7 +101,10 @@ void main() {
 
   float R = radius;
   if (anisotropic != 0) {
-    R = covariance1.w;
+    mat3 M = mat3(modelview)*viewRot;
+    mat3 sigma = mat3(M)*extractSigma(covariance1, covariance2) * mat3(inverse(M));
+
+    R = getEllipsoidProjectionWidth(sigma, scale);
   }
 
   // viewRot = mat3(rotationMatrix(axis, theta));

@@ -16,6 +16,7 @@ uniform int iterationVis;
 uniform mat4 modelview;
 
 uniform int anisotropic;
+uniform float scale;
 
 struct Point {
   vec4 position;
@@ -113,7 +114,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
 
     float R = p.radius;
     if (anisotropic != 0) {
-      R = p.covariance2.w;
+      R = scale*p.covariance1.w;
     }
     mat3 sigma = mat3(1);
     mat3 oldSigma = mat3(1);
@@ -128,8 +129,8 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
 
     float dist = 0.0;
     if (anisotropic != 0) {
-      float scale = 3.0f / p.covariance1.w;
-      dist = hit_ellipse(pos, scale * oldSigma, x, rayDir);
+      float s = 1.0 / p.covariance1.w;
+      dist = hit_ellipse(pos, s * oldSigma, x, rayDir);
     } else {
       dist = hit_sphere(pos, R, x, rayDir);
     }
@@ -139,7 +140,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     float d = sqrt(dot(x - pos, sigma * (x - pos)));
 
     if (anisotropic != 0) {
-      R = 3;
+      R = scale;
     }
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
 
@@ -189,7 +190,7 @@ void main() {
 
     float R = p.radius;
     if (anisotropic != 0) {
-      R = p.covariance2.w;
+      R = scale*p.covariance1.w;
     }
 
     float dist = 0.0;
@@ -197,8 +198,8 @@ void main() {
       mat3 sigma = extractSigma(p.covariance1, p.covariance2);
       // sigma = inverse(sigma);
       sigma = M * sigma * Minv;
-      float scale = 3.0f / p.covariance1.w;
-      dist = hit_ellipse(pos, scale * sigma, rayOrig, ray);
+      float s = 1.0 / p.covariance1.w;
+      dist = hit_ellipse(pos, s * sigma, rayOrig, ray);
     } else {
       dist = hit_sphere(pos, R, rayOrig, ray);
     }

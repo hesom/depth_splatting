@@ -1,7 +1,7 @@
 #include "pointcloudmls.h"
 
-#include "acc.vert.h"
 #include "acc.frag.h"
+#include "acc.vert.h"
 #include "clearacctexture.frag.h"
 #include "copy.frag.h"
 #include "finalacc.frag.h"
@@ -14,8 +14,7 @@
 #include "globalstate.h"
 
 namespace splatting {
-PointCloudMLS::PointCloudMLS(int fbWidth, int fbHeight)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudMLS::PointCloudMLS(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
   Point p;
   p.position = {1.0f, 1.0f, -10.0f};
   p.normal = {0.0f, 0.0f, 1.0f};
@@ -307,6 +306,8 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   setUniformVariables(modelview, projection);
   auto anisotropicLoc = glGetUniformLocation(m_program, "anisotropic");
   glUniform1i(anisotropicLoc, g_anisotropic);
+  auto scaleLoc = glGetUniformLocation(m_program, "scale");
+  glUniform1f(scaleLoc, g_mlsScaleParam);
   glBindVertexArray(m_vao);
 
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, this->size());
@@ -324,10 +325,11 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   auto modelviewLoc = glGetUniformLocation(m_finalPassProgram, "modelview");
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
   anisotropicLoc = glGetUniformLocation(m_finalPassProgram, "anisotropic");
+  scaleLoc = glGetUniformLocation(m_finalPassProgram, "scale");
+  glUniform1f(scaleLoc, g_mlsScaleParam);
   glUniform1i(anisotropicLoc, g_anisotropic);
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
-
 
   // ------------- Debug Copy ------------------------
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
@@ -339,6 +341,5 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   // Cleanup
   glDepthMask(GL_TRUE);
   glDisable(GL_CULL_FACE);
-
 }
 } // namespace splatting

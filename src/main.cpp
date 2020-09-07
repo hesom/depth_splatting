@@ -134,6 +134,17 @@ int main(int argc, char **argv) {
     if (key == GLFW_KEY_O && action == GLFW_PRESS) {
       g_anisotropic = !g_anisotropic;
     }
+
+    if (key == GLFW_KEY_LEFT && action == GLFW_PRESS){
+      g_mlsScaleParam -= 1.0f;
+      g_mlsScaleParam = std::max(g_mlsScaleParam, 0.0f);
+      std::cout << "Using MLS scaling parameter: " << g_mlsScaleParam << std::endl;
+    }
+
+    if(key == GLFW_KEY_RIGHT && action == GLFW_PRESS){
+      g_mlsScaleParam += 1.0f;
+      std::cout << "Using MLS scaling parameter: " << g_mlsScaleParam << std::endl;
+    }
   });
 
   glfwSetFramebufferSizeCallback(window,

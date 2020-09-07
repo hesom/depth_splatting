@@ -179,7 +179,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     auto viewdir = normalize(pos);
     float x = -pos.x;
     float y = -pos.y;
-    float z = std::max(glm::length(pos), 0.5f);
+    float z = std::max(abs(pos.z), 0.8f);
     float sigma_L = (abs(z) / 528.0f) * 0.8f;
     float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
     std::normal_distribution<float> distribution_L(0.0f, sigma_L);
@@ -190,7 +190,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
 
     sigma = sigma * sigma;
 
-    sigma = V * sigma * glm::transpose(V);
+    sigma = glm::transpose(V) * sigma * V;
 
     float4 covariance1;
     float4 covariance2;
@@ -205,8 +205,8 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     covariance2.y = sigma[0][2];
     covariance2.z = sigma[1][2];
 
-    covariance1.w = 3 * minUncertainty;
-    covariance2.w = 3 * maxUncertainty;
+    covariance1.w = minUncertainty;
+    covariance2.w = maxUncertainty;
 
     float nx = distribution_L(generator);
     float ny = distribution_L(generator);
