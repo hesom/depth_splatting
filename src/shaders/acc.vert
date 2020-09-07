@@ -77,9 +77,9 @@ float getEllipsoidProjectionWidth(mat3 A, float scale) {
   vec3 wY = inverse(L)*dirY;
   float sy = length(wY);
 
-  float lambda = max(sx, sy);
+  float lambda = min(sx, sy);
 
-  return scale / lambda;
+  return (scale / lambda)/2.0;
 }
 
 void main() {
