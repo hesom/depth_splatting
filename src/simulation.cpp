@@ -3,7 +3,7 @@
 #include <iostream>
 
 namespace splatting {
-std::unique_ptr<Point> getPointsFromDirection(const std::unique_ptr<IRenderable> &obj, glm::mat4 &modelview) {
+std::vector<Point> getPointsFromDirection(const std::unique_ptr<IRenderable> &obj, glm::mat4 &modelview) {
 
   // build realistic projection matrix based on camera parameters
   const int WIDTH = 640;
@@ -48,5 +48,23 @@ std::unique_ptr<Point> getPointsFromDirection(const std::unique_ptr<IRenderable>
   std::vector<float> depth_values;
   depth_values.resize(WIDTH*HEIGHT);
   glReadPixels(0, 0, WIDTH, HEIGHT, GL_DEPTH_COMPONENT, GL_FLOAT, depthImg);
+
+  // linearize depth
+  for(int i = 0; i < WIDTH; i++){
+    for(int j = 0; j < HEIGHT; j++){
+      float d = depthImg[i][j];
+      if(d > 0.0f && d < 1.0f){
+        d = (2.0f*d) - 1.0f;
+        d = (2.0f * NEAR * FAR) / (FAR + NEAR - (d*(FAR - NEAR)));
+      }else{
+        d = 0.0f;
+      }
+      depthImg[i][j] = d;
+    }
+  }
+  std::vector<Point> points;
+
+  // backprojection
+  
 }
 } // namespace splatting
