@@ -1,9 +1,11 @@
+#pragma once
 #include <iostream>
 #include <memory>
 #include <vector>
 #include <string>
 
 #include <glad/glad.h>
+#include <glm/glm.hpp>
 
 #include "renderable.h"
 
@@ -12,15 +14,22 @@ class Mesh : public IRenderable {
 private:
 
     std::vector<float> m_vertices;
+    std::vector<unsigned int> m_indices;
     GLuint m_vbo;
     GLuint m_vao;
+    GLuint m_ebo;
 
     GLuint m_program;
 
+    void initBuffers();
+
 public:
     Mesh(const std::string& filepath);
+    Mesh(const std::vector<glm::vec3>& positions, std::vector<unsigned int> indices);
+    Mesh(const std::vector<float> vertices);
 
     virtual ~Mesh();
+
 
     virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
 };

@@ -21,6 +21,9 @@
 #include "pointcloud.h"
 #include "pointcloudewa.h"
 #include "pointcloudmls.h"
+#include "sphere.h"
+
+#include "simulation.h"
 
 #include "globalstate.h"
 #include "utils.h"
@@ -135,13 +138,13 @@ int main(int argc, char **argv) {
       g_anisotropic = !g_anisotropic;
     }
 
-    if (key == GLFW_KEY_LEFT && action == GLFW_PRESS){
+    if (key == GLFW_KEY_LEFT && action == GLFW_PRESS) {
       g_mlsScaleParam -= 1.0f;
       g_mlsScaleParam = std::max(g_mlsScaleParam, 0.0f);
       std::cout << "Using MLS scaling parameter: " << g_mlsScaleParam << std::endl;
     }
 
-    if(key == GLFW_KEY_RIGHT && action == GLFW_PRESS){
+    if (key == GLFW_KEY_RIGHT && action == GLFW_PRESS) {
       g_mlsScaleParam += 1.0f;
       std::cout << "Using MLS scaling parameter: " << g_mlsScaleParam << std::endl;
     }
@@ -154,7 +157,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  glfwSwapInterval(0);
+  //glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -167,7 +170,7 @@ int main(int argc, char **argv) {
   }
 #endif
 
-  glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  //glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
   glViewport(0, 0, WIDTH, HEIGHT);
   {
@@ -188,6 +191,8 @@ int main(int argc, char **argv) {
     }
 
     Mesh mesh(gtPath.Get());
+
+    std::unique_ptr<IRenderable> sphere = std::make_unique<Sphere>(100, 100);
 
     glm::mat4 T;
 
@@ -221,6 +226,9 @@ int main(int argc, char **argv) {
       std::string newTitle = WINDOW_TITLE + " | " + isotropyString + " | " + std::to_string(fps) + "fps";
       glfwSetWindowTitle(window, newTitle.c_str());
       processInput(window, camera, deltaTime);
+
+      glClear(GL_DEPTH_BUFFER_BIT);
+      getPointsFromDirection(sphere, view);
 
       if (switchMethod) {
         currMethod = (currMethod + 1) % 3;
@@ -260,7 +268,8 @@ int main(int argc, char **argv) {
           calcMSE = false;
         }
       } else {
-        pcl->render(view * coordinateTransform, projection);
+        // pcl->render(view * coordinateTransform, projection);
+        sphere->render(view, projection);
       }
       glfwSwapBuffers(window);
       glfwPollEvents();
