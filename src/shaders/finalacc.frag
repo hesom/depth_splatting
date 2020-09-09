@@ -138,6 +138,8 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       R = scale;
     }
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
+    float V = 4.0/3.0 * PI * 2*(p.covariance1.w)*(p.covariance2.w);
+    w *= 1/V;
 
     if (w == 0 || isnan(w) || isinf(w))
       continue;

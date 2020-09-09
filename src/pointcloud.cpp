@@ -195,8 +195,8 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     float4 covariance1;
     float4 covariance2;
 
-    float minUncertainty = std::min(sigma_L, sigma_z);
-    float maxUncertainty = std::max(sigma_L, sigma_z);
+    float minUncertainty = std::min(pow(sigma_L, 2), pow(sigma_z, 2));
+    float maxUncertainty = std::max(pow(sigma_L, 2), pow(sigma_z, 2));
 
     covariance1.x = sigma[0][0];
     covariance1.y = sigma[1][1];
