@@ -65,6 +65,8 @@ float getEllipsoidProjectionWidth(mat3 A, float scale) {
   // The ellipsoid is defined as
   // x^TAx - 1 = 0
 
+  A = inverse(A);
+
   mat3 L = cholesky(A);
 
   // x direction
@@ -77,10 +79,10 @@ float getEllipsoidProjectionWidth(mat3 A, float scale) {
   vec3 wY = inverse(L)*dirY;
   float sy = length(wY);
 
-  float lambda = min(sx, sy);
+  float lambda = max(sx, sy);
 
   // with this we do not have to calculate the inverse of A
-  return (scale / lambda)/2.0;
+  return (scale * lambda)/2.0;
 }
 
 void main() {
@@ -102,7 +104,7 @@ void main() {
 
   float R = radius;
   if (anisotropic != 0) {
-    mat3 M = mat3(modelview)*viewRot;
+    mat3 M = mat3(modelview)*rot2;
     mat3 sigma = mat3(M)*extractSigma(covariance1, covariance2) * mat3(inverse(M));
 
     R = getEllipsoidProjectionWidth(sigma, scale);

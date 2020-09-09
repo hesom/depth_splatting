@@ -8,7 +8,7 @@ layout(location = 4) in float radius;
 uniform mat4 modelview;
 uniform mat4 projection;
 
-const float epsilon = 0.005;
+const float epsilon = 0.01;
 
 out vec3 vColor;
 
