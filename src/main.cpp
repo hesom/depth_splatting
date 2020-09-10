@@ -23,7 +23,7 @@
 #include "pointcloudmls.h"
 #include "sphere.h"
 
-#include "simulation.h"
+#include "simulator.h"
 
 #include "globalstate.h"
 #include "utils.h"
@@ -39,8 +39,8 @@ const int WIDTH = 1600;
 const int HEIGHT = 900;
 const float FX = 528.0f;
 const float FY = 528.0f;
-const float CX = 320.0f;
-const float CY = 240.0f;
+const float CX = WIDTH / 2.0f;
+const float CY = HEIGHT / 2.0f;
 
 // clipping planes in m
 const float NEAR = 0.01f;
@@ -157,7 +157,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  //glfwSwapInterval(0);
+  // glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -170,7 +170,7 @@ int main(int argc, char **argv) {
   }
 #endif
 
-  //glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
   glViewport(0, 0, WIDTH, HEIGHT);
   {
@@ -190,8 +190,7 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloud>(plyPath);
     }
 
-    Mesh mesh(gtPath.Get());
-
+    std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
     std::unique_ptr<IRenderable> sphere = std::make_unique<Sphere>(100, 100);
 
     glm::mat4 T;
@@ -204,20 +203,42 @@ int main(int argc, char **argv) {
     inFile >> T[2][0] >> T[2][1] >> T[2][2] >> T[2][3];
     inFile >> T[3][0] >> T[3][1] >> T[3][2] >> T[3][3];
 
-    auto coordinateTransform =
+    const auto coordinateTransform =
         glm::mat4({-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f});
     T = glm::transpose(T);
     T = T * coordinateTransform;
     T = glm::inverse(T);
 
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
+    Simulator sim;
 
     double lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window)) {
-      int width, height;
-      glfwGetFramebufferSize(window, &width, &height);
-      auto projection = glm::perspective(glm::radians(60.0f), (float)width / (float)height, NEAR, FAR);
-      auto view = camera.GetViewMatrix();
+      // const auto projection = glm::perspective(glm::radians(60.0f), (float)WIDTH / (float)HEIGHT, NEAR, FAR);
+      glm::mat4 m(0.0f);
+      m[0][0] = 2.0f * FX / WIDTH;
+      m[0][1] = 0.0f;
+      m[0][2] = 0.0f;
+      m[0][3] = 0.0f;
+
+      m[1][0] = 0.0f;
+      m[1][1] = 2.0f * FY / HEIGHT;
+      m[1][2] = 0.0f;
+      m[1][3] = 0.0f;
+
+      m[2][0] = 1.0f - 2.0f * CX / WIDTH;
+      m[2][1] = 2.0f * CY / HEIGHT - 1.0f;
+      m[2][2] = (FAR + NEAR) / (NEAR - FAR);
+      m[2][3] = -1.0f;
+
+      m[3][0] = 0.0f;
+      m[3][1] = 0.0f;
+      m[3][2] = 2.0f * FAR * NEAR / (NEAR - FAR);
+      m[3][3] = 0.0f;
+
+      const auto projection = m;
+
+      const auto view = camera.GetViewMatrix();
       double currentFrame = glfwGetTime();
       double deltaTime = glfwGetTime() - lastFrame;
       lastFrame = currentFrame;
@@ -227,8 +248,8 @@ int main(int argc, char **argv) {
       glfwSetWindowTitle(window, newTitle.c_str());
       processInput(window, camera, deltaTime);
 
-      glClear(GL_DEPTH_BUFFER_BIT);
-      getPointsFromDirection(sphere, view);
+      sim.getPointsFromDirection(sphere, view);
+      glViewport(0, 0, WIDTH, HEIGHT);
 
       if (switchMethod) {
         currMethod = (currMethod + 1) % 3;
@@ -257,7 +278,7 @@ int main(int argc, char **argv) {
         pcl->render(view * coordinateTransform, projection);
         frameBufferDiffRenderer.endRenderComp();
         frameBufferDiffRenderer.beginRenderRef();
-        mesh.render(view * T, projection);
+        mesh->render(view * T, projection);
         frameBufferDiffRenderer.endRenderRef();
 
         frameBufferDiffRenderer.render();
