@@ -7,6 +7,7 @@
 
 #include "pointcloud.h"
 #include "renderable.h"
+#include "utils.h"
 
 namespace splatting {
 
@@ -25,6 +26,11 @@ private:
 
   GLuint m_depthTexture;
   GLuint m_fbo;
+
+  glm::vec3* m_devTexture;
+  glm::vec3* m_devSmoothedTexture;
+
+  void launchBilateralFilter();
 
 public:
   Simulator();

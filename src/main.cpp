@@ -4,6 +4,7 @@
 // system headers
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 
 // dependency headers
@@ -35,8 +36,8 @@
 const std::string WINDOW_TITLE = "Depth Splatting";
 
 // camera parameters
-const int WIDTH = 1600;
-const int HEIGHT = 900;
+const int WIDTH = 640;
+const int HEIGHT = 480;
 const float FX = 528.0f;
 const float FY = 528.0f;
 const float CX = WIDTH / 2.0f;
@@ -49,6 +50,8 @@ const float FAR = 8.0f;
 bool showDiffImage = true;
 bool switchMethod = false;
 bool calcMSE = false;
+bool takeSnapShot = false;
+bool resetNextFrame = false;
 
 void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
@@ -138,6 +141,14 @@ int main(int argc, char **argv) {
       g_anisotropic = !g_anisotropic;
     }
 
+    if (key == GLFW_KEY_Y && action == GLFW_PRESS) {
+      takeSnapShot = true;
+    }
+
+    if (key == GLFW_KEY_R && action == GLFW_PRESS) {
+      resetNextFrame = true;
+    }
+
     if (key == GLFW_KEY_LEFT && action == GLFW_PRESS) {
       g_mlsScaleParam -= 1.0f;
       g_mlsScaleParam = std::max(g_mlsScaleParam, 0.0f);
@@ -175,7 +186,7 @@ int main(int argc, char **argv) {
   glViewport(0, 0, WIDTH, HEIGHT);
   {
     auto plyPath = path.Get();
-    std::unique_ptr<IRenderable> pcl;
+    std::unique_ptr<PointCloud> pcl;
     int currMethod = 0;
     if (basic) {
       pcl = std::make_unique<PointCloud>(plyPath);
@@ -190,8 +201,10 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloud>(plyPath);
     }
 
-    std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
-    std::unique_ptr<IRenderable> sphere = std::make_unique<Sphere>(100, 100);
+    // std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
+    std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
+
+    pcl = std::make_unique<PointCloud>(std::vector<Point>());
 
     glm::mat4 T;
 
@@ -248,7 +261,23 @@ int main(int argc, char **argv) {
       glfwSetWindowTitle(window, newTitle.c_str());
       processInput(window, camera, deltaTime);
 
-      sim.getPointsFromDirection(sphere, view);
+      if (takeSnapShot) {
+        auto snapshot = sim.getPointsFromDirection(mesh, view);
+        auto oldPoints = pcl->getPoints();
+
+        std::cout << "Test" << std::endl;
+
+        snapshot.insert(snapshot.end(), std::make_move_iterator(oldPoints.begin()),
+                        std::make_move_iterator(oldPoints.end()));
+        pcl = std::make_unique<PointCloud>(snapshot);
+        takeSnapShot = false;
+      }
+
+      if(resetNextFrame){
+        pcl = std::make_unique<PointCloud>(std::vector<Point>());
+        resetNextFrame = false;
+      }
+
       glViewport(0, 0, WIDTH, HEIGHT);
 
       if (switchMethod) {
@@ -289,8 +318,9 @@ int main(int argc, char **argv) {
           calcMSE = false;
         }
       } else {
-        // pcl->render(view * coordinateTransform, projection);
-        sphere->render(view, projection);
+        pcl->render(view, projection);
+        std::cout << pcl->size() << std::endl;
+        mesh->render(view, projection);
       }
       glfwSwapBuffers(window);
       glfwPollEvents();
