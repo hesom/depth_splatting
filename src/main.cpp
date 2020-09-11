@@ -36,8 +36,8 @@
 const std::string WINDOW_TITLE = "Depth Splatting";
 
 // camera parameters
-const int WIDTH = 640;
-const int HEIGHT = 480;
+const int WIDTH = 1600;
+const int HEIGHT = 900;
 const float FX = 528.0f;
 const float FY = 528.0f;
 const float CX = WIDTH / 2.0f;
@@ -201,8 +201,8 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloud>(plyPath);
     }
 
-    // std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
-    std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
+    std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
+    //std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
 
     pcl = std::make_unique<PointCloud>(std::vector<Point>());
 
@@ -264,12 +264,21 @@ int main(int argc, char **argv) {
       if (takeSnapShot) {
         auto snapshot = sim.getPointsFromDirection(mesh, view);
         auto oldPoints = pcl->getPoints();
-
-        std::cout << "Test" << std::endl;
-
         snapshot.insert(snapshot.end(), std::make_move_iterator(oldPoints.begin()),
                         std::make_move_iterator(oldPoints.end()));
-        pcl = std::make_unique<PointCloud>(snapshot);
+        switch (currMethod) {
+        case 0:
+          pcl = std::make_unique<PointCloud>(snapshot);
+          break;
+        case 1:
+          pcl = std::make_unique<PointCloudEwa>(snapshot, WIDTH, HEIGHT);
+          break;
+        case 2:
+          pcl = std::make_unique<PointCloudMLS>(snapshot, WIDTH, HEIGHT);
+          break;
+        default:
+          break;
+        }
         takeSnapShot = false;
       }
 
@@ -282,17 +291,18 @@ int main(int argc, char **argv) {
 
       if (switchMethod) {
         currMethod = (currMethod + 1) % 3;
+        auto points = pcl->getPoints();
         switch (currMethod) {
         case 0:
-          pcl = std::make_unique<PointCloud>(plyPath);
+          pcl = std::make_unique<PointCloud>(points);
           std::cout << "Using method: Basic" << std::endl;
           break;
         case 1:
-          pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+          pcl = std::make_unique<PointCloudEwa>(points, WIDTH, HEIGHT);
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
+          pcl = std::make_unique<PointCloudMLS>(points, WIDTH, HEIGHT);
           std::cout << "Using method: MLS" << std::endl;
           break;
         default:
@@ -304,10 +314,10 @@ int main(int argc, char **argv) {
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
       if (showDiffImage) {
         frameBufferDiffRenderer.beginRenderComp();
-        pcl->render(view * coordinateTransform, projection);
+        pcl->render(view, projection);
         frameBufferDiffRenderer.endRenderComp();
         frameBufferDiffRenderer.beginRenderRef();
-        mesh->render(view * T, projection);
+        mesh->render(view, projection);
         frameBufferDiffRenderer.endRenderRef();
 
         frameBufferDiffRenderer.render();
@@ -319,7 +329,6 @@ int main(int argc, char **argv) {
         }
       } else {
         pcl->render(view, projection);
-        std::cout << pcl->size() << std::endl;
         mesh->render(view, projection);
       }
       glfwSwapBuffers(window);

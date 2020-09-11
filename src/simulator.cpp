@@ -7,6 +7,7 @@
 #include <glm/gtx/transform.hpp>
 
 #include <cuda_runtime.h>
+#include <glm/gtc/constants.hpp>
 #include <iostream>
 
 #include "lodepng.h"
@@ -185,9 +186,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
       if (i + 1 == HEIGHT || j + 1 == WIDTH)
         continue;
-      auto v00 = vPos.at(j * HEIGHT + i);
-      auto v01 = vPos.at((j + 1) * HEIGHT + i);
-      auto v10 = vPos.at(j * HEIGHT + i + 1);
+      auto v00 = vPosSmooth.at(j * HEIGHT + i);
+      auto v01 = vPosSmooth.at((j + 1) * HEIGHT + i);
+      auto v10 = vPosSmooth.at(j * HEIGHT + i + 1);
 
       bool valid00 = !glm::all(glm::equal(v00, glm::vec3(0)));
       bool valid01 = !glm::all(glm::equal(v01, glm::vec3(0)));
@@ -208,7 +209,12 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       auto n = vNormal.at(j * HEIGHT + i);
       // auto n = glm::vec3(0.0, 0.0, 1.0);
 
-      float radius = abs(sqrt(2) / FX * v.z);
+      float meanFocal = (FX + FY)/2.0f;
+
+      float radius = glm::root_two<float>()* (abs(v.z) / meanFocal);
+      float radius_n = radius;
+      radius_n = radius_n / abs(n.z);
+      radius = std::min(2.0f*radius, radius_n);
 
       // transform to world space
       auto Minv = glm::inverse(modelview);
