@@ -259,7 +259,7 @@ void main() {
 
   float distToNext;
 
-  WNP(w, n, a, distToNext, x, pointer, ray);
+  //WNP(w, n, a, distToNext, x, pointer, ray);
 
   fcolor = vec4(-x.z);
 

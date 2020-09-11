@@ -124,8 +124,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   for (int i = 0; i < HEIGHT; i++) {
     for (int j = 0; j < WIDTH; j++) {
       auto v = vPos.at(j * HEIGHT + i);
-      auto viewdir = glm::normalize(v);
-      float z = std::max(abs(v.z), 0.8f);
+      float z = std::max(glm::length(v), 0.8f);
       float sigma_L = (abs(z) / 528.0f) * 0.8f;
       float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
       std::normal_distribution<float> distribution_L(0.0f, sigma_L);
@@ -158,18 +157,19 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       float ny = distribution_L(generator);
       float nz = distribution_z(generator);
 
-      v.x = v.x + nx;
-      v.y = v.y + ny;
-      v.z = v.z + nz;
+      covariances1.at(j * HEIGHT + i) = (covariance1);
+      covariances2.at(j * HEIGHT + i) = (covariance2);
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
         vPos.at(j * HEIGHT + i) == glm::vec3(0.0f);
         continue;
       }
 
+      v.x = v.x + nx;
+      v.y = v.y + ny;
+      v.z = v.z + nz;
+
       vPos.at(j * HEIGHT + i) = v;
-      covariances1.at(j * HEIGHT + i) = (covariance1);
-      covariances2.at(j * HEIGHT + i) = (covariance2);
     }
   }
 
@@ -205,16 +205,22 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   std::uniform_real_distribution<float> uniform(0, 1);
   for (int i = 0; i < HEIGHT; i++) {
     for (int j = 0; j < WIDTH; j++) {
+      if (i == 0 || i == HEIGHT - 1 || j == 0 || j == WIDTH - 1)
+        continue;
       auto v = vPos.at(j * HEIGHT + i);
+
+      auto length = glm::length(v);
+      if (length <= NEAR || length >= FAR)
+        continue;
       auto n = vNormal.at(j * HEIGHT + i);
-      // auto n = glm::vec3(0.0, 0.0, 1.0);
+      // n = glm::vec3(0.0, 0.0, 1.0);
 
-      float meanFocal = (FX + FY)/2.0f;
+      float meanFocal = (FX + FY) / 2.0f;
 
-      float radius = glm::root_two<float>()* (abs(v.z) / meanFocal);
+      float radius = glm::root_two<float>() * (abs(v.z) / meanFocal);
       float radius_n = radius;
       radius_n = radius_n / abs(n.z);
-      radius = std::min(2.0f*radius, radius_n);
+      radius = std::min(2.0f * radius, radius_n);
 
       // transform to world space
       auto Minv = glm::inverse(modelview);
@@ -225,14 +231,18 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       p.position = float4{wp.x, wp.y, wp.z, 1.0f};
       p.normal = float4{wn.x, wn.y, wn.z, 0.0f};
       p.confidence = 1;
-      p.covariance1 = covariances1.at(i);
-      p.covariance2 = covariances2.at(i);
+      p.covariance1 = covariances1.at(j * HEIGHT + i);
+      p.covariance2 = covariances2.at(j * HEIGHT + i);
       p.radius = radius;
       p.color = float4{uniform(generator), uniform(generator), uniform(generator), 1.0f};
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
         continue;
       }
+      if (n.x == 0 && n.y == 0 && n.z == 0) {
+        continue;
+      }
+
       points.push_back(p);
     }
   }

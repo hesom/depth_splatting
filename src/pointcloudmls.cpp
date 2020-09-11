@@ -51,6 +51,7 @@ PointCloudMLS::~PointCloudMLS() {
 
   glDeleteProgram(m_clearProgram);
   glDeleteProgram(m_finalPassProgram);
+  glDeleteProgram(m_copyProgram);
 
   glDeleteBuffers(1, &m_quadVbo);
   glDeleteVertexArrays(1, &m_quadVao);
@@ -133,6 +134,8 @@ void PointCloudMLS::initBuffers() {
 
   glBindTexture(GL_TEXTURE_2D, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  glBindVertexArray(0);
 }
 
 std::string PointCloudMLS::getVertexShaderSource() const { return ACC_VERT_STR; }

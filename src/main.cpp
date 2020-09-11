@@ -52,6 +52,7 @@ bool switchMethod = false;
 bool calcMSE = false;
 bool takeSnapShot = false;
 bool resetNextFrame = false;
+bool hideMesh = false;
 
 void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
@@ -70,7 +71,7 @@ int main(int argc, char **argv) {
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
   args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
   args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
-                                      std::string("./models/fireplace_room.obj"));
+                                      std::string("./models/dragon.obj"));
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
                                            std::string("./models/scene0_anim2.camera"));
 
@@ -149,6 +150,10 @@ int main(int argc, char **argv) {
       resetNextFrame = true;
     }
 
+    if (key == GLFW_KEY_H && action == GLFW_PRESS) {
+      hideMesh = !hideMesh;
+    }
+
     if (key == GLFW_KEY_LEFT && action == GLFW_PRESS) {
       g_mlsScaleParam -= 1.0f;
       g_mlsScaleParam = std::max(g_mlsScaleParam, 0.0f);
@@ -201,10 +206,10 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloud>(plyPath);
     }
 
-    std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
-    //std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
+    //std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
+    std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
 
-    pcl = std::make_unique<PointCloud>(std::vector<Point>());
+    pcl = std::make_unique<PointCloud>(std::vector<Point>()); // init empty
 
     glm::mat4 T;
 
@@ -329,7 +334,9 @@ int main(int argc, char **argv) {
         }
       } else {
         pcl->render(view, projection);
-        mesh->render(view, projection);
+        if(!hideMesh){
+          mesh->render(view, projection);
+        }
       }
       glfwSwapBuffers(window);
       glfwPollEvents();
