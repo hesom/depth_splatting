@@ -267,7 +267,8 @@ int main(int argc, char **argv) {
       0.0f, 525.0f, 239.5f,
       0.0f, 0.0f, 1.0f
     );
-    
+
+    int numSnapShots = 0;
     Camera snapShotPos = Camera(camera);
 
     double lastFrame = 0.0f;
