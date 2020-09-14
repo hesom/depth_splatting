@@ -63,6 +63,15 @@ public:
     updateCameraVectors();
   }
 
+  Camera(const Camera &camera)
+      : Front(glm::vec3(0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED), MouseSensitivity(SENSITIVITY), Zoom(ZOOM) {
+    Position = camera.Position;
+    WorldUp = camera.WorldUp;
+    Yaw = camera.Yaw;
+    Pitch = camera.Pitch;
+    updateCameraVectors();
+  }
+
   // returns the view matrix calculated using Euler Angles and the LookAt Matrix
   glm::mat4 GetViewMatrix() { return glm::lookAt(Position, Position + Front, Up); }
 

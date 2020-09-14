@@ -103,6 +103,7 @@ target_link_libraries(${targetname}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE args
+    PRIVATE stdc++fs
 )
 
 # ---------------- UNIT TESTS -----------------------

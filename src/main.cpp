@@ -2,6 +2,7 @@
 #define _USE_MATH_DEFINES
 
 // system headers
+#include <experimental/filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -18,6 +19,7 @@
 
 // internal headers
 #include "camera.h"
+#include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
 #include "pointcloudewa.h"
@@ -36,8 +38,8 @@
 const std::string WINDOW_TITLE = "Depth Splatting";
 
 // camera parameters
-const int WIDTH = 1600;
-const int HEIGHT = 900;
+const int WIDTH = 640;
+const int HEIGHT = 480;
 const float FX = 528.0f;
 const float FY = 528.0f;
 const float CX = WIDTH / 2.0f;
@@ -47,12 +49,14 @@ const float CY = HEIGHT / 2.0f;
 const float NEAR = 0.01f;
 const float FAR = 8.0f;
 
-bool showDiffImage = true;
+bool showDiffImage = false;
 bool switchMethod = false;
 bool calcMSE = false;
 bool takeSnapShot = false;
+bool resetCameraToSnapShot = false;
 bool resetNextFrame = false;
 bool hideMesh = false;
+bool saveToFile = false;
 
 void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
@@ -60,6 +64,7 @@ void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum 
 
 int main(int argc, char **argv) {
   using namespace splatting;
+  namespace fs = std::experimental::filesystem;
 
   args::ArgumentParser parser("Splatting research program");
   args::Group method(parser, "Specify the rendering method", args::Group::Validators::AtMostOne);
@@ -71,9 +76,11 @@ int main(int argc, char **argv) {
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
   args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("./models/scene0_anim2.ply"));
   args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
-                                      std::string("./models/dragon.obj"));
+                                      std::string("./models/fireplace_room.obj"));
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
                                            std::string("./models/scene0_anim2.camera"));
+  args::ValueFlag<std::string> experimentName(arguments, "experiment", "Name of experiment", {"experiment"},
+                                              std::string("fireplace_room"));
 
   parser.RequireCommand(false);
 
@@ -84,6 +91,18 @@ int main(int argc, char **argv) {
   } catch (const args::Error &e) {
     std::cerr << e.what() << std::endl << parser;
     return 1;
+  }
+
+  std::string outputDir = "./results/" + experimentName.Get();
+  fs::create_directories(outputDir);
+  fs::create_directories(outputDir + "/" + basic.Name());
+  fs::create_directories(outputDir + "/" + ewa.Name());
+  fs::create_directories(outputDir + "/" + mls.Name());
+
+  std::ofstream csvResult;
+  csvResult.open(outputDir + "/errors.csv", std::ios::out);
+  if (csvResult.is_open()) {
+    csvResult << "Method,Frame,MAE,RMSE\n";
   }
 
   GLFWwindow *window;
@@ -154,6 +173,14 @@ int main(int argc, char **argv) {
       hideMesh = !hideMesh;
     }
 
+    if (key == GLFW_KEY_T && action == GLFW_PRESS) {
+      resetCameraToSnapShot = true;
+    }
+
+    if (key == GLFW_KEY_F12 && action == GLFW_PRESS) {
+      saveToFile = true;
+    }
+
     if (key == GLFW_KEY_LEFT && action == GLFW_PRESS) {
       g_mlsScaleParam -= 1.0f;
       g_mlsScaleParam = std::max(g_mlsScaleParam, 0.0f);
@@ -206,8 +233,13 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloud>(plyPath);
     }
 
-    std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
-    //std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
+    std::unique_ptr<IRenderable> mesh;
+
+    if (experimentName.Get() == "sphere") {
+      mesh = std::make_unique<Sphere>(100, 100);
+    } else {
+      mesh = std::make_unique<Mesh>("./models/" + experimentName.Get() + ".obj");
+    }
 
     pcl = std::make_unique<PointCloud>(std::vector<Point>()); // init empty
 
@@ -229,6 +261,8 @@ int main(int argc, char **argv) {
 
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
     Simulator sim;
+    int numSnapShots = 0;
+    Camera snapShotPos = Camera(camera);
 
     double lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window)) {
@@ -284,12 +318,30 @@ int main(int argc, char **argv) {
         default:
           break;
         }
+        if (numSnapShots == 0) {
+          snapShotPos = Camera(camera);
+        }
+        numSnapShots++;
         takeSnapShot = false;
       }
 
-      if(resetNextFrame){
+      if (resetNextFrame) {
         pcl = std::make_unique<PointCloud>(std::vector<Point>());
+        numSnapShots = 0;
+        snapShotPos = Camera(camera);
+        csvResult.close();
+        csvResult.clear();
+        csvResult.open(outputDir + "/errors.csv", std::ios::out);
+        if (csvResult.is_open()) {
+          csvResult << "Method,Frame,MAE,RMSE\n";
+        }
         resetNextFrame = false;
+      }
+
+      if (resetCameraToSnapShot) {
+        camera = Camera(snapShotPos);
+
+        resetCameraToSnapShot = false;
       }
 
       glViewport(0, 0, WIDTH, HEIGHT);
@@ -334,10 +386,48 @@ int main(int argc, char **argv) {
         }
       } else {
         pcl->render(view, projection);
-        if(!hideMesh){
+        if (!hideMesh) {
           mesh->render(view, projection);
         }
       }
+
+      if (saveToFile) {
+        GLubyte buffer[WIDTH * HEIGHT * 3];
+        glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGB, GL_UNSIGNED_BYTE, buffer);
+
+        GLubyte flipBuffer[WIDTH * HEIGHT * 3];
+        for (int row = 0; row < HEIGHT; row++) {
+          memcpy(&flipBuffer[row * WIDTH * 3], &buffer[(HEIGHT - row - 1) * WIDTH * 3], WIDTH * 3);
+        }
+
+        std::string methodName = "";
+        switch (currMethod) {
+        case 0:
+          methodName = basic.Name();
+          break;
+        case 1:
+          methodName = ewa.Name();
+          break;
+        case 2:
+          methodName = mls.Name();
+          break;
+        }
+        std::string outputFileName =
+            outputDir + "/" + methodName + "/" + "frame" + std::to_string(numSnapShots) + ".png";
+
+        lodepng::encode(outputFileName, flipBuffer, WIDTH, HEIGHT, LCT_RGB, 8U);
+
+        auto mse = frameBufferDiffRenderer.computeMSE();
+        auto mae = frameBufferDiffRenderer.computeMAE();
+        auto rmse = frameBufferDiffRenderer.computeRMSE();
+
+        if (csvResult.is_open()) {
+          csvResult << methodName << "," << numSnapShots << "," << mae << "," << rmse << "\n";
+        }
+
+        saveToFile = false;
+      }
+
       glfwSwapBuffers(window);
       glfwPollEvents();
     }

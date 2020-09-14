@@ -1,7 +1,7 @@
 #version 450 core
 
-// #extension GL_ARB_fragment_shader_interlock : require
-// layout(pixel_interlock_unordered) in;
+#extension GL_ARB_fragment_shader_interlock : require
+layout(pixel_interlock_unordered) in;
 
 smooth in vec3 vColor;
 smooth in vec3 viewPos;
@@ -18,7 +18,7 @@ layout(location = 1) out vec4 wPos;
 
 void main() {
 
-  // beginInvocationInterlockARB();
+  beginInvocationInterlockARB();
 
   ivec2 coords = ivec2(gl_FragCoord.xy);
 
@@ -27,5 +27,5 @@ void main() {
   wPos = vec4(worldPos, 1.0);
   vPos = vec4(viewPos, 1.0);
 
-  // endInvocationInterlockARB();
+  endInvocationInterlockARB();
 }

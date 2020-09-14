@@ -25,7 +25,7 @@ void main() {
   if (pos.x > 0.95) {
     fcolor = texture(cmapTex, pos.y);
   } else {
-    if (zero || dist > 0.1) {
+    if (zero) {
       fcolor = vec4(0.0, 0.0, 0.0, 1.0);
     } else if (any(isnan(comp)) || any(isinf(comp))) {
       fcolor = vec4(0.0, 1.0, 0.0, 1.0);

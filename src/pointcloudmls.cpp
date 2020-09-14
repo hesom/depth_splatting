@@ -65,7 +65,7 @@ void PointCloudMLS::initBuffers() {
 
   GLint maxArrayLayers;
   glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers);
-  m_numArrayLayers = std::min(128, maxArrayLayers);
+  m_numArrayLayers = std::min(256, maxArrayLayers);
 
   glGenTextures(1, &m_indexTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_indexTexture);

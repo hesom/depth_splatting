@@ -11,6 +11,7 @@ uniform mat4 projection;
 out vec3 vColor;
 out vec4 vPos;
 flat out vec3 viewCenter;
+flat out float R;
 
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
@@ -37,4 +38,5 @@ void main() {
 
   gl_Position = projection * vPos;
   vColor = color;
+  R = radius;
 }
