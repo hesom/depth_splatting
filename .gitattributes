@@ -1,6 +1,6 @@
 models/scene0_anim2.ply filter=lfs diff=lfs merge=lfs -text
 models/fireplace_room.obj filter=lfs diff=lfs merge=lfs -text
 models/camera.txt filter=lfs diff=lfs merge=lfs -text
-
 dependencies/* linguist-vendored
 src/glad.c linguist-vendored
+models/dragon.obj filter=lfs diff=lfs merge=lfs -text

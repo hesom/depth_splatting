@@ -206,8 +206,8 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloud>(plyPath);
     }
 
-    //std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
-    std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
+    std::unique_ptr<IRenderable> mesh = std::make_unique<Mesh>(gtPath.Get());
+    //std::unique_ptr<IRenderable> mesh = std::make_unique<Sphere>(100, 100);
 
     pcl = std::make_unique<PointCloud>(std::vector<Point>()); // init empty
 
