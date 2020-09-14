@@ -261,7 +261,13 @@ int main(int argc, char **argv) {
 
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
     Simulator sim;
-    int numSnapShots = 0;
+
+    glm::mat3 intrinsics = glm::mat3(
+      525.0f, 0.0f, 319.5f,
+      0.0f, 525.0f, 239.5f,
+      0.0f, 0.0f, 1.0f
+    );
+    
     Camera snapShotPos = Camera(camera);
 
     double lastFrame = 0.0f;

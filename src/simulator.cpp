@@ -204,8 +204,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   // finally fill up points vector
   std::uniform_real_distribution<float> uniform(0, 1);
   for (int i = 0; i < HEIGHT; i++) {
+    if(i == 0 || i == HEIGHT -1 ) continue;
     for (int j = 0; j < WIDTH; j++) {
-      if (i == 0 || i == HEIGHT - 1 || j == 0 || j == WIDTH - 1)
+      if (j == 0 || j == WIDTH - 1)
         continue;
       auto v = vPos.at(j * HEIGHT + i);
 
@@ -248,4 +249,175 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   }
   return points;
 }
+
+std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath, const glm::mat4 &extrinsics,
+                                                     const glm::mat3 &intrinsics, float scale) {
+  std::vector<unsigned char> imageVecBytes;
+  unsigned int width, height;
+  auto error = lodepng::decode(imageVecBytes, width, height, filePath, LCT_GREY, 16U);
+  if (error) {
+    throw std::runtime_error("Could not load depth image");
+  }
+
+  std::vector<float> imageVecFloat(imageVecBytes.size() / 2);
+
+  for (int i = 0; i < imageVecBytes.size(); i += 2) {
+    uint16_t msb = static_cast<uint16_t>(imageVecBytes[i]) << 8;
+    uint16_t lsb = static_cast<uint16_t>(imageVecBytes[i + 1]);
+
+    uint16_t pixel_16 = msb + lsb;
+
+    float pixel_f = static_cast<float>(pixel_16);
+
+    imageVecFloat[i / 2] = pixel_f / scale;
+  }
+
+  float fx = intrinsics[0][0];
+  float fy = intrinsics[1][1];
+  float cx = intrinsics[0][2];
+  float cy = intrinsics[1][2];
+
+  // backprojection
+  std::vector<glm::vec3> vPos;
+  std::vector<glm::vec3> vNormal(width * height);
+  std::vector<glm::vec3> vPosSmooth(width * height);
+  std::vector<float4> covariances1(width * height);
+  std::vector<float4> covariances2(width * height);
+
+  for (int i = 0; i < imageVecFloat.size(); i++) {
+    float d = imageVecFloat[i];
+    float x = static_cast<float>(i % width) + 0.5f;
+    float y = static_cast<float>(i / width) + 0.5f;
+
+    glm::vec3 p;
+    p.z = d;
+    p.x = (x - cx) * d / fx;
+    p.y = (y - cy) * d / fy;
+
+    if (d > 0 && d < 8.0) {
+      vPos.push_back(p);
+    } else {
+      vPos.push_back(glm::vec3(0));
+    }
+  }
+
+  for (int i = 0; i < width; i++) {
+    for (int j = 0; j < height; j++) {
+      auto v = vPos.at(j * width + i);
+      float z = std::max(glm::length(v), 0.8f);
+      float sigma_L = (abs(z) / 528.0f) * 0.8f;
+      float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
+
+      glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
+      glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), v, glm::vec3(0.0f, 0.0f, 1.0f)));
+
+      sigma = sigma * sigma;
+
+      sigma = glm::transpose(V) * sigma * V;
+      sigma = glm::mat3(glm::inverse(extrinsics)) * sigma * glm::mat3(extrinsics);
+
+      float minUncertainty = std::min(pow(sigma_L, 2), pow(sigma_z, 2));
+      float maxUncertainty = std::max(pow(sigma_L, 2), pow(sigma_z, 2));
+
+      float4 covariance1;
+      float4 covariance2;
+      covariance1.x = sigma[0][0];
+      covariance1.y = sigma[1][1];
+      covariance1.z = sigma[2][2];
+      covariance2.x = sigma[0][1];
+      covariance2.y = sigma[0][2];
+      covariance2.z = sigma[1][2];
+
+      covariance1.w = minUncertainty;
+      covariance2.w = maxUncertainty;
+
+      covariances1.at(j * width + i) = (covariance1);
+      covariances2.at(j * width + i) = (covariance2);
+    }
+  }
+  glm::vec3 *devTexture;
+  glm::vec3 *devSmoothedTexture;
+  cudaMalloc(&devTexture, sizeof(glm::vec3) * width * height);
+  cudaMalloc(&devSmoothedTexture, sizeof(glm::vec3) * width * height);
+  checkCudaErrors(cudaMemcpy(devTexture, vPos.data(), sizeof(glm::vec3) * width * height, cudaMemcpyHostToDevice));
+  launchBilateralFilter();
+  float smoothImg[width][height];
+  checkCudaErrors(
+      cudaMemcpy(vPosSmooth.data(), devSmoothedTexture, sizeof(glm::vec3) * width * height, cudaMemcpyDeviceToHost));
+
+  // normal estimation
+  for (int i = 0; i < width; i++) {
+    for (int j = 0; j < height; j++) {
+      vNormal.at(j * width + i) = glm::vec3(0.0f);
+
+      if (i + 1 == width || j + 1 == height)
+        continue;
+      auto v00 = vPosSmooth.at(j * width + i);
+      auto v01 = vPosSmooth.at((j + 1) * width + i);
+      auto v10 = vPosSmooth.at(j * width + i + 1);
+
+      bool valid00 = !glm::all(glm::equal(v00, glm::vec3(0)));
+      bool valid01 = !glm::all(glm::equal(v01, glm::vec3(0)));
+      bool valid10 = !glm::all(glm::equal(v10, glm::vec3(0)));
+
+      if (valid00 && valid01 && valid10) {
+        auto n = glm::cross(v01 - v00, v10 - v00);
+        vNormal.at(j * width + i) = glm::normalize(n);
+      }
+    }
+  }
+
+  // finally fill up points vector
+  std::vector<Point> points;
+  for (int i = 0; i < width; i++) {
+    if (i == 0 || i == width - 1)
+      continue;
+    for (int j = 0; j < height; j++) {
+      if (j == 0 || j == height - 1)
+        continue;
+      auto v = vPos.at(j * width + i);
+
+      auto length = glm::length(v);
+      if (length <= NEAR || length >= FAR)
+        continue;
+      auto n = vNormal.at(j * width + i);
+      // n = glm::vec3(0.0, 0.0, 1.0);
+
+      float meanFocal = (FX + FY) / 2.0f;
+
+      float radius = glm::root_two<float>() * (abs(v.z) / meanFocal);
+      float radius_n = radius;
+      radius_n = radius_n / abs(n.z);
+      radius = std::min(2.0f * radius, radius_n);
+
+      // transform to world space
+      auto Minv = glm::inverse(extrinsics);
+      auto wp = Minv * glm::vec4(v, 1.0f);
+      auto wn = glm::transpose(glm::inverse(Minv)) * glm::vec4(n, 0.0f);
+
+      Point p;
+      p.position = float4{wp.x, wp.y, wp.z, 1.0f};
+      p.normal = float4{wn.x, wn.y, wn.z, 0.0f};
+      p.confidence = 1;
+      p.covariance1 = covariances1.at(j * width + i);
+      p.covariance2 = covariances2.at(j * width + i);
+      p.radius = radius;
+      p.color = float4{1.0, 1.0, 1.0, 1.0};
+      if (v.x == 0 && v.y == 0 && v.z == 0) {
+        continue;
+      }
+      if (n.x == 0 && n.y == 0 && n.z == 0) {
+        continue;
+      }
+
+      points.push_back(p);
+    }
+
+    cudaFree(devTexture);
+    cudaFree(devSmoothedTexture);
+
+    return points;
+  }
+}
+
 } // namespace splatting
