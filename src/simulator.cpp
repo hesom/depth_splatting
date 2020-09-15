@@ -46,8 +46,10 @@ Simulator::~Simulator() {
 std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRenderable> &obj,
                                                      const glm::mat4 &modelview) {
 
-  // build realistic projection matrix based on camera parameters
-
+// build realistic projection matrix based on camera parameters
+#pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
+#pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
+#pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
   float depthImg[HEIGHT][WIDTH];
 
   glm::mat4 m(0.0f);
@@ -92,6 +94,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   std::vector<float4> covariances1(WIDTH * HEIGHT);
   std::vector<float4> covariances2(WIDTH * HEIGHT);
 
+#pragma omp parallel for
   for (int i = 0; i < HEIGHT; i++) {
     for (int j = 0; j < WIDTH; j++) {
       float x = static_cast<float>(j) + 0.5f;
@@ -120,7 +123,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   // add noise
   std::default_random_engine generator;
   generator.seed(std::time(nullptr));
-
+#pragma omp parallel for
   for (int i = 0; i < HEIGHT; i++) {
     for (int j = 0; j < WIDTH; j++) {
       auto v = vPos.at(j * HEIGHT + i);
@@ -179,7 +182,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   checkCudaErrors(
       cudaMemcpy(vPosSmooth.data(), m_devSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
-  // normal estimation
+// normal estimation
+#pragma omp parallel for
   for (int i = 0; i < HEIGHT; i++) {
     for (int j = 0; j < WIDTH; j++) {
       vNormal.at(j * HEIGHT + i) = glm::vec3(0.0f);
@@ -203,8 +207,10 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
   // finally fill up points vector
   std::uniform_real_distribution<float> uniform(0, 1);
+#pragma omp parallel for reduction(merge2: points)
   for (int i = 0; i < HEIGHT; i++) {
-    if(i == 0 || i == HEIGHT -1 ) continue;
+    if (i == 0 || i == HEIGHT - 1)
+      continue;
     for (int j = 0; j < WIDTH; j++) {
       if (j == 0 || j == WIDTH - 1)
         continue;
@@ -252,6 +258,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
 std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath, const glm::mat4 &extrinsics,
                                                      const glm::mat3 &intrinsics, float scale) {
+#pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
+#pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
+#pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
   std::vector<unsigned char> imageVecBytes;
   unsigned int width, height;
   auto error = lodepng::decode(imageVecBytes, width, height, filePath, LCT_GREY, 16U);
@@ -261,6 +270,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
   std::vector<float> imageVecFloat(imageVecBytes.size() / 2);
 
+#pragma omp parallel for
   for (int i = 0; i < imageVecBytes.size(); i += 2) {
     uint16_t msb = static_cast<uint16_t>(imageVecBytes[i]) << 8;
     uint16_t lsb = static_cast<uint16_t>(imageVecBytes[i + 1]);
@@ -284,6 +294,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   std::vector<float4> covariances1(width * height);
   std::vector<float4> covariances2(width * height);
 
+#pragma omp parallel for reduction(merge3 : vPos)
   for (int i = 0; i < imageVecFloat.size(); i++) {
     float d = imageVecFloat[i];
     float x = static_cast<float>(i % width) + 0.5f;
@@ -301,6 +312,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
     }
   }
 
+#pragma omp parallel for
   for (int i = 0; i < width; i++) {
     for (int j = 0; j < height; j++) {
       auto v = vPos.at(j * width + i);
@@ -345,7 +357,8 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   checkCudaErrors(
       cudaMemcpy(vPosSmooth.data(), devSmoothedTexture, sizeof(glm::vec3) * width * height, cudaMemcpyDeviceToHost));
 
-  // normal estimation
+// normal estimation
+#pragma omp parallel for
   for (int i = 0; i < width; i++) {
     for (int j = 0; j < height; j++) {
       vNormal.at(j * width + i) = glm::vec3(0.0f);
@@ -369,6 +382,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
   // finally fill up points vector
   std::vector<Point> points;
+#pragma omp parallel for reduction(merge2 : points)
   for (int i = 0; i < width; i++) {
     if (i == 0 || i == width - 1)
       continue;
@@ -412,12 +426,106 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
       points.push_back(p);
     }
-
-    cudaFree(devTexture);
-    cudaFree(devSmoothedTexture);
-
-    return points;
   }
+
+  cudaFree(devTexture);
+  cudaFree(devSmoothedTexture);
+
+  return points;
+}
+
+std::vector<Point> Simulator::fuseClouds(const std::vector<Point> &pcl1, const std::vector<Point> &pcl2) {
+#pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
+#pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
+
+  std::vector<std::pair<Point, Point>> correspondences;
+  std::vector<Point> copy;
+
+// find correspondences
+#pragma omp parallel for reduction(merge : correspondences) reduction(merge2 : copy)
+  for (int i = 0; i < pcl1.size(); i++) {
+    const auto p1 = pcl1.at(i);
+    float minDist = std::numeric_limits<float>::infinity();
+    Point minDistPoint;
+    for (const auto &p2 : pcl2) {
+
+      auto pos1F4 = p1.position;
+      auto pos2F4 = p2.position;
+      auto pos1 = glm::vec3(pos1F4.x, pos1F4.y, pos1F4.z);
+      auto pos2 = glm::vec3(pos2F4.x, pos2F4.y, pos2F4.z);
+
+      auto cov11 = p1.covariance1;
+      auto cov21 = p1.covariance2;
+      auto cov12 = p2.covariance1;
+      auto cov22 = p2.covariance2;
+      auto sigma1 = glm::mat3(cov11.x, cov21.x, cov21.y, cov21.x, cov11.y, cov21.z, cov21.y, cov21.z, cov11.z);
+      auto sigma2 = glm::mat3(cov12.x, cov22.x, cov22.y, cov22.x, cov12.y, cov22.z, cov22.y, cov22.z, cov12.z);
+
+      auto A = glm::inverse(sigma1 + sigma2);
+
+      float dist = glm::sqrt(glm::dot(pos1 - pos2, A * (pos1 - pos2)));
+
+      if (dist < minDist) {
+        minDistPoint = p2;
+        minDist = dist;
+      }
+    }
+
+    if (minDist < g_mlsScaleParam) {
+      correspondences.push_back(std::make_pair(p1, minDistPoint));
+    } else {
+      copy.push_back(p1);
+    }
+  }
+
+  // fuse
+  for (const auto &pair : correspondences) {
+    auto p1 = pair.first;
+    auto p2 = pair.second;
+
+    auto pos1F4 = p1.position;
+    auto pos2F4 = p2.position;
+    auto pos1 = glm::vec3(pos1F4.x, pos1F4.y, pos1F4.z);
+    auto pos2 = glm::vec3(pos2F4.x, pos2F4.y, pos2F4.z);
+
+    auto cov11 = p1.covariance1;
+    auto cov21 = p1.covariance2;
+    auto cov12 = p2.covariance1;
+    auto cov22 = p2.covariance2;
+    auto sigma1 = glm::mat3(cov11.x, cov21.x, cov21.y, cov21.x, cov11.y, cov21.z, cov21.y, cov21.z, cov11.z);
+    auto sigma2 = glm::mat3(cov12.x, cov22.x, cov22.y, cov22.x, cov12.y, cov22.z, cov22.y, cov22.z, cov12.z);
+
+    auto A = glm::inverse(glm::inverse(sigma1) + glm::inverse(sigma2));
+
+    auto mu = A * (glm::inverse(sigma1) * pos1 + glm::inverse(sigma2) * pos2);
+
+    auto n1 = glm::vec3(p1.normal.x, p1.normal.y, p1.normal.z);
+    auto n2 = glm::vec3(p2.normal.x, p2.normal.y, p2.normal.z);
+    auto n = glm::normalize((p1.confidence * n1 + p2.confidence * n2) / (p1.confidence + p2.confidence));
+
+    float4 position{mu.x, mu.y, mu.z, 1.0f};
+    float4 covariance1;
+    float4 covariance2;
+    covariance1.x = A[0][0];
+    covariance1.y = A[1][1];
+    covariance1.z = A[2][2];
+    covariance2.x = A[0][1];
+    covariance2.y = A[0][2];
+    covariance2.z = A[1][2];
+
+    Point fused;
+    fused.position = position;
+    fused.normal = float4{n.x, n.y, n.z, 0.0f};
+    fused.covariance1 = covariance1;
+    fused.covariance2 = covariance2;
+    fused.radius = std::min(p1.radius, p2.radius);
+    fused.color = float4{1.0f, 0.0f, 0.0f, 1.0f};
+    fused.confidence = p1.confidence + p2.confidence;
+
+    copy.push_back(fused);
+  }
+
+  return copy;
 }
 
 } // namespace splatting

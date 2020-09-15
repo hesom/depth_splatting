@@ -57,6 +57,7 @@ bool resetCameraToSnapShot = false;
 bool resetNextFrame = false;
 bool hideMesh = false;
 bool saveToFile = false;
+bool fusion = false;
 
 void processInput(GLFWwindow *window, Camera &camera, double deltaTime);
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
@@ -181,6 +182,20 @@ int main(int argc, char **argv) {
       saveToFile = true;
     }
 
+    if (key == GLFW_KEY_F9 && action == GLFW_PRESS) {
+      fusion = !fusion;
+    }
+
+    if(key == GLFW_KEY_TAB && action == GLFW_PRESS){
+      glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    }
+
+    glfwSetMouseButtonCallback(window, [](GLFWwindow* window, int button, int action, int mods){
+      if(button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS){
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+      }
+    });
+
     if (key == GLFW_KEY_LEFT && action == GLFW_PRESS) {
       g_mlsScaleParam -= 1.0f;
       g_mlsScaleParam = std::max(g_mlsScaleParam, 0.0f);
@@ -262,11 +277,8 @@ int main(int argc, char **argv) {
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
     Simulator sim;
 
-    glm::mat3 intrinsics = glm::mat3(
-      525.0f, 0.0f, 319.5f,
-      0.0f, 525.0f, 239.5f,
-      0.0f, 0.0f, 1.0f
-    );
+    glm::mat3 intrinsics = glm::mat3(525.0f, 0.0f, 319.5f, 0.0f, 525.0f, 239.5f, 0.0f, 0.0f, 1.0f);
+    pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/test.png", glm::mat3(1), intrinsics));
 
     int numSnapShots = 0;
     Camera snapShotPos = Camera(camera);
@@ -310,8 +322,13 @@ int main(int argc, char **argv) {
       if (takeSnapShot) {
         auto snapshot = sim.getPointsFromDirection(mesh, view);
         auto oldPoints = pcl->getPoints();
-        snapshot.insert(snapshot.end(), std::make_move_iterator(oldPoints.begin()),
-                        std::make_move_iterator(oldPoints.end()));
+
+        if (fusion) {
+          snapshot = sim.fuseClouds(snapshot, oldPoints);
+        } else {
+          snapshot.insert(snapshot.end(), std::make_move_iterator(oldPoints.begin()),
+                          std::make_move_iterator(oldPoints.end()));
+        }
         switch (currMethod) {
         case 0:
           pcl = std::make_unique<PointCloud>(snapshot);
