@@ -336,6 +336,7 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
   // ------------- Debug Copy ------------------------
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glUseProgram(m_copyProgram);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_debugTexture);

@@ -22,6 +22,9 @@ flat out uint instanceId;
 
 const float eps = 1e-3;
 
+const float PI = 3.1415926535897932384626433832795;
+float trace(mat3 A) { return A[0][0] + A[1][1] + A[2][2]; }
+
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
   float s = sin(angle);
@@ -34,18 +37,18 @@ mat4 rotationMatrix(vec3 axis, float angle) {
               0.0, 0.0, 1.0);
 }
 
-mat3 cholesky(mat3 A){
+mat3 cholesky(mat3 A) {
   mat3 L = mat3(0);
-  for(int i = 0; i < 3; i++){
-    for(int j = 0; j <= i; j++){
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j <= i; j++) {
       float sum = 0;
-      if(j == i){
-        for(int k = 0; k < j; k++){
+      if (j == i) {
+        for (int k = 0; k < j; k++) {
           sum += pow(L[j][k], 2);
         }
         L[j][j] = sqrt(A[j][j] - sum);
-      }else{
-        for(int k = 0; k < j; k++){
+      } else {
+        for (int k = 0; k < j; k++) {
           sum += (L[i][k] * L[j][k]);
         }
       }
@@ -54,6 +57,38 @@ mat3 cholesky(mat3 A){
   }
 
   return L;
+}
+
+vec3 eigenvalues(mat3 A) {
+  vec3 eigs = vec3(0);
+  float p1 = pow(A[0][1], 2) + pow(A[0][2], 2) + pow(A[1][2], 2);
+  if (p1 == 0) {
+    eigs.x = A[0][0];
+    eigs.y = A[1][1];
+    eigs.z = A[2][2];
+  } else {
+    float q = trace(A) / 3;
+    float p2 = pow(A[0][0] - q, 2) + pow(A[1][1] - q, 2) + pow(A[2][2] - q, 2) + 2 * p1;
+    float p = sqrt(p2 / 6);
+
+    mat3 B = (1 / p) * (A - q * mat3(1));
+    float r = determinant(B) / 2;
+
+    float phi = 0;
+    if (r <= -1) {
+      phi = PI / 3;
+    } else if (r >= 1) {
+      phi = 0;
+    } else {
+      phi = acos(r) / 3;
+    }
+
+    eigs.x = q + 2 * p * cos(phi);
+    eigs.z = q + 2 * p * cos(phi + (2 * PI / 3));
+    eigs.y = 3 * q - eigs.x - eigs.z;
+  }
+
+  return eigs;
 }
 
 mat3 extractSigma(vec4 covariance1, vec4 covariance2) {
@@ -71,18 +106,73 @@ float getEllipsoidProjectionWidth(mat3 A, float scale) {
 
   // x direction
   vec3 dirX = vec3(1, 0, 0);
-  vec3 wX = inverse(L)*dirX;
+  vec3 wX = inverse(L) * dirX;
   float sx = length(wX);
 
   // y direction
   vec3 dirY = vec3(0, 1, 0);
-  vec3 wY = inverse(L)*dirY;
+  vec3 wY = inverse(L) * dirY;
   float sy = length(wY);
 
   float lambda = max(sx, sy);
 
   // with this we do not have to calculate the inverse of A
-  return (scale * lambda)/2.0;
+  return (scale * lambda) / 2.0;
+}
+
+float min3(vec3 v) { return min(min(v.x, v.y), v.z); }
+float max3(vec3 v) { return max(max(v.x, v.y), v.z); }
+
+vec3 eigenvectorFromCrossProduct(mat3 A){
+  vec3 v1 = A[0];
+  vec3 v2 = A[1];
+  vec3 v3 = A[2];
+
+  // check linear indepdendence
+  float d1 = abs(dot(normalize(v1), normalize(v2)));
+  if(d1 < 1){
+    return cross(v1, v2);
+  }
+
+  float d2 = abs(dot(normalize(v1), normalize(v3)));
+  if(d2 < 1){
+    return cross(v1, v3);
+  }
+
+  float d3 = abs(dot(normalize(v2), normalize(v3)));
+  if(d3 < 1){
+    return cross(v2, v3);
+  }
+}
+
+float getLargestProjectedEigenvalue(mat3 A, float scale) {
+  A = inverse(A);
+
+  vec3 eigs = eigenvalues(A);
+  mat3 A1 = A - eigs.x * mat3(1);
+  mat3 A2 = A - eigs.y * mat3(1);
+  mat3 A3 = A - eigs.z * mat3(1);
+
+  vec3 v1 = eigenvectorFromCrossProduct(A1);
+  vec3 v2 = eigenvectorFromCrossProduct(A2);
+  vec3 v3 = eigenvectorFromCrossProduct(A3);
+
+  v1 = eigs.x * normalize(v1);
+  v2 = eigs.y * normalize(v2);
+  v3 = eigs.z * normalize(v3);
+
+  // project to camera plane
+  vec3 n = vec3(0, 0, 1);
+  vec3 w1 = v1 - dot(v1, n);
+  vec3 w2 = v2 - dot(v2, n);
+  vec3 w3 = v3 - dot(v3, n);
+
+  vec3 norms;
+  norms.x = length(w1);
+  norms.y = length(w2);
+  norms.z = length(w3);
+
+  return scale/sqrt(max3(norms));
 }
 
 void main() {
@@ -104,8 +194,8 @@ void main() {
 
   float R = radius;
   if (anisotropic != 0) {
-    mat3 M = mat3(modelview)*viewRot;
-    mat3 sigma = mat3(M)*extractSigma(covariance1, covariance2) * mat3(inverse(M));
+    mat3 M = transpose(viewRot)*mat3(modelview)*viewRot;
+    mat3 sigma = mat3(M) * extractSigma(covariance1, covariance2) * mat3(inverse(M));
 
     R = getEllipsoidProjectionWidth(sigma, scale);
   }

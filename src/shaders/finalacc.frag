@@ -98,11 +98,12 @@ mat3 extractSigma(vec4 covariance1, vec4 covariance2) {
 float min3(vec3 v) { return min(min(v.x, v.y), v.z); }
 float max3(vec3 v) { return max(max(v.x, v.y), v.z); }
 
-void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint pointer, vec3 rayDir) {
+void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint pointer, vec3 rayDir, out int count) {
 
   W = 0;
   N = vec3(0);
   P = vec3(0);
+  count = 0;
 
   float minDist = 999999999.9;
 
@@ -118,14 +119,14 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       sigma = extractSigma(p.covariance1, p.covariance2);
       sigma = M * sigma * Minv;
       sigma = inverse(sigma);
-    }else{
+    } else {
       sigma = M * sigma * Minv;
       sigma = inverse(sigma);
     }
 
     float dist = 0.0;
     if (anisotropic != 0) {
-      dist = hit_ellipse(pos, (1.0/scale) * sigma, x, rayDir);
+      dist = hit_ellipse(pos, (1.0 / scale) * sigma, x, rayDir);
     } else {
       dist = hit_sphere(pos, R, x, rayDir);
     }
@@ -138,8 +139,8 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       R = scale;
     }
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
-    float V = 4.0/3.0 * PI * 2*(p.covariance1.w)*(p.covariance2.w);
-    w *= 1/V;
+    float V = 4.0 / 3.0 * PI * 2 * (p.covariance1.w) * (p.covariance2.w);
+    w *= 1 / V;
 
     if (w == 0 || isnan(w) || isinf(w))
       continue;
@@ -147,9 +148,10 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     W += w;
     N += w * normal;
     P += w * pos;
+    count += 1;
   }
 
-  distToNext = float(minDist < 9999) * minDist;
+  distToNext = float(minDist < 9999) * minDist + 1e-4;
 
   N /= W;
   P /= W;
@@ -187,7 +189,7 @@ void main() {
 
     float R = p.radius;
     if (anisotropic != 0) {
-      R = scale*p.covariance1.w;
+      R = scale * p.covariance1.w;
     }
 
     float dist = 0.0;
@@ -195,13 +197,13 @@ void main() {
       mat3 sigma = extractSigma(p.covariance1, p.covariance2);
       sigma = M * sigma * Minv;
       sigma = inverse(sigma);
-      dist = hit_ellipse(pos, (1.0/scale) * sigma, rayOrig, ray);
+      dist = hit_ellipse(pos, (1.0 / scale) * sigma, rayOrig, ray);
     } else {
       dist = hit_sphere(pos, R, rayOrig, ray);
     }
 
     maxDist = max(dist, maxDist);
-    minDist = min(dist, minDist);
+    minDist = min(dist, minDist)+1e-4;
     maxRad = max(R, maxRad);
     minRad = min(R, minRad);
 
@@ -221,10 +223,10 @@ void main() {
     vec3 a;
 
     float distToNext;
+    int count = 0;
+    WNP(w, n, a, distToNext, x, pointer, ray, count);
 
-    WNP(w, n, a, distToNext, x, pointer, ray);
-
-    if (w == 0) {
+    if (w == 0 || count == 1) {
       if (distToNext > 0) {
         t += distToNext;
       } else {
@@ -259,7 +261,7 @@ void main() {
 
   float distToNext;
 
-  //WNP(w, n, a, distToNext, x, pointer, ray);
+  // WNP(w, n, a, distToNext, x, pointer, ray);
 
   fcolor = vec4(-x.z);
 
