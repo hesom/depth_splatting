@@ -123,7 +123,6 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   // add noise
   std::default_random_engine generator;
   generator.seed(std::time(nullptr));
-#pragma omp parallel for
   for (int i = 0; i < HEIGHT; i++) {
     for (int j = 0; j < WIDTH; j++) {
       auto v = vPos.at(j * HEIGHT + i);
