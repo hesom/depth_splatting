@@ -462,7 +462,7 @@ std::vector<Point> Simulator::fuseClouds(const std::vector<Point> &pcl1, const s
 
       auto A = glm::inverse(sigma1 + sigma2);
 
-      float dist = glm::sqrt(glm::dot(pos1 - pos2, A * (pos1 - pos2)));
+      float dist = glm::length(pos1 - pos2);
 
       if (dist < minDist) {
         minDistPoint = p2;

@@ -324,6 +324,7 @@ int main(int argc, char **argv) {
         auto oldPoints = pcl->getPoints();
 
         if (fusion) {
+          glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
           snapshot = sim.fuseClouds(snapshot, oldPoints);
         } else {
           snapshot.insert(snapshot.end(), std::make_move_iterator(oldPoints.begin()),
