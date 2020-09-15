@@ -34,6 +34,8 @@ add_subdirectory(${LIB_ROOT_DIR}/googletest)
 add_subdirectory(${LIB_ROOT_DIR}/args)
 add_subdirectory(${LIB_ROOT_DIR}/tinycolormap)
 
+find_package(OpenMP)
+
 file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*" "src/*.cu")
 
 set(SHADER_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
@@ -104,6 +106,7 @@ target_link_libraries(${targetname}
     PRIVATE tinyply
     PRIVATE args
     PRIVATE stdc++fs
+    PRIVATE OpenMP::OpenMP_CXX
 )
 
 # ---------------- UNIT TESTS -----------------------
