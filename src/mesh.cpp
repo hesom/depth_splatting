@@ -1,5 +1,7 @@
 #include "mesh.h"
 
+#include "globalstate.h"
+
 #include <glm/gtc/type_ptr.hpp>
 
 #include "tiny_obj_loader.h"
@@ -7,6 +9,8 @@
 
 #include "mesh.frag.h"
 #include "mesh.vert.h"
+
+#include "lodepng.h"
 
 namespace splatting {
 Mesh::Mesh(const std::string &filepath) {
@@ -53,10 +57,10 @@ void Mesh::initBuffers() {
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), reinterpret_cast<void *>(0));
   glEnableVertexAttribArray(0);
 
-  if(m_indices.size() != 0){
+  if (m_indices.size() != 0) {
     glGenBuffers(1, &m_ebo);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indices.size()*sizeof(unsigned int), m_indices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indices.size() * sizeof(unsigned int), m_indices.data(), GL_STATIC_DRAW);
   }
 
   glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -94,18 +98,45 @@ void Mesh::initBuffers() {
   glDetachShader(m_program, fragmentShader);
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
+
+  glGenTextures(1, &m_saveDepthTexture);
+  glBindTexture(GL_TEXTURE_2D, m_saveDepthTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT32F, WIDTH, HEIGHT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+  glGenTextures(1, &m_saveColorTexture);
+  glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, WIDTH, HEIGHT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+  glGenFramebuffers(1, &m_saveFbo);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_saveFbo);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_saveDepthTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_saveColorTexture, 0);
+  auto complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+  if (complete != GL_FRAMEBUFFER_COMPLETE) {
+    throw std::runtime_error("Framebuffer not complete!");
+  }
+
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 Mesh::~Mesh() {
   glDeleteBuffers(1, &m_vbo);
-  if(m_indices.size()!= 0){
+  if (m_indices.size() != 0) {
     glDeleteBuffers(1, &m_ebo);
   }
   glDeleteVertexArrays(1, &m_vao);
   glDeleteProgram(m_program);
+
+  glDeleteFramebuffers(1, &m_saveFbo);
+  glDeleteTextures(1, &m_saveDepthTexture);
 }
 
-void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
+void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
   glEnable(GL_DEPTH_TEST);
   glEnable(GL_CULL_FACE);
   glUseProgram(m_program);
@@ -116,11 +147,11 @@ void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) const
   glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
 
   glBindVertexArray(m_vao);
-  if(m_indices.size() == 0){
+  if (m_indices.size() == 0) {
     glDrawArrays(GL_TRIANGLES, 0, m_vertices.size());
-  }else{
+  } else {
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
-    glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, static_cast<void*>(0));
+    glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, static_cast<void *>(0));
   }
 
   glBindVertexArray(0);
@@ -128,5 +159,47 @@ void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) const
 
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);
+
+  m_lastModelview = modelview;
+  m_lastProjection = projection;
+}
+
+void Mesh::saveDepthToImage(const std::string &filename) {
+  glBindFramebuffer(GL_FRAMEBUFFER, m_saveFbo);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
+  this->render(m_lastModelview, m_lastProjection);
+
+  float *buffer = new float[WIDTH * HEIGHT];
+  float *flipBuffer = new float[WIDTH * HEIGHT];
+  unsigned char *byteBuffer = new unsigned char[WIDTH * HEIGHT * 2]; // 16 bit
+  glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
+  glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, buffer);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+  glReadBuffer(0);
+
+#pragma omp parallel for
+  for (int row = 0; row < HEIGHT; row++) {
+    memcpy(&flipBuffer[row * WIDTH], &buffer[(HEIGHT - row - 1) * WIDTH], WIDTH * sizeof(float));
+  }
+
+#pragma omp parallel for
+  for (int j = 0; j < WIDTH * HEIGHT; j++) {
+    float d = flipBuffer[j];
+
+    d *= 5000.0f;
+
+    uint16_t bytes = d;
+    unsigned char lsb = bytes & 0xff;
+    unsigned char msb = bytes >> 8;
+    byteBuffer[2 * j + 0] = msb;
+    byteBuffer[2 * j + 1] = lsb;
+  }
+
+  lodepng::encode(filename, byteBuffer, WIDTH, HEIGHT, LCT_GREY, 16U);
+  delete[] buffer;
+  delete[] flipBuffer;
+  delete[] byteBuffer;
 }
 } // namespace splatting

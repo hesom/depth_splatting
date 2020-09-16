@@ -9,8 +9,6 @@ private:
   GLuint m_accCountTexture;
   GLuint m_positionTexture;
   GLuint m_viewposTexture;
-  int m_frameBufferWidth;
-  int m_frameBufferHeight;
   int m_numArrayLayers;
   GLuint m_clearProgram;
   GLuint m_quadVao;
@@ -41,6 +39,7 @@ public:
   void incrementIterationVis();
   void decrementIterationVis();
 
-  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
+  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) override;
+  virtual void saveDepthToImage(const std::string& filename) override;
 };
 } // namespace splatting

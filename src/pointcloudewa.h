@@ -3,7 +3,7 @@
 #include "pointcloud.h"
 
 namespace splatting {
-class PointCloudEwa : public PointCloud {
+class PointCloudEWA : public PointCloud {
 private:
   GLuint m_visibilityPassProgram;
   GLuint m_finalPassProgram;
@@ -14,8 +14,11 @@ private:
   GLuint m_fbo;
   GLuint m_quadVao;
   GLuint m_quadVbo;
-  int m_frameBufferWidth;
-  int m_frameBufferHeight;
+
+  GLuint m_copyProgram;
+  GLuint m_debugFbo;
+  GLuint m_debugTexture;
+  GLuint m_debugDepthBuffer;
 
 protected:
   virtual void initBuffers() override;
@@ -25,11 +28,12 @@ protected:
   virtual void setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
 
 public:
-  PointCloudEwa(int fbWidth, int fbHeight);
-  PointCloudEwa(const std::vector<Point> &points, int fbWidth, int fbHeight);
-  PointCloudEwa(const std::string &filePath, int fbWidth, int fbHeight);
-  virtual ~PointCloudEwa();
+  PointCloudEWA(int fbWidth, int fbHeight);
+  PointCloudEWA(const std::vector<Point> &points, int fbWidth, int fbHeight);
+  PointCloudEWA(const std::string &filePath, int fbWidth, int fbHeight);
+  virtual ~PointCloudEWA();
 
-  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
+  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) override;
+  virtual void saveDepthToImage(const std::string& filename) override;
 };
 } // namespace splatting

@@ -1,8 +1,8 @@
 #pragma once
 #include <iostream>
 #include <memory>
-#include <vector>
 #include <string>
+#include <vector>
 
 #include <glad/glad.h>
 #include <glm/glm.hpp>
@@ -12,25 +12,30 @@
 namespace splatting {
 class Mesh : public IRenderable {
 private:
+  std::vector<float> m_vertices;
+  std::vector<unsigned int> m_indices;
+  GLuint m_vbo;
+  GLuint m_vao;
+  GLuint m_ebo;
 
-    std::vector<float> m_vertices;
-    std::vector<unsigned int> m_indices;
-    GLuint m_vbo;
-    GLuint m_vao;
-    GLuint m_ebo;
+  GLuint m_saveFbo;
+  GLuint m_saveDepthTexture;
+  GLuint m_saveColorTexture;
+  glm::mat4 m_lastModelview;
+  glm::mat4 m_lastProjection;
 
-    GLuint m_program;
+  GLuint m_program;
 
-    void initBuffers();
+  void initBuffers();
 
 public:
-    Mesh(const std::string& filepath);
-    Mesh(const std::vector<glm::vec3>& positions, std::vector<unsigned int> indices);
-    Mesh(const std::vector<float> vertices);
+  Mesh(const std::string &filepath);
+  Mesh(const std::vector<glm::vec3> &positions, std::vector<unsigned int> indices);
+  Mesh(const std::vector<float> vertices);
 
-    virtual ~Mesh();
+  virtual ~Mesh();
 
-
-    virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
+  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) override;
+  virtual void saveDepthToImage(const std::string &filename) override;
 };
 } // namespace splatting

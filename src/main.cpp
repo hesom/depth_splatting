@@ -37,18 +37,6 @@
 
 const std::string WINDOW_TITLE = "Depth Splatting";
 
-// camera parameters
-const int WIDTH = 640;
-const int HEIGHT = 480;
-const float FX = 528.0f;
-const float FY = 528.0f;
-const float CX = WIDTH / 2.0f;
-const float CY = HEIGHT / 2.0f;
-
-// clipping planes in m
-const float NEAR = 0.01f;
-const float FAR = 8.0f;
-
 bool showDiffImage = false;
 bool switchMethod = false;
 bool calcMSE = false;
@@ -236,16 +224,16 @@ int main(int argc, char **argv) {
     std::unique_ptr<PointCloud> pcl;
     int currMethod = 0;
     if (basic) {
-      pcl = std::make_unique<PointCloud>(plyPath);
+      pcl = std::make_unique<PointCloud>(plyPath, WIDTH, HEIGHT);
       currMethod = 0;
     } else if (ewa) {
-      pcl = std::make_unique<PointCloudEwa>(plyPath, WIDTH, HEIGHT);
+      pcl = std::make_unique<PointCloudEWA>(plyPath, WIDTH, HEIGHT);
       currMethod = 1;
     } else if (mls) {
       pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
       currMethod = 2;
     } else {
-      pcl = std::make_unique<PointCloud>(plyPath);
+      pcl = std::make_unique<PointCloud>(plyPath, WIDTH, HEIGHT);
     }
 
     std::unique_ptr<IRenderable> mesh;
@@ -256,7 +244,7 @@ int main(int argc, char **argv) {
       mesh = std::make_unique<Mesh>("./models/" + experimentName.Get() + ".obj");
     }
 
-    pcl = std::make_unique<PointCloud>(std::vector<Point>()); // init empty
+    pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT); // init empty
 
     glm::mat4 T;
 
@@ -278,7 +266,7 @@ int main(int argc, char **argv) {
     Simulator sim;
 
     glm::mat3 intrinsics = glm::mat3(525.0f, 0.0f, 319.5f, 0.0f, 525.0f, 239.5f, 0.0f, 0.0f, 1.0f);
-    pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/test.png", glm::mat3(1), intrinsics));
+    //pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/test.png", glm::mat3(1), intrinsics), WIDTH, HEIGHT);
 
     int numSnapShots = 0;
     Camera snapShotPos = Camera(camera);
@@ -332,10 +320,10 @@ int main(int argc, char **argv) {
         }
         switch (currMethod) {
         case 0:
-          pcl = std::make_unique<PointCloud>(snapshot);
+          pcl = std::make_unique<PointCloud>(snapshot, WIDTH, HEIGHT);
           break;
         case 1:
-          pcl = std::make_unique<PointCloudEwa>(snapshot, WIDTH, HEIGHT);
+          pcl = std::make_unique<PointCloudEWA>(snapshot, WIDTH, HEIGHT);
           break;
         case 2:
           pcl = std::make_unique<PointCloudMLS>(snapshot, WIDTH, HEIGHT);
@@ -351,7 +339,7 @@ int main(int argc, char **argv) {
       }
 
       if (resetNextFrame) {
-        pcl = std::make_unique<PointCloud>(std::vector<Point>());
+        pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT);
         numSnapShots = 0;
         snapShotPos = Camera(camera);
         csvResult.close();
@@ -376,11 +364,11 @@ int main(int argc, char **argv) {
         auto points = pcl->getPoints();
         switch (currMethod) {
         case 0:
-          pcl = std::make_unique<PointCloud>(points);
+          pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
           std::cout << "Using method: Basic" << std::endl;
           break;
         case 1:
-          pcl = std::make_unique<PointCloudEwa>(points, WIDTH, HEIGHT);
+          pcl = std::make_unique<PointCloudEWA>(points, WIDTH, HEIGHT);
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
@@ -417,6 +405,11 @@ int main(int argc, char **argv) {
       }
 
       if (saveToFile) {
+
+        if(numSnapShots <= 1){
+          mesh->saveDepthToImage(outputDir + "/groundtruth.png");
+        }
+        
         GLubyte buffer[WIDTH * HEIGHT * 3];
         glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGB, GL_UNSIGNED_BYTE, buffer);
 
@@ -438,9 +431,12 @@ int main(int argc, char **argv) {
           break;
         }
         std::string outputFileName =
-            outputDir + "/" + methodName + "/" + "frame" + std::to_string(numSnapShots) + ".png";
+            outputDir + "/" + methodName + "/" + "diff" + std::to_string(numSnapShots) + ".png";
 
         lodepng::encode(outputFileName, flipBuffer, WIDTH, HEIGHT, LCT_RGB, 8U);
+
+        outputFileName = outputDir + "/" + methodName + "/" + "frame" + std::to_string(numSnapShots) + ".png";
+        pcl->saveDepthToImage(outputFileName);
 
         auto mse = frameBufferDiffRenderer.computeMSE();
         auto mae = frameBufferDiffRenderer.computeMAE();

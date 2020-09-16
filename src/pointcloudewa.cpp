@@ -2,20 +2,25 @@
 
 #include <glm/gtc/type_ptr.hpp>
 
+#include "copy.frag.h"
 #include "final.frag.h"
 #include "fullscreenquad.vert.h"
 #include "splat.frag.h"
 #include "splat.vert.h"
 #include "splatcount.frag.h"
 #include "utils.h"
-#include "visibility.vert.h"
 #include "visibility.frag.h"
+#include "visibility.vert.h"
 #include <iostream>
 
 #include "globalstate.h"
 
+#include "lodepng.h"
+
 namespace splatting {
-PointCloudEwa::PointCloudEwa(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudEWA::PointCloudEWA(int fbWidth, int fbHeight) {
+  m_frameBufferWidth = fbWidth;
+  m_frameBufferHeight = fbHeight;
   Point p;
   p.position = {1.0f, 1.0f, -10.0f};
   p.normal = {0.0f, 0.0f, 1.0f};
@@ -28,20 +33,22 @@ PointCloudEwa::PointCloudEwa(int fbWidth, int fbHeight) : m_frameBufferWidth(fbW
   initBuffers();
   initShaderProgram();
 }
-PointCloudEwa::PointCloudEwa(const std::vector<Point> &points, int fbWidth, int fbHeight)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudEWA::PointCloudEWA(const std::vector<Point> &points, int fbWidth, int fbHeight) {
+  m_frameBufferWidth = fbWidth;
+  m_frameBufferHeight = fbHeight;
   m_points = points;
 
   initBuffers();
   initShaderProgram();
 }
-PointCloudEwa::PointCloudEwa(const std::string &filePath, int fbWidth, int fbHeight)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudEWA::PointCloudEWA(const std::string &filePath, int fbWidth, int fbHeight) {
+  m_frameBufferWidth = fbWidth;
+  m_frameBufferHeight = fbHeight;
   m_points = readPLY(filePath);
   initBuffers();
   initShaderProgram();
 }
-PointCloudEwa::~PointCloudEwa() {
+PointCloudEWA::~PointCloudEWA() {
   glDeleteTextures(1, &m_depthAccTexture);
   glDeleteTextures(1, &m_colorAccTexture);
   glDeleteTextures(1, &m_counterTexture);
@@ -54,9 +61,14 @@ PointCloudEwa::~PointCloudEwa() {
 
   glDeleteProgram(m_visibilityPassProgram);
   glDeleteProgram(m_finalPassProgram);
+
+  glDeleteFramebuffers(1, &m_debugFbo);
+  glDeleteTextures(1, &m_debugDepthBuffer);
+  glDeleteTextures(1, &m_debugTexture);
+  glDeleteProgram(m_copyProgram);
 }
 
-void PointCloudEwa::initBuffers() {
+void PointCloudEWA::initBuffers() {
   PointCloud::initBuffers();
 
   glGenTextures(1, &m_depthAccTexture);
@@ -99,9 +111,25 @@ void PointCloudEwa::initBuffers() {
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
   glEnableVertexAttribArray(1);
   glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
+
+  glGenFramebuffers(1, &m_debugFbo);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
+  glGenTextures(1, &m_debugTexture);
+  glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_debugTexture, 0);
+  glGenTextures(1, &m_debugDepthBuffer);
+  glBindTexture(GL_TEXTURE_2D, m_debugDepthBuffer);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT24, m_frameBufferWidth, m_frameBufferHeight);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_debugDepthBuffer, 0);
+
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  glBindVertexArray(0);
 }
 
-void PointCloudEwa::initShaderProgram() {
+void PointCloudEWA::initShaderProgram() {
   PointCloud::initShaderProgram();
 
   auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
@@ -169,13 +197,46 @@ void PointCloudEwa::initShaderProgram() {
   glDetachShader(m_finalPassProgram, fragmentShader);
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
+
+  vertexShader = glCreateShader(GL_VERTEX_SHADER);
+  vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
+  vertexSource = vertexSourceStr.c_str();
+  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
+  glCompileShader(vertexShader);
+  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
+    throw std::runtime_error("Vertex shader compilation failed");
+  }
+
+  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+  fragmentSourceStr = std::string(COPY_FRAG_STR);
+  fragmentSource = fragmentSourceStr.c_str();
+  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
+  glCompileShader(fragmentShader);
+  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
+    throw std::runtime_error("Fragment shader compilation failed");
+  }
+
+  m_copyProgram = glCreateProgram();
+  glAttachShader(m_copyProgram, vertexShader);
+  glAttachShader(m_copyProgram, fragmentShader);
+
+  glLinkProgram(m_copyProgram);
+
+  if (!checkProgram(m_copyProgram)) {
+    throw std::runtime_error("Shader program linking failed");
+  }
+
+  glDetachShader(m_copyProgram, vertexShader);
+  glDetachShader(m_copyProgram, fragmentShader);
+  glDeleteShader(vertexShader);
+  glDeleteShader(fragmentShader);
 }
 
-std::string PointCloudEwa::getVertexShaderSource() const { return SPLAT_VERT_STR; }
+std::string PointCloudEWA::getVertexShaderSource() const { return SPLAT_VERT_STR; }
 
-std::string PointCloudEwa::getFragmentShaderSource() const { return SPLATCOUNT_FRAG_STR; }
+std::string PointCloudEWA::getFragmentShaderSource() const { return SPLATCOUNT_FRAG_STR; }
 
-void PointCloudEwa::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const {
+void PointCloudEWA::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const {
   PointCloud::setUniformVariables(modelview, projection);
 
   glUseProgram(m_visibilityPassProgram);
@@ -193,7 +254,7 @@ void PointCloudEwa::setUniformVariables(const glm::mat4 &modelview, const glm::m
   glUniform1i(counterLoc, 2);
 }
 
-void PointCloudEwa::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
+void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
 
@@ -218,8 +279,8 @@ void PointCloudEwa::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
   glDepthMask(GL_TRUE);
   glDisable(GL_BLEND);
-  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
-  glClear(GL_COLOR_BUFFER_BIT);
+  glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);
 
@@ -235,7 +296,49 @@ void PointCloudEwa::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
+  // ------------- Debug Copy ------------------------
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  glUseProgram(m_copyProgram);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+  glDrawArrays(GL_TRIANGLES, 0, 6);
+
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);
+}
+
+void PointCloudEWA::saveDepthToImage(const std::string &filename) {
+  float *buffer = new float[WIDTH * HEIGHT];
+  float *flipBuffer = new float[WIDTH * HEIGHT];
+  unsigned char *byteBuffer = new unsigned char[WIDTH * HEIGHT * 2]; // 16 bit
+
+  glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+  glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, buffer);
+  glBindTexture(GL_TEXTURE_2D, 0);
+
+#pragma omp parallel for
+  for (int row = 0; row < HEIGHT; row++) {
+    memcpy(&flipBuffer[row * WIDTH], &buffer[(HEIGHT - row - 1) * WIDTH], WIDTH * sizeof(float));
+  }
+
+#pragma omp parallel for
+  for (int j = 0; j < WIDTH * HEIGHT; j++) {
+    float d = flipBuffer[j];
+
+    d *= 5000.0f;
+
+    uint16_t bytes = d;
+    unsigned char lsb = bytes & 0xff;
+    unsigned char msb = bytes >> 8;
+    byteBuffer[2 * j + 0] = msb;
+    byteBuffer[2 * j + 1] = lsb;
+  }
+
+  lodepng::encode(filename, byteBuffer, WIDTH, HEIGHT, LCT_GREY, 16U);
+
+  delete[] buffer;
+  delete[] flipBuffer;
+  delete[] byteBuffer;
 }
 } // namespace splatting

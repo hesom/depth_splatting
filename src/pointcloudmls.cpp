@@ -11,10 +11,14 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
 
+#include "lodepng.h"
+
 #include "globalstate.h"
 
 namespace splatting {
-PointCloudMLS::PointCloudMLS(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudMLS::PointCloudMLS(int fbWidth, int fbHeight) {
+  m_frameBufferWidth = fbWidth;
+  m_frameBufferHeight = fbHeight;
   Point p;
   p.position = {1.0f, 1.0f, -10.0f};
   p.normal = {0.0f, 0.0f, 1.0f};
@@ -27,15 +31,17 @@ PointCloudMLS::PointCloudMLS(int fbWidth, int fbHeight) : m_frameBufferWidth(fbW
   initBuffers();
   initShaderProgram();
 }
-PointCloudMLS::PointCloudMLS(const std::vector<Point> &points, int fbWidth, int fbHeight)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudMLS::PointCloudMLS(const std::vector<Point> &points, int fbWidth, int fbHeight) {
+  m_frameBufferWidth = fbWidth;
+  m_frameBufferHeight = fbHeight;
   m_points = points;
 
   initBuffers();
   initShaderProgram();
 }
-PointCloudMLS::PointCloudMLS(const std::string &filePath, int fbWidth, int fbHeight)
-    : m_frameBufferWidth(fbWidth), m_frameBufferHeight(fbHeight) {
+PointCloudMLS::PointCloudMLS(const std::string &filePath, int fbWidth, int fbHeight) {
+  m_frameBufferWidth = fbWidth;
+  m_frameBufferHeight = fbHeight;
   m_points = readPLY(filePath);
   initBuffers();
   initShaderProgram();
@@ -289,7 +295,7 @@ void PointCloudMLS::decrementIterationVis() {
   glUseProgram(0);
 }
 
-void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projection) const {
+void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
   glEnable(GL_CULL_FACE);
   glDisable(GL_STENCIL_TEST);
 
@@ -345,5 +351,39 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   // Cleanup
   glDepthMask(GL_TRUE);
   glDisable(GL_CULL_FACE);
+}
+
+void PointCloudMLS::saveDepthToImage(const std::string &filename) {
+  float *buffer = new float[WIDTH * HEIGHT];
+  float *flipBuffer = new float[WIDTH * HEIGHT];
+  unsigned char *byteBuffer = new unsigned char[WIDTH * HEIGHT * 2]; // 16 bit
+
+  glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+  glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, buffer);
+  glBindTexture(GL_TEXTURE_2D, 0);
+
+#pragma omp parallel for
+  for (int row = 0; row < HEIGHT; row++) {
+    memcpy(&flipBuffer[row * WIDTH], &buffer[(HEIGHT - row - 1) * WIDTH], WIDTH * sizeof(float));
+  }
+
+#pragma omp parallel for
+  for (int j = 0; j < WIDTH * HEIGHT; j++) {
+    float d = flipBuffer[j];
+
+    d *= 5000.0f;
+
+    uint16_t bytes = d;
+    unsigned char lsb = bytes & 0xff;
+    unsigned char msb = bytes >> 8;
+    byteBuffer[2 * j + 0] = msb;
+    byteBuffer[2 * j + 1] = lsb;
+  }
+
+  lodepng::encode(filename, byteBuffer, WIDTH, HEIGHT, LCT_GREY, 16U);
+
+  delete[] buffer;
+  delete[] flipBuffer;
+  delete[] byteBuffer;
 }
 } // namespace splatting

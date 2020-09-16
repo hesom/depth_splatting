@@ -20,6 +20,13 @@ struct alignas(16) Point {
 };
 
 class PointCloud : public IRenderable {
+private:
+  GLuint m_saveFbo;
+  GLuint m_saveDepthTexture;
+  GLuint m_saveColorTexture;
+  glm::mat4 m_lastModelview;
+  glm::mat4 m_lastProjection;
+
 protected:
   std::vector<Point> m_points;
   GLuint m_vbo{};
@@ -28,6 +35,9 @@ protected:
   const float radius = 1.0f;
   GLuint m_vao{};
   GLuint m_program{};
+  int m_frameBufferWidth;
+  int m_frameBufferHeight;
+
   virtual void initBuffers();
   virtual void initShaderProgram();
   virtual std::string getVertexShaderSource() const;
@@ -38,8 +48,9 @@ protected:
 
 public:
   PointCloud();
-  PointCloud(const std::vector<Point> &points);
-  PointCloud(const std::string &filePath);
+  PointCloud(int fbWidth, int fbHeight);
+  PointCloud(const std::vector<Point> &points, int fbWidth, int fbHeight);
+  PointCloud(const std::string &filePath, int fbWidth, int fbHeight);
   virtual ~PointCloud();
 
   auto getPoints() const { return m_points; }
@@ -49,6 +60,7 @@ public:
     m_points = std::vector<Point>(points.begin(), points.end());
   }
 
-  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) const override;
+  virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) override;
+  virtual void saveDepthToImage(const std::string &filename) override;
 };
 } // namespace splatting
