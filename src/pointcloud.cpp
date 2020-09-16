@@ -36,9 +36,6 @@ PointCloud::PointCloud(int fbWidth, int fbHeight) : m_frameBufferWidth(fbWidth),
   p.radius = 1.0f;
 
   m_points = {p};
-
-  initBuffers();
-  initShaderProgram();
 }
 
 PointCloud::PointCloud(const std::vector<Point> &points, int fbWidth, int fbHeight)
