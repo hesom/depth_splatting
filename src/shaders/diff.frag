@@ -11,7 +11,7 @@ uniform int viewportHeight;
 
 out vec4 fcolor;
 
-const float scale = 1.0/(1e-3);
+const float scale = 1.0/(2e-2);
 
 void main() {
   vec2 pos = gl_FragCoord.xy / vec2(viewportWidth, viewportHeight);
