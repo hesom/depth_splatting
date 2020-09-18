@@ -30,7 +30,7 @@ private:
   glm::vec3* m_devTexture;
   glm::vec3* m_devSmoothedTexture;
 
-  void launchBilateralFilter();
+  void launchBilateralFilter(glm::vec3* devTexture, glm::vec3* smoothedTexture, int w, int h);
 
 public:
   Simulator();

@@ -133,7 +133,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       std::normal_distribution<float> distribution_z(0.0f, sigma_z);
 
       glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
-      glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), v, glm::vec3(0.0f, 0.0f, 1.0f)));
+      glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), v, glm::vec3(0.0f, 1.0f, 0.0f)));
 
       sigma = sigma * sigma;
 
@@ -151,6 +151,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       covariance2.x = sigma[0][1];
       covariance2.y = sigma[0][2];
       covariance2.z = sigma[1][2];
+
+      // covariance1 = float4{minUncertainty, minUncertainty, minUncertainty, 0};
+      // covariance2 = float4{0, 0, 0, 0};
 
       covariance1.w = minUncertainty;
       covariance2.w = maxUncertainty;
@@ -176,8 +179,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   }
 
   checkCudaErrors(cudaMemcpy(m_devTexture, vPos.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchBilateralFilter();
-  float smoothImg[WIDTH][HEIGHT];
+  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT);
   checkCudaErrors(
       cudaMemcpy(vPosSmooth.data(), m_devSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
@@ -206,7 +208,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
   // finally fill up points vector
   std::uniform_real_distribution<float> uniform(0, 1);
-#pragma omp parallel for reduction(merge2: points)
+#pragma omp parallel for reduction(merge2 : points)
   for (int i = 0; i < HEIGHT; i++) {
     if (i == 0 || i == HEIGHT - 1)
       continue;
@@ -260,67 +262,70 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 #pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
-  std::vector<unsigned char> imageVecBytes;
-  unsigned int width, height;
-  auto error = lodepng::decode(imageVecBytes, width, height, filePath, LCT_GREY, 16U);
-  if (error) {
-    throw std::runtime_error("Could not load depth image");
-  }
 
-  std::vector<float> imageVecFloat(imageVecBytes.size() / 2);
+  std::vector<unsigned char> rawDepth;
+  unsigned int w, h;
+  lodepng::decode(rawDepth, w, h, filePath, LCT_GREY, 16U);
 
+  const float fx = intrinsics[0][0];
+  const float fy = intrinsics[1][1];
+  const float cx = intrinsics[0][2];
+  const float cy = intrinsics[1][2];
+
+  std::vector<std::pair<unsigned char, unsigned char>> bytePairs(rawDepth.size() / 2);
 #pragma omp parallel for
-  for (int i = 0; i < imageVecBytes.size(); i += 2) {
-    uint16_t msb = static_cast<uint16_t>(imageVecBytes[i]) << 8;
-    uint16_t lsb = static_cast<uint16_t>(imageVecBytes[i + 1]);
-
-    uint16_t pixel_16 = msb + lsb;
-
-    float pixel_f = static_cast<float>(pixel_16);
-
-    imageVecFloat[i / 2] = pixel_f / scale;
+  for (int i = 0; i < rawDepth.size(); i += 2) {
+    char msb = rawDepth.at(i);
+    char lsb = rawDepth.at(i + 1);
+    bytePairs.at(i / 2) = std::make_pair(msb, lsb);
   }
 
-  float fx = intrinsics[0][0];
-  float fy = intrinsics[1][1];
-  float cx = intrinsics[0][2];
-  float cy = intrinsics[1][2];
+  float depthImg[HEIGHT][WIDTH];
 
-  // backprojection
-  std::vector<glm::vec3> vPos;
-  std::vector<glm::vec3> vNormal(width * height);
-  std::vector<glm::vec3> vPosSmooth(width * height);
-  std::vector<float4> covariances1(width * height);
-  std::vector<float4> covariances2(width * height);
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+      uint16_t msb = static_cast<uint16_t>(bytePairs.at(i).first) << 8;
+      uint16_t lsb = static_cast<uint16_t>(bytePairs.at(i).second);
 
-#pragma omp parallel for reduction(merge3 : vPos)
-  for (int i = 0; i < imageVecFloat.size(); i++) {
-    float d = imageVecFloat[i];
-    float x = static_cast<float>(i % width) + 0.5f;
-    float y = static_cast<float>(i / width) + 0.5f;
-
-    glm::vec3 p;
-    p.z = d;
-    p.x = (x - cx) * d / fx;
-    p.y = (y - cy) * d / fy;
-
-    if (d > 0 && d < 8.0) {
-      vPos.push_back(p);
-    } else {
-      vPos.push_back(glm::vec3(0));
+      uint16_t pixel = msb + lsb;
+      depthImg[i][j] = static_cast<float>(pixel)/scale;
     }
   }
 
-#pragma omp parallel for
-  for (int i = 0; i < width; i++) {
-    for (int j = 0; j < height; j++) {
-      auto v = vPos.at(j * width + i);
-      float z = std::max(glm::length(v), 0.8f);
+  std::vector<glm::vec3> vPos(w * h);
+  std::vector<glm::vec3> vPosSmooth(w * h);
+  std::vector<glm::vec3> vNormal(w * h);
+  std::vector<float4> covariances1(w * h);
+  std::vector<float4> covariances2(w * h);
+
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+      const float x = static_cast<float>(j) + 0.5f;
+      const float y = static_cast<float>(i) + 0.5f;
+      const float d = depthImg[i][j];
+
+      glm::vec3 p;
+      p.z = d;
+      p.x = (x - cx) * d / fx;
+      p.y = (y - cy) * d / fy;
+
+      if (d > 0.0f && d < 8.0f) {
+        vPos.at(j * h + i) = p;
+      } else {
+        vPos.at(j * h + i) = glm::vec3(0);
+      }
+    }
+  }
+
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+      auto v = vPos.at(j * h + i);
+      float z = std::max(glm::length(v), 0.5f);
       float sigma_L = (abs(z) / 528.0f) * 0.8f;
       float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
 
       glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
-      glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), v, glm::vec3(0.0f, 0.0f, 1.0f)));
+      glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), v, glm::vec3(0.0f, 1.0f, 0.0f)));
 
       sigma = sigma * sigma;
 
@@ -342,31 +347,38 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       covariance1.w = minUncertainty;
       covariance2.w = maxUncertainty;
 
-      covariances1.at(j * width + i) = (covariance1);
-      covariances2.at(j * width + i) = (covariance2);
+      covariances1.at(j * HEIGHT + i) = (covariance1);
+      covariances2.at(j * HEIGHT + i) = (covariance2);
+
+      if (v.x == 0 && v.y == 0 && v.z == 0) {
+        vPos.at(j * HEIGHT + i) == glm::vec3(0.0f);
+        continue;
+      } else {
+        vPos.at(j * HEIGHT + i) = v;
+      }
     }
   }
+
   glm::vec3 *devTexture;
   glm::vec3 *devSmoothedTexture;
-  cudaMalloc(&devTexture, sizeof(glm::vec3) * width * height);
-  cudaMalloc(&devSmoothedTexture, sizeof(glm::vec3) * width * height);
-  checkCudaErrors(cudaMemcpy(devTexture, vPos.data(), sizeof(glm::vec3) * width * height, cudaMemcpyHostToDevice));
-  launchBilateralFilter();
-  float smoothImg[width][height];
-  checkCudaErrors(
-      cudaMemcpy(vPosSmooth.data(), devSmoothedTexture, sizeof(glm::vec3) * width * height, cudaMemcpyDeviceToHost));
 
-// normal estimation
-#pragma omp parallel for
-  for (int i = 0; i < width; i++) {
-    for (int j = 0; j < height; j++) {
-      vNormal.at(j * width + i) = glm::vec3(0.0f);
+  cudaMalloc(&devTexture, sizeof(glm::vec3) * w * h);
+  cudaMalloc(&devSmoothedTexture, sizeof(glm::vec3) * w * h);
 
-      if (i + 1 == width || j + 1 == height)
+  checkCudaErrors(cudaMemcpy(devTexture, vPos.data(), sizeof(glm::vec3) * w * h, cudaMemcpyHostToDevice));
+  launchBilateralFilter(devTexture, devSmoothedTexture, w, h);
+  checkCudaErrors(cudaMemcpy(vPosSmooth.data(), devSmoothedTexture, sizeof(glm::vec3) * w * h, cudaMemcpyDeviceToHost));
+
+  // normal estimation
+  for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+      vNormal.at(j * h + i) = glm::vec3(0.0f);
+
+      if (i + 1 == h || j + 1 == w)
         continue;
-      auto v00 = vPosSmooth.at(j * width + i);
-      auto v01 = vPosSmooth.at((j + 1) * width + i);
-      auto v10 = vPosSmooth.at(j * width + i + 1);
+      auto v00 = vPosSmooth.at(j * h + i);
+      auto v01 = vPosSmooth.at((j + 1) * h + i);
+      auto v10 = vPosSmooth.at(j * h + 1);
 
       bool valid00 = !glm::all(glm::equal(v00, glm::vec3(0)));
       bool valid01 = !glm::all(glm::equal(v01, glm::vec3(0)));
@@ -374,30 +386,30 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
       if (valid00 && valid01 && valid10) {
         auto n = glm::cross(v01 - v00, v10 - v00);
-        vNormal.at(j * width + i) = glm::normalize(n);
+        vNormal.at(j * h + i) = glm::normalize(n);
+      } else {
+        vNormal.at(j * h + i) = glm::vec3(0);
       }
     }
   }
 
-  // finally fill up points vector
   std::vector<Point> points;
-#pragma omp parallel for reduction(merge2 : points)
-  for (int i = 0; i < width; i++) {
-    if (i == 0 || i == width - 1)
+
+  // fill up points vector
+  for (int i = 0; i < h; i++) {
+    if (i == 0 || i == h - 1)
       continue;
-    for (int j = 0; j < height; j++) {
-      if (j == 0 || j == height - 1)
+    for (int j = 0; j < w; j++) {
+      if (j == 0 || j == w - 1)
         continue;
-      auto v = vPos.at(j * width + i);
+      auto v = vPos.at(j * h + i);
 
       auto length = glm::length(v);
       if (length <= NEAR || length >= FAR)
         continue;
-      auto n = vNormal.at(j * width + i);
-      // n = glm::vec3(0.0, 0.0, 1.0);
+      auto n = vNormal.at(j * HEIGHT + i);
 
       float meanFocal = (FX + FY) / 2.0f;
-
       float radius = glm::root_two<float>() * (abs(v.z) / meanFocal);
       float radius_n = radius;
       radius_n = radius_n / abs(n.z);
@@ -412,10 +424,11 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       p.position = float4{wp.x, wp.y, wp.z, 1.0f};
       p.normal = float4{wn.x, wn.y, wn.z, 0.0f};
       p.confidence = 1;
-      p.covariance1 = covariances1.at(j * width + i);
-      p.covariance2 = covariances2.at(j * width + i);
+      p.covariance1 = covariances1.at(j * HEIGHT + i);
+      p.covariance2 = covariances2.at(j * HEIGHT + i);
       p.radius = radius;
-      p.color = float4{1.0, 1.0, 1.0, 1.0};
+      p.color = float4{1.0f, 0.0f, 0.0f, 1.0f};
+
       if (v.x == 0 && v.y == 0 && v.z == 0) {
         continue;
       }
@@ -426,9 +439,6 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       points.push_back(p);
     }
   }
-
-  cudaFree(devTexture);
-  cudaFree(devSmoothedTexture);
 
   return points;
 }

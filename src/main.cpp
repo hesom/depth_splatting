@@ -266,7 +266,8 @@ int main(int argc, char **argv) {
     Simulator sim;
 
     glm::mat3 intrinsics = glm::mat3(525.0f, 0.0f, 319.5f, 0.0f, 525.0f, 239.5f, 0.0f, 0.0f, 1.0f);
-    //pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/test.png", glm::mat3(1), intrinsics), WIDTH, HEIGHT);
+    pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/test.png", glm::mat3(1), intrinsics), WIDTH, HEIGHT);
+    std::cout << pcl->size() << std::endl;
 
     int numSnapShots = 0;
     Camera snapShotPos = Camera(camera);
