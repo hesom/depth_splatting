@@ -105,9 +105,14 @@ target_link_libraries(${targetname}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE args
+    )
+    
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+target_link_libraries(${targetname}
     PRIVATE stdc++fs
     PRIVATE OpenMP::OpenMP_CXX
 )
+endif()
 
 # ---------------- UNIT TESTS -----------------------
 set(unit_test_name run_unit_tests)
@@ -115,6 +120,8 @@ add_executable(${unit_test_name}
     tests/tests.cpp
     src/pointcloud.cpp
     src/glad.c
+    src/lodepng.cpp
+    src/globalstate.cpp
     )
 set_target_properties(${unit_test_name} PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -129,6 +136,7 @@ target_include_directories(${unit_test_name}
     PRIVATE src
     PRIVATE ${GENERATED_HEADER_DIR}
     PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
+    PRIVATE ${LIB_ROOT_DIR}/eigen
 )
 target_compile_definitions(${unit_test_name} PRIVATE GLFW_INCLUDE_NONE)
 target_link_libraries(${unit_test_name}

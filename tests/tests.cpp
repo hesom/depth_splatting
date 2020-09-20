@@ -59,7 +59,7 @@ TEST_F(GLTest, CorrectNumOfPoints) {
   p.confidence = 0.0f;
   p.radius = 0.0f;
 
-  PointCloud pcl({p});
+  PointCloud pcl({p}, 640, 480);
 
   EXPECT_EQ(pcl.getPoints().size(), 1);
 }
@@ -72,7 +72,7 @@ TEST_F(GLTest, NoRenderError) {
 }
 
 TEST_F(GLTest, PCLoadFromFile) {
-  PointCloud pcl("../models/scene0_anim2.ply");
+  PointCloud pcl("../models/scene0_anim2.ply", 640, 480);
   EXPECT_GT(pcl.getPoints().size(), 1);
-  EXPECT_ANY_THROW(PointCloud pcl2("notexisting"));
+  EXPECT_ANY_THROW(PointCloud pcl2("notexisting", 640, 480));
 }

@@ -2,6 +2,7 @@
 #define _USE_MATH_DEFINES
 
 // system headers
+#define _SILENCE_EXPERIMENTAL_FILESYSTEM_DEPRECATION_WARNING
 #include <experimental/filesystem>
 #include <fstream>
 #include <iostream>
@@ -52,8 +53,11 @@ void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum 
                             const char *message, const void *userParam);
 
 int main(int argc, char **argv) {
+
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
+
+  std::cout << fs::current_path() << std::endl;
 
   args::ArgumentParser parser("Splatting research program");
   args::Group method(parser, "Specify the rendering method", args::Group::Validators::AtMostOne);
@@ -217,7 +221,6 @@ int main(int argc, char **argv) {
 #endif
 
   glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-
   glViewport(0, 0, WIDTH, HEIGHT);
   {
     auto plyPath = path.Get();
@@ -237,6 +240,7 @@ int main(int argc, char **argv) {
     }
 
     std::unique_ptr<IRenderable> mesh;
+
 
     if (experimentName.Get() == "sphere") {
       mesh = std::make_unique<Sphere>(100, 100);
@@ -411,10 +415,10 @@ int main(int argc, char **argv) {
           mesh->saveDepthToImage(outputDir + "/groundtruth.png");
         }
         
-        GLubyte buffer[WIDTH * HEIGHT * 3];
+        GLubyte* buffer = new GLubyte[WIDTH * HEIGHT * 3];
         glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGB, GL_UNSIGNED_BYTE, buffer);
 
-        GLubyte flipBuffer[WIDTH * HEIGHT * 3];
+        GLubyte* flipBuffer = new GLubyte[WIDTH * HEIGHT * 3];
         for (int row = 0; row < HEIGHT; row++) {
           memcpy(&flipBuffer[row * WIDTH * 3], &buffer[(HEIGHT - row - 1) * WIDTH * 3], WIDTH * 3);
         }
@@ -446,6 +450,9 @@ int main(int argc, char **argv) {
         if (csvResult.is_open()) {
           csvResult << methodName << "," << numSnapShots << "," << mae << "," << rmse << "\n";
         }
+
+        delete[] buffer;
+        delete[] flipBuffer;
 
         saveToFile = false;
       }

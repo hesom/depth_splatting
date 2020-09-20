@@ -9,6 +9,7 @@
 #include <cuda_runtime.h>
 #include <glm/gtc/constants.hpp>
 #include <iostream>
+#include <ctime>
 
 #include "lodepng.h"
 
@@ -50,7 +51,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 #pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
-  float depthImg[HEIGHT][WIDTH];
+  float* depthImg = new float[WIDTH * HEIGHT];
 
   glm::mat4 m(0.0f);
   m[0][0] = 2.0f * FX / WIDTH;
@@ -99,7 +100,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
     for (int j = 0; j < WIDTH; j++) {
       float x = static_cast<float>(j) + 0.5f;
       float y = static_cast<float>(i) + 0.5f;
-      float d = depthImg[i][j];
+      float d = depthImg[i*WIDTH + j];
       glm::vec3 ndcPos;
       ndcPos.x = (2.0f * x) / WIDTH - 1.0f;
       ndcPos.y = (2.0f * y) / HEIGHT - 1.0f;
@@ -166,7 +167,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       covariances2.at(j * HEIGHT + i) = (covariance2);
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
-        vPos.at(j * HEIGHT + i) == glm::vec3(0.0f);
+        vPos.at(j * HEIGHT + i) = glm::vec3(0.0f);
         continue;
       }
 
@@ -254,6 +255,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       points.push_back(p);
     }
   }
+
+  delete[] depthImg;
   return points;
 }
 
@@ -280,7 +283,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
     bytePairs.at(i / 2) = std::make_pair(msb, lsb);
   }
 
-  float depthImg[HEIGHT][WIDTH];
+  float *depthImg = new float[h*w];
 
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
@@ -288,7 +291,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       uint16_t lsb = static_cast<uint16_t>(bytePairs.at(i).second);
 
       uint16_t pixel = msb + lsb;
-      depthImg[i][j] = static_cast<float>(pixel)/scale;
+      depthImg[i*w +j] = static_cast<float>(pixel)/scale;
     }
   }
 
@@ -302,7 +305,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
     for (int j = 0; j < w; j++) {
       const float x = static_cast<float>(j) + 0.5f;
       const float y = static_cast<float>(i) + 0.5f;
-      const float d = depthImg[i][j];
+      const float d = depthImg[i*w + j];
 
       glm::vec3 p;
       p.z = d;
@@ -351,7 +354,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       covariances2.at(j * HEIGHT + i) = (covariance2);
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
-        vPos.at(j * HEIGHT + i) == glm::vec3(0.0f);
+        vPos.at(j * HEIGHT + i) = glm::vec3(0.0f);
         continue;
       } else {
         vPos.at(j * HEIGHT + i) = v;
@@ -440,6 +443,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
     }
   }
 
+  delete[] depthImg;
   return points;
 }
 

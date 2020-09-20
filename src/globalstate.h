@@ -2,14 +2,14 @@
 #include <glad/glad.h>
 
 // camera parameters
-const int WIDTH = 640;
-const int HEIGHT = 480;
-const float FX = 528.0f;
-const float FY = 528.0f;
-const float CX = WIDTH / 2.0f;
-const float CY = HEIGHT / 2.0f;
-static const float NEAR = 0.01f;
-static const float FAR = 8.0f;
+inline constexpr int WIDTH = 640;
+inline constexpr int HEIGHT = 480;
+inline constexpr float FX = 528.0f;
+inline constexpr float FY = 528.0f;
+inline constexpr float CX = WIDTH / 2.0f;
+inline constexpr float CY = HEIGHT / 2.0f;
+inline constexpr float NEAR = 0.01f;
+inline constexpr float FAR = 8.0f;
 
 extern GLuint g_renderTarget;
 
