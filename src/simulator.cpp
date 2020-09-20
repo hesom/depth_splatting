@@ -266,7 +266,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 #pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 
-  std::vector<unsigned char> rawDepth;
+  std::vector<uint8_t> rawDepth;
   unsigned int w, h;
   lodepng::decode(rawDepth, w, h, filePath, LCT_GREY, 16U);
 
@@ -275,11 +275,11 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   const float cx = intrinsics[0][2];
   const float cy = intrinsics[1][2];
 
-  std::vector<std::pair<unsigned char, unsigned char>> bytePairs(rawDepth.size() / 2);
+  std::vector<std::pair<uint8_t, uint8_t>> bytePairs(rawDepth.size() / 2);
 #pragma omp parallel for
   for (int i = 0; i < rawDepth.size(); i += 2) {
-    char msb = rawDepth.at(i);
-    char lsb = rawDepth.at(i + 1);
+    uint8_t msb = rawDepth.at(i);
+    uint8_t lsb = rawDepth.at(i + 1);
     bytePairs.at(i / 2) = std::make_pair(msb, lsb);
   }
 
@@ -287,11 +287,11 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
-      uint16_t msb = static_cast<uint16_t>(bytePairs.at(i).first) << 8;
-      uint16_t lsb = static_cast<uint16_t>(bytePairs.at(i).second);
+      uint16_t msb = static_cast<uint16_t>(bytePairs.at(i*w + j).first) << 8;
+      uint16_t lsb = static_cast<uint16_t>(bytePairs.at(i*w + j).second);
 
       uint16_t pixel = msb + lsb;
-      depthImg[i*w +j] = static_cast<float>(pixel)/scale;
+      depthImg[i*w +j] = static_cast<float>(pixel) / scale;
     }
   }
 
@@ -303,8 +303,8 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
-      const float x = static_cast<float>(j) + 0.5f;
-      const float y = static_cast<float>(i) + 0.5f;
+      const float x = w - static_cast<float>(j) + 0.5f;
+      const float y = h - static_cast<float>(i) + 0.5f;
       const float d = depthImg[i*w + j];
 
       glm::vec3 p;
@@ -313,16 +313,16 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       p.y = (y - cy) * d / fy;
 
       if (d > 0.0f && d < 8.0f) {
-        vPos.at(j * h + i) = p;
+        vPos.at(i * w + j) = p;
       } else {
-        vPos.at(j * h + i) = glm::vec3(0);
+        vPos.at(i * w + j) = glm::vec3(0);
       }
     }
   }
 
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
-      auto v = vPos.at(j * h + i);
+      auto v = vPos.at(i * w + j);
       float z = std::max(glm::length(v), 0.5f);
       float sigma_L = (abs(z) / 528.0f) * 0.8f;
       float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
@@ -350,14 +350,14 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       covariance1.w = minUncertainty;
       covariance2.w = maxUncertainty;
 
-      covariances1.at(j * HEIGHT + i) = (covariance1);
-      covariances2.at(j * HEIGHT + i) = (covariance2);
+      covariances1.at(i * w + j) = (covariance1);
+      covariances2.at(i * w + j) = (covariance2);
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
-        vPos.at(j * HEIGHT + i) = glm::vec3(0.0f);
+        vPos.at(i * w + j) = glm::vec3(0.0f);
         continue;
       } else {
-        vPos.at(j * HEIGHT + i) = v;
+        vPos.at(i * w + j) = v;
       }
     }
   }
@@ -375,23 +375,28 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   // normal estimation
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
-      vNormal.at(j * h + i) = glm::vec3(0.0f);
+      vNormal.at(i * w + j) = glm::vec3(0.0f);
 
       if (i + 1 == h || j + 1 == w)
         continue;
-      auto v00 = vPosSmooth.at(j * h + i);
-      auto v01 = vPosSmooth.at((j + 1) * h + i);
-      auto v10 = vPosSmooth.at(j * h + 1);
+      auto v00 = vPosSmooth.at(i * w + j);
+      auto v01 = vPosSmooth.at((i + 1) * w + j);
+      auto v10 = vPosSmooth.at(i * w + j + 1);
 
       bool valid00 = !glm::all(glm::equal(v00, glm::vec3(0)));
       bool valid01 = !glm::all(glm::equal(v01, glm::vec3(0)));
       bool valid10 = !glm::all(glm::equal(v10, glm::vec3(0)));
 
       if (valid00 && valid01 && valid10) {
-        auto n = glm::cross(v01 - v00, v10 - v00);
-        vNormal.at(j * h + i) = glm::normalize(n);
+        auto n = glm::normalize(glm::cross(v01 - v00, v10 - v00));
+
+        if(glm::dot(n, glm::vec3(0, 0, -1)) < 0){
+          n = -n;
+        }
+
+        vNormal.at(i * w + j) = n;
       } else {
-        vNormal.at(j * h + i) = glm::vec3(0);
+        vNormal.at(i * w + j) = glm::vec3(0);
       }
     }
   }
@@ -405,12 +410,12 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
     for (int j = 0; j < w; j++) {
       if (j == 0 || j == w - 1)
         continue;
-      auto v = vPos.at(j * h + i);
+      auto v = vPos.at(i * w + j);
 
       auto length = glm::length(v);
       if (length <= NEAR || length >= FAR)
         continue;
-      auto n = vNormal.at(j * HEIGHT + i);
+      auto n = vNormal.at(i * w + j);
 
       float meanFocal = (FX + FY) / 2.0f;
       float radius = glm::root_two<float>() * (abs(v.z) / meanFocal);
