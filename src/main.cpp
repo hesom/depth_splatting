@@ -89,7 +89,8 @@ int main(int argc, char **argv) {
   std::string outputDir = "./results/" + experimentName.Get();
   fs::create_directories(outputDir);
   fs::create_directories(outputDir + "/" + basic.Name());
-  fs::create_directories(outputDir + "/" + ewa.Name());
+  fs::create_directories(outputDir + "/" + ewa.Name()) + "_anisotropic";
+  fs::create_directories(outputDir + "/" + ewa.Name()) + "_isotropic";
   fs::create_directories(outputDir + "/" + mls.Name());
 
   std::ofstream csvResult;
@@ -236,11 +237,10 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
       currMethod = 2;
     } else {
-      pcl = std::make_unique<PointCloud>(plyPath, WIDTH, HEIGHT);
+      pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT);
     }
 
     std::unique_ptr<IRenderable> mesh;
-
 
     if (experimentName.Get() == "sphere") {
       mesh = std::make_unique<Sphere>(100, 100);
@@ -269,8 +269,10 @@ int main(int argc, char **argv) {
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
     Simulator sim;
 
-    glm::mat3 intrinsics = glm::mat3(525.0f, 0.0f, 319.5f, 0.0f, 525.0f, 239.5f, 0.0f, 0.0f, 1.0f);
-    pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/test.png", glm::mat3(1), intrinsics), WIDTH, HEIGHT);
+    glm::mat3 intrinsics = glm::mat3(363.58, 0.0f, 250.32f,
+                                    0.0f, 363.53f, 212.55f,
+                                    0.0f, 0.0f, 1.0f);
+    pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png", glm::mat3(1), intrinsics), WIDTH, HEIGHT);
     std::cout << pcl->size() << std::endl;
 
     int numSnapShots = 0;
@@ -432,7 +434,7 @@ int main(int argc, char **argv) {
           methodName = ewa.Name();
           break;
         case 2:
-          methodName = mls.Name();
+          methodName = g_anisotropic ? mls.Name() + "_anisotropic" : mls.Name() + "_isotropic";
           break;
         }
         std::string outputFileName =
