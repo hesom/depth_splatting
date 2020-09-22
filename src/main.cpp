@@ -16,6 +16,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/transform.hpp>
+#include <glm/gtx/quaternion.hpp>
 #include <tinyply.h>
 
 // internal headers
@@ -73,7 +74,7 @@ int main(int argc, char **argv) {
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
                                            std::string("./models/scene0_anim2.camera"));
   args::ValueFlag<std::string> experimentName(arguments, "experiment", "Name of experiment", {"experiment"},
-                                              std::string("fireplace_room"));
+                                              std::string("desk"));
 
   parser.RequireCommand(false);
 
@@ -89,9 +90,9 @@ int main(int argc, char **argv) {
   std::string outputDir = "./results/" + experimentName.Get();
   fs::create_directories(outputDir);
   fs::create_directories(outputDir + "/" + basic.Name());
-  fs::create_directories(outputDir + "/" + ewa.Name()) + "_anisotropic";
-  fs::create_directories(outputDir + "/" + ewa.Name()) + "_isotropic";
-  fs::create_directories(outputDir + "/" + mls.Name());
+  fs::create_directories(outputDir + "/" + ewa.Name());
+  fs::create_directories(outputDir + "/" + mls.Name()+ "_isotropic");
+  fs::create_directories(outputDir + "/" + mls.Name() + "_anisotropic");
 
   std::ofstream csvResult;
   csvResult.open(outputDir + "/errors.csv", std::ios::out);
@@ -272,11 +273,30 @@ int main(int argc, char **argv) {
     glm::mat3 intrinsics = glm::mat3(363.58, 0.0f, 250.32f,
                                     0.0f, 363.53f, 212.55f,
                                     0.0f, 0.0f, 1.0f);
-    auto points = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png", glm::mat3(1), intrinsics);
-    auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.635734.png", glm::mat3(1), intrinsics);
 
-    points.insert(points.end(), std::make_move_iterator(points2.begin()),
-                          std::make_move_iterator(points2.end()));
+    //1.4328 1.3694 -0.3254 0.7608 0.1128 -0.6342 0.0799
+    auto translation = glm::translate(glm::vec3(1.4328f, 1.3694f, -0.3254f));
+    auto rotation = glm::toMat4(glm::quat(0.0799f, 0.7608f, 0.1128f, -0.6342f));
+
+    auto cam = translation * rotation;
+    auto points = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png", coordinateTransform*glm::inverse(cam), intrinsics);
+
+    // 1.0958 1.5543 -0.2509 0.6998 0.2427 -0.6692 0.0601
+    translation = glm::translate(glm::vec3(1.0958f, 1.5543f, -0.2509f));
+    rotation = glm::toMat4(glm::quat(0.0601f, 0.6998f, 0.2427f, -0.6692f));
+    cam = translation * rotation;
+
+    auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915311.968736.png", coordinateTransform*glm::inverse(cam), intrinsics);
+
+
+    // 0.5729 1.1660 -1.5191 -0.1616 -0.1823 0.9629 -0.1157
+    translation = glm::translate(glm::vec3(0.5729f, 1.1660f, -1.5191));
+    rotation = glm::toMat4(glm::quat(-0.1157f, -0.1616f, -0.1823f, 0.9629f));
+    cam = translation * rotation;
+    auto points3 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915326.368745.png", coordinateTransform*glm::inverse(cam), intrinsics);
+
+    points.insert(points.end(), std::make_move_iterator(points3.begin()),
+                          std::make_move_iterator(points3.end()));
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
     std::cout << pcl->size() << std::endl;
 

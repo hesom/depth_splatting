@@ -3,6 +3,7 @@
 #include "globalstate.h"
 #include "utils.h"
 
+#define GLM_FORCE_RADIANS
 #include <glad/glad.h>
 #include <glm/gtx/transform.hpp>
 
@@ -121,15 +122,44 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
     }
   }
 
+  // first normal estimation
+#pragma omp parallel for
+  for (int i = 0; i < HEIGHT; i++) {
+    for (int j = 0; j < WIDTH; j++) {
+      vNormal.at(j * HEIGHT + i) = glm::vec3(0.0f);
+
+      if (i + 1 == HEIGHT || j + 1 == WIDTH)
+        continue;
+      auto v00 = vPos.at(j * HEIGHT + i);
+      auto v01 = vPos.at((j + 1) * HEIGHT + i);
+      auto v10 = vPos.at(j * HEIGHT + i + 1);
+
+      bool valid00 = !glm::all(glm::equal(v00, glm::vec3(0)));
+      bool valid01 = !glm::all(glm::equal(v01, glm::vec3(0)));
+      bool valid10 = !glm::all(glm::equal(v10, glm::vec3(0)));
+
+      if (valid00 && valid01 && valid10) {
+        auto n = glm::cross(v01 - v00, v10 - v00);
+        vNormal.at(j * HEIGHT + i) = glm::normalize(n);
+      }else{
+        vNormal.at(j*HEIGHT + i) = glm::vec3(0.0f);
+      }
+    }
+  }
+
   // add noise
   std::default_random_engine generator;
   generator.seed(std::time(nullptr));
   for (int i = 0; i < HEIGHT; i++) {
     for (int j = 0; j < WIDTH; j++) {
       auto v = vPos.at(j * HEIGHT + i);
+      auto n = vNormal.at(j * HEIGHT + i);
+
+      float theta = glm::degrees(glm::acos(glm::dot(glm::normalize(v), glm::normalize(n))));
+
       float z = std::max(glm::length(v), 0.8f);
-      float sigma_L = (abs(z) / 528.0f) * 0.8f;
-      float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
+      float sigma_L = (abs(z) / 528.0f) * (0.8f + 0.035f*theta/(glm::half_pi<float>() - theta));
+      float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2) + (0.0001f/glm::sqrt(z))*(pow(theta, 2)/pow(glm::half_pi<float>() - theta, 2));
       std::normal_distribution<float> distribution_L(0.0f, sigma_L);
       std::normal_distribution<float> distribution_z(0.0f, sigma_z);
 
@@ -171,6 +201,11 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         continue;
       }
 
+      if(n.x == 0 && n.y == 0 && n.z == 0){
+        vPos.at(j * HEIGHT + i) = glm::vec3(0.0f);
+        continue;
+      }
+
       v.x = v.x + nx;
       v.y = v.y + ny;
       v.z = v.z + nz;
@@ -180,7 +215,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   }
 
   checkCudaErrors(cudaMemcpy(m_devTexture, vPos.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT);
+  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT, 0.2f);
   checkCudaErrors(
       cudaMemcpy(vPosSmooth.data(), m_devSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
@@ -323,8 +358,9 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
       auto v = vPos.at(i * w + j);
-      float z = std::max(glm::length(v), 0.5f);
-      float sigma_L = (abs(z) / 528.0f) * 0.8f;
+      float z = glm::length(v);
+
+      float sigma_L = (abs(z) / 528.0f) * (0.8f);
       float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2);
 
       glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
@@ -369,7 +405,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   cudaMalloc(&devSmoothedTexture, sizeof(glm::vec3) * w * h);
 
   checkCudaErrors(cudaMemcpy(devTexture, vPos.data(), sizeof(glm::vec3) * w * h, cudaMemcpyHostToDevice));
-  launchBilateralFilter(devTexture, devSmoothedTexture, w, h, 0.2f, 1.0f);
+  launchBilateralFilter(devTexture, devSmoothedTexture, w, h, 0.2f, 2.0f);
   checkCudaErrors(cudaMemcpy(vPosSmooth.data(), devSmoothedTexture, sizeof(glm::vec3) * w * h, cudaMemcpyDeviceToHost));
 
   // normal estimation
