@@ -7,13 +7,10 @@
 
 #include "utils.h"
 
-__global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int width, int height) {
+__global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int width, int height, float sigma_space2_inv_half = 0.2, float sigma_color2_inv_half = 0.5) {
 
   int y = blockIdx.x * blockDim.x + threadIdx.x;
   int x = blockIdx.y * blockDim.y + threadIdx.y;
-
-  const float sigma_space2_inv_half = 0.2;
-  const float sigma_color2_inv_half = 0.5;
 
   const int R = 6;
   const int D = R * 2 + 1;
@@ -44,13 +41,13 @@ __global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int w
 }
 
 namespace splatting {
-void Simulator::launchBilateralFilter(glm::vec3* devTexture, glm::vec3* smoothedTexture, int w, int h) {
+void Simulator::launchBilateralFilter(glm::vec3* devTexture, glm::vec3* smoothedTexture, int w, int h, float sigmaSpace, float sigmaColor) {
   size_t blockWidth = (size_t)ceilf(w / 16.0f);
   size_t blockHeight = (size_t)ceilf(h / 16.0f);
   dim3 gridDim(blockWidth, blockHeight, 1);
   dim3 blockDim(16, 16, 1);
 
-  bilateralFilter_kernel<<<gridDim, blockDim>>>(devTexture, smoothedTexture, w, h);
+  bilateralFilter_kernel<<<gridDim, blockDim>>>(devTexture, smoothedTexture, w, h, sigmaSpace, sigmaColor);
 
   checkCudaErrors(cudaPeekAtLastError());
   checkCudaErrors(cudaDeviceSynchronize());

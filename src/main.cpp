@@ -272,7 +272,12 @@ int main(int argc, char **argv) {
     glm::mat3 intrinsics = glm::mat3(363.58, 0.0f, 250.32f,
                                     0.0f, 363.53f, 212.55f,
                                     0.0f, 0.0f, 1.0f);
-    pcl = std::make_unique<PointCloud>(sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png", glm::mat3(1), intrinsics), WIDTH, HEIGHT);
+    auto points = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png", glm::mat3(1), intrinsics);
+    auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.635734.png", glm::mat3(1), intrinsics);
+
+    points.insert(points.end(), std::make_move_iterator(points2.begin()),
+                          std::make_move_iterator(points2.end()));
+    pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
     std::cout << pcl->size() << std::endl;
 
     int numSnapShots = 0;

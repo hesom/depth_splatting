@@ -261,7 +261,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 }
 
 std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath, const glm::mat4 &extrinsics,
-                                                     const glm::mat3 &intrinsics, float scale) {
+                                                     const glm::mat3 &intrinsics, float scale, float offset) {
 #pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
@@ -291,7 +291,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       uint16_t lsb = static_cast<uint16_t>(bytePairs.at(i*w + j).second);
 
       uint16_t pixel = msb + lsb;
-      depthImg[i*w +j] = static_cast<float>(pixel) / scale;
+      depthImg[i*w +j] = static_cast<float>(pixel) / scale - offset*1e-3;
     }
   }
 
@@ -369,7 +369,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   cudaMalloc(&devSmoothedTexture, sizeof(glm::vec3) * w * h);
 
   checkCudaErrors(cudaMemcpy(devTexture, vPos.data(), sizeof(glm::vec3) * w * h, cudaMemcpyHostToDevice));
-  launchBilateralFilter(devTexture, devSmoothedTexture, w, h);
+  launchBilateralFilter(devTexture, devSmoothedTexture, w, h, 0.2f, 1.0f);
   checkCudaErrors(cudaMemcpy(vPosSmooth.data(), devSmoothedTexture, sizeof(glm::vec3) * w * h, cudaMemcpyDeviceToHost));
 
   // normal estimation
@@ -417,7 +417,10 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
         continue;
       auto n = vNormal.at(i * w + j);
 
-      float meanFocal = (FX + FY) / 2.0f;
+      float fx = intrinsics[0][0];
+      float fy = intrinsics[1][1];
+
+      float meanFocal = (fx + fy) / 2.0f;
       float radius = glm::root_two<float>() * (abs(v.z) / meanFocal);
       float radius_n = radius;
       radius_n = radius_n / abs(n.z);
@@ -432,8 +435,8 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       p.position = float4{wp.x, wp.y, wp.z, 1.0f};
       p.normal = float4{wn.x, wn.y, wn.z, 0.0f};
       p.confidence = 1;
-      p.covariance1 = covariances1.at(j * HEIGHT + i);
-      p.covariance2 = covariances2.at(j * HEIGHT + i);
+      p.covariance1 = covariances1.at(i*w + j);
+      p.covariance2 = covariances2.at(i*w + j);
       p.radius = radius;
       p.color = float4{1.0f, 0.0f, 0.0f, 1.0f};
 
