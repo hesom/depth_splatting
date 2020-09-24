@@ -15,8 +15,9 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <glm/gtx/transform.hpp>
+#include <glm/gtx/matrix_decompose.hpp>
 #include <glm/gtx/quaternion.hpp>
+#include <glm/gtx/transform.hpp>
 #include <tinyply.h>
 
 // internal headers
@@ -91,7 +92,7 @@ int main(int argc, char **argv) {
   fs::create_directories(outputDir);
   fs::create_directories(outputDir + "/" + basic.Name());
   fs::create_directories(outputDir + "/" + ewa.Name());
-  fs::create_directories(outputDir + "/" + mls.Name()+ "_isotropic");
+  fs::create_directories(outputDir + "/" + mls.Name() + "_isotropic");
   fs::create_directories(outputDir + "/" + mls.Name() + "_anisotropic");
 
   std::ofstream csvResult;
@@ -180,12 +181,12 @@ int main(int argc, char **argv) {
       fusion = !fusion;
     }
 
-    if(key == GLFW_KEY_TAB && action == GLFW_PRESS){
+    if (key == GLFW_KEY_TAB && action == GLFW_PRESS) {
       glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
     }
 
-    glfwSetMouseButtonCallback(window, [](GLFWwindow* window, int button, int action, int mods){
-      if(button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS){
+    glfwSetMouseButtonCallback(window, [](GLFWwindow *window, int button, int action, int mods) {
+      if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
       }
     });
@@ -270,33 +271,32 @@ int main(int argc, char **argv) {
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
     Simulator sim;
 
-    glm::mat3 intrinsics = glm::mat3(363.58, 0.0f, 250.32f,
-                                    0.0f, 363.53f, 212.55f,
-                                    0.0f, 0.0f, 1.0f);
+    glm::mat3 intrinsics = glm::mat3(363.58, 0.0f, 250.32f, 0.0f, 363.53f, 212.55f, 0.0f, 0.0f, 1.0f);
 
-    //1.4328 1.3694 -0.3254 0.7608 0.1128 -0.6342 0.0799
+    // 1.4328 1.3694 -0.3254 0.7608 0.1128 -0.6342 0.0799
     auto translation = glm::translate(glm::vec3(1.4328f, 1.3694f, -0.3254f));
     auto rotation = glm::toMat4(glm::quat(0.0799f, 0.7608f, 0.1128f, -0.6342f));
 
     auto cam = translation * rotation;
-    auto points = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png", coordinateTransform*glm::inverse(cam), intrinsics);
+    auto points = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png",
+                                             coordinateTransform * glm::inverse(cam), intrinsics);
 
     // 1.0958 1.5543 -0.2509 0.6998 0.2427 -0.6692 0.0601
     translation = glm::translate(glm::vec3(1.0958f, 1.5543f, -0.2509f));
     rotation = glm::toMat4(glm::quat(0.0601f, 0.6998f, 0.2427f, -0.6692f));
     cam = translation * rotation;
 
-    auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915311.968736.png", coordinateTransform*glm::inverse(cam), intrinsics);
-
+    auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915311.968736.png",
+                                              coordinateTransform * glm::inverse(cam), intrinsics);
 
     // 0.5729 1.1660 -1.5191 -0.1616 -0.1823 0.9629 -0.1157
     translation = glm::translate(glm::vec3(0.5729f, 1.1660f, -1.5191));
     rotation = glm::toMat4(glm::quat(-0.1157f, -0.1616f, -0.1823f, 0.9629f));
     cam = translation * rotation;
-    auto points3 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915326.368745.png", coordinateTransform*glm::inverse(cam), intrinsics);
+    auto points3 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915326.368745.png",
+                                              coordinateTransform * glm::inverse(cam), intrinsics);
 
-    points.insert(points.end(), std::make_move_iterator(points3.begin()),
-                          std::make_move_iterator(points3.end()));
+    points.insert(points.end(), std::make_move_iterator(points3.begin()), std::make_move_iterator(points3.end()));
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
     std::cout << pcl->size() << std::endl;
 
@@ -340,7 +340,7 @@ int main(int argc, char **argv) {
       processInput(window, camera, deltaTime);
 
       if (takeSnapShot) {
-        auto snapshot = sim.getPointsFromDirection(mesh, view);
+        auto snapshot = sim.getPointsFromDirection(mesh, view, SimulatorNoiseInfo{true, 0.001, 0.001});
         auto oldPoints = pcl->getPoints();
 
         if (fusion) {
@@ -438,14 +438,14 @@ int main(int argc, char **argv) {
 
       if (saveToFile) {
 
-        if(numSnapShots <= 1){
+        if (numSnapShots <= 1) {
           mesh->saveDepthToImage(outputDir + "/groundtruth.png");
         }
-        
-        GLubyte* buffer = new GLubyte[WIDTH * HEIGHT * 3];
+
+        GLubyte *buffer = new GLubyte[WIDTH * HEIGHT * 3];
         glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGB, GL_UNSIGNED_BYTE, buffer);
 
-        GLubyte* flipBuffer = new GLubyte[WIDTH * HEIGHT * 3];
+        GLubyte *flipBuffer = new GLubyte[WIDTH * HEIGHT * 3];
         for (int row = 0; row < HEIGHT; row++) {
           memcpy(&flipBuffer[row * WIDTH * 3], &buffer[(HEIGHT - row - 1) * WIDTH * 3], WIDTH * 3);
         }

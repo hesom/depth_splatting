@@ -7,10 +7,13 @@
 #include <glad/glad.h>
 #include <glm/gtx/transform.hpp>
 
+#include <ctime>
 #include <cuda_runtime.h>
 #include <glm/gtc/constants.hpp>
+#include <glm/gtx/matrix_decompose.hpp>
+#include <glm/gtx/quaternion.hpp>
+#include <glm/gtx/transform.hpp>
 #include <iostream>
-#include <ctime>
 
 #include "lodepng.h"
 
@@ -46,13 +49,13 @@ Simulator::~Simulator() {
 }
 
 std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRenderable> &obj,
-                                                     const glm::mat4 &modelview) {
+                                                     const glm::mat4 &modelview, const SimulatorNoiseInfo &noiseInfo) {
 
 // build realistic projection matrix based on camera parameters
 #pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
-  float* depthImg = new float[WIDTH * HEIGHT];
+  float *depthImg = new float[WIDTH * HEIGHT];
 
   glm::mat4 m(0.0f);
   m[0][0] = 2.0f * FX / WIDTH;
@@ -101,7 +104,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
     for (int j = 0; j < WIDTH; j++) {
       float x = static_cast<float>(j) + 0.5f;
       float y = static_cast<float>(i) + 0.5f;
-      float d = depthImg[i*WIDTH + j];
+      float d = depthImg[i * WIDTH + j];
       glm::vec3 ndcPos;
       ndcPos.x = (2.0f * x) / WIDTH - 1.0f;
       ndcPos.y = (2.0f * y) / HEIGHT - 1.0f;
@@ -141,8 +144,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       if (valid00 && valid01 && valid10) {
         auto n = glm::cross(v01 - v00, v10 - v00);
         vNormal.at(j * HEIGHT + i) = glm::normalize(n);
-      }else{
-        vNormal.at(j*HEIGHT + i) = glm::vec3(0.0f);
+      } else {
+        vNormal.at(j * HEIGHT + i) = glm::vec3(0.0f);
       }
     }
   }
@@ -158,8 +161,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       float theta = glm::degrees(glm::acos(glm::dot(glm::normalize(v), glm::normalize(n))));
 
       float z = std::max(glm::length(v), 0.8f);
-      float sigma_L = (abs(z) / 528.0f) * (0.8f + 0.035f*theta/(glm::half_pi<float>() - theta));
-      float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2) + (0.0001f/glm::sqrt(z))*(pow(theta, 2)/pow(glm::half_pi<float>() - theta, 2));
+      float sigma_L = (abs(z) / 528.0f) * (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
+      float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2) +
+                      (0.0001f / glm::sqrt(z)) * (pow(theta, 2) / pow(glm::half_pi<float>() - theta, 2));
       std::normal_distribution<float> distribution_L(0.0f, sigma_L);
       std::normal_distribution<float> distribution_z(0.0f, sigma_z);
 
@@ -201,7 +205,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         continue;
       }
 
-      if(n.x == 0 && n.y == 0 && n.z == 0){
+      if (n.x == 0 && n.y == 0 && n.z == 0) {
         vPos.at(j * HEIGHT + i) = glm::vec3(0.0f);
         continue;
       }
@@ -244,7 +248,6 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
   // finally fill up points vector
   std::uniform_real_distribution<float> uniform(0, 1);
-#pragma omp parallel for reduction(merge2 : points)
   for (int i = 0; i < HEIGHT; i++) {
     if (i == 0 || i == HEIGHT - 1)
       continue;
@@ -268,6 +271,75 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
       // transform to world space
       auto Minv = glm::inverse(modelview);
+
+      if (noiseInfo.cameraUncertainty) {
+        glm::vec3 scale;
+        glm::quat rotation;
+        glm::vec3 translation;
+        glm::vec3 skew;
+        glm::vec4 perspective;
+        glm::decompose(modelview, scale, rotation, translation, skew, perspective);
+
+        auto rot = glm::toMat4(rotation);
+
+        std::normal_distribution<float> distribution_t(0.0f, noiseInfo.positionNoiseSigma);
+        std::normal_distribution<float> distribution_r(0.0f, noiseInfo.rotationNoiseSigma);
+
+        float noiseTransX = distribution_t(generator);
+        float noiseTransY = distribution_t(generator);
+        float noiseTransZ = distribution_t(generator);
+
+        float alpha = distribution_r(generator);
+        float beta = distribution_r(generator);
+        float gamma = distribution_r(generator);
+
+        rot = glm::rotate(rot, alpha, glm::vec3(1.0f, 0.0f, 0.0f));
+        rot = glm::rotate(rot, beta, glm::vec3(0.0f, 1.0f, 0.0f));
+        rot = glm::rotate(rot, gamma, glm::vec3(0.0f, 0.0f, 1.0f));
+
+        auto cov1 = covariances1.at(j * HEIGHT + i);
+        auto cov2 = covariances2.at(j * HEIGHT + i);
+
+        glm::mat3 sigma = glm::mat3(cov1.x, cov2.x, cov2.y, cov2.x, cov1.y, cov2.z, cov2.y, cov2.z, cov1.z);
+        sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
+
+        float sigmaPos = noiseInfo.positionNoiseSigma;
+        float sigmaRot = noiseInfo.rotationNoiseSigma;
+
+        glm::mat3 posSigma = glm::mat3(pow(sigmaPos, 2), 0.0f, 0.0f, 0.0f, pow(sigmaPos, 2),
+                                       0.0f, 0.0f, 0.f, pow(sigmaPos, 2));
+
+        glm::mat3 R_alpha = glm::mat3(0.0f, 0.0f, 0.0f, 0.0f, pow(sigmaRot * abs(v.z), 2), 0.0f, 0.0f, 0.0f,
+                                      pow(sigmaRot * abs(v.y), 2));
+
+        glm::mat3 R_beta = glm::mat3(pow(sigmaRot * abs(v.z), 2), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     pow(sigmaRot * abs(v.x), 2));
+
+        glm::mat3 R_gamma = glm::mat3(pow(sigmaRot * abs(v.y), 2), 0.0f, 0.0f, 0.0f,
+                                      pow(sigmaRot * abs(v.x), 2), 0.0f, 0.0f, 0.0f, 0.0f);
+
+        sigma = sigma + posSigma + R_alpha + R_beta + R_gamma;
+
+        sigma = glm::mat3(glm::inverse(modelview)) * sigma * glm::mat3(modelview);
+
+        cov1.x = sigma[0][0];
+        cov1.y = sigma[1][1];
+        cov1.z = sigma[2][2];
+        cov2.x = sigma[0][1];
+        cov2.y = sigma[0][2];
+        cov2.z = sigma[1][2];
+
+        covariances1.at(j * HEIGHT + i) = cov1;
+        covariances2.at(j * HEIGHT + i) = cov2;
+
+        translation.x += noiseTransX;
+        translation.y += noiseTransY;
+        translation.z += noiseTransZ;
+        auto trans = glm::translate(translation);
+
+        Minv = glm::inverse(trans * rot);
+      }
+
       auto wp = Minv * glm::vec4(v, 1.0f);
       auto wn = glm::transpose(glm::inverse(Minv)) * glm::vec4(n, 0.0f);
 
@@ -318,15 +390,15 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
     bytePairs.at(i / 2) = std::make_pair(msb, lsb);
   }
 
-  float *depthImg = new float[h*w];
+  float *depthImg = new float[h * w];
 
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
-      uint16_t msb = static_cast<uint16_t>(bytePairs.at(i*w + j).first) << 8;
-      uint16_t lsb = static_cast<uint16_t>(bytePairs.at(i*w + j).second);
+      uint16_t msb = static_cast<uint16_t>(bytePairs.at(i * w + j).first) << 8;
+      uint16_t lsb = static_cast<uint16_t>(bytePairs.at(i * w + j).second);
 
       uint16_t pixel = msb + lsb;
-      depthImg[i*w +j] = static_cast<float>(pixel) / scale - offset*1e-3;
+      depthImg[i * w + j] = static_cast<float>(pixel) / scale - offset * 1e-3;
     }
   }
 
@@ -340,7 +412,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
     for (int j = 0; j < w; j++) {
       const float x = w - static_cast<float>(j) + 0.5f;
       const float y = h - static_cast<float>(i) + 0.5f;
-      const float d = depthImg[i*w + j];
+      const float d = depthImg[i * w + j];
 
       glm::vec3 p;
       p.z = d;
@@ -426,7 +498,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       if (valid00 && valid01 && valid10) {
         auto n = glm::normalize(glm::cross(v01 - v00, v10 - v00));
 
-        if(glm::dot(n, glm::vec3(0, 0, -1)) < 0){
+        if (glm::dot(n, glm::vec3(0, 0, -1)) < 0) {
           n = -n;
         }
 
@@ -471,8 +543,8 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       p.position = float4{wp.x, wp.y, wp.z, 1.0f};
       p.normal = float4{wn.x, wn.y, wn.z, 0.0f};
       p.confidence = 1;
-      p.covariance1 = covariances1.at(i*w + j);
-      p.covariance2 = covariances2.at(i*w + j);
+      p.covariance1 = covariances1.at(i * w + j);
+      p.covariance2 = covariances2.at(i * w + j);
       p.radius = radius;
       p.color = float4{1.0f, 0.0f, 0.0f, 1.0f};
 
