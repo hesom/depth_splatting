@@ -13,6 +13,8 @@
 #include <glad/glad.h>
 #include <glm/gtc/type_ptr.hpp>
 #include <tinyply.h>
+#define TINYCOLORMAP_WITH_GLM
+#include <tinycolormap.hpp>
 
 #include "splat.frag.h"
 #include "splat.vert.h"
@@ -311,6 +313,23 @@ void PointCloud::initBuffers() {
 
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glBindTexture(GL_TEXTURE_2D, 0);
+
+  std::vector<float> cmap;
+  const int numSamples = 1000;
+  for (int i = 0; i < numSamples; i++) {
+    auto color =
+        tinycolormap::GetColor(double(i) / double(numSamples), tinycolormap::ColormapType::Magma).ConvertToGLM();
+    cmap.push_back(color.r);
+    cmap.push_back(color.g);
+    cmap.push_back(color.b);
+  }
+
+  glGenTextures(1, &m_cmapTex);
+  glBindTexture(GL_TEXTURE_1D, m_cmapTex);
+  glTexImage1D(GL_TEXTURE_1D, 0, GL_RGB32F, cmap.size() / 3, 0, GL_RGB, GL_FLOAT, cmap.data());
+  glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 }
 
 std::string PointCloud::getVertexShaderSource() const { return SPLAT_VERT_STR; }
@@ -371,6 +390,10 @@ void PointCloud::initShaderProgram() {
     glDetachShader(m_program, geometryShader);
     glDeleteShader(geometryShader);
   }
+
+  glUseProgram(m_program);
+  glUniform1i(glGetUniformLocation(m_program, "cmapTex"), 0);
+  glUseProgram(0);
 }
 
 void PointCloud::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const {
@@ -387,6 +410,15 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
 
   glUseProgram(m_program);
   setUniformVariables(modelview, projection);
+
+  auto colormapLoc = glGetUniformLocation(m_program, "colormapDepth");
+  glUniform1i(colormapLoc, g_colorcodeDepth);
+  auto depthMinLoc = glGetUniformLocation(m_program, "depthMin");
+  glUniform1f(depthMinLoc, g_depthMin);
+  auto depthMaxLoc = glGetUniformLocation(m_program, "depthMax");
+  glUniform1f(depthMaxLoc, g_depthMax);
+  auto normalLoc = glGetUniformLocation(m_program, "showNormals");
+  glUniform1i(normalLoc, g_showNormals);
 
   glBindVertexArray(m_vao);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());

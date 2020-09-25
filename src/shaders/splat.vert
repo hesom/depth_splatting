@@ -10,6 +10,7 @@ uniform mat4 projection;
 
 out vec3 vColor;
 out vec4 vPos;
+out vec3 vNormal;
 flat out vec3 viewCenter;
 flat out float R;
 
@@ -33,6 +34,7 @@ void main() {
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));
   vPos = modelview * vec4(rot * (radius * aPos) + offset, 1.0);
+  vNormal = (inverse(transpose(modelview)) * vec4(normal, 0.0)).xyz;
 
   viewCenter = (modelview * vec4(offset, 1.0)).xyz;
 

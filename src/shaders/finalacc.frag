@@ -16,6 +16,7 @@ uniform int iterationVis;
 uniform mat4 modelview;
 
 uniform int anisotropic;
+uniform int showNormals;
 uniform float scale;
 
 struct Point {
@@ -141,7 +142,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     float w = clamp(pow(1 - d / R, 4) * (4 * d / R + 1), 0.0, 1.0);
     float V = 4.0 / 3.0 * PI * 2 * (p.covariance1.w) * (p.covariance2.w);
 
-    if(anisotropic != 0){
+    if (anisotropic != 0) {
       w *= 1 / V;
     }
 
@@ -206,7 +207,7 @@ void main() {
     }
 
     maxDist = max(dist, maxDist);
-    minDist = min(dist, minDist)+1e-4;
+    minDist = min(dist, minDist) + 1e-4;
     maxRad = max(R, maxRad);
     minRad = min(R, minRad);
 
@@ -258,15 +259,17 @@ void main() {
     x = d * ray;
   }
 
-  float w;
-  vec3 n;
-  vec3 a;
+  if (showNormals != 0) {
+    float w;
+    vec3 n;
+    vec3 a;
+    int count;
 
-  float distToNext;
+    float distToNext;
 
-  // WNP(w, n, a, distToNext, x, pointer, ray);
-
-  fcolor = vec4(-x.z);
-
-  // fcolor = vec4(0.5*(n+1), 0.0f);
+    WNP(w, n, a, distToNext, x, pointer, ray, count);
+    fcolor = vec4(0.5 * (n + 1), 0.0f);
+  } else {
+    fcolor = vec4(-x.z);
+  }
 }

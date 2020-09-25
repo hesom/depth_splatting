@@ -117,7 +117,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       clipPos.z = ndcPos.z * clipPos.w;
 
       auto viewPos = glm::inverse(projection) * clipPos;
-      if (d <= 0 || d >= 1.0) {
+      if (d <= 0 || d >= 1.0 || abs(viewPos.z) < 0.8f) {
         vPos.at(j * HEIGHT + i) = (glm::vec3(0));
       } else {
         vPos.at(j * HEIGHT + i) = (glm::vec3(viewPos));
@@ -318,9 +318,13 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         glm::mat3 R_gamma = glm::mat3(pow(sigmaRot * abs(v.y), 2), 0.0f, 0.0f, 0.0f,
                                       pow(sigmaRot * abs(v.x), 2), 0.0f, 0.0f, 0.0f, 0.0f);
 
-        sigma = sigma + posSigma + R_alpha + R_beta + R_gamma;
+        sigma = sigma + R_alpha + R_beta + R_gamma;
 
         sigma = glm::mat3(glm::inverse(modelview)) * sigma * glm::mat3(modelview);
+
+        sigma = sigma + posSigma;
+
+        auto eigs = eigenvalues(sigma); // ordered by magnitude
 
         cov1.x = sigma[0][0];
         cov1.y = sigma[1][1];
@@ -328,6 +332,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         cov2.x = sigma[0][1];
         cov2.y = sigma[0][2];
         cov2.z = sigma[1][2];
+        cov1.w = eigs.z;
+        cov2.w = eigs.x;
 
         covariances1.at(j * HEIGHT + i) = cov1;
         covariances2.at(j * HEIGHT + i) = cov2;

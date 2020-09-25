@@ -335,6 +335,8 @@ void PointCloudMLS::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
   anisotropicLoc = glGetUniformLocation(m_finalPassProgram, "anisotropic");
   scaleLoc = glGetUniformLocation(m_finalPassProgram, "scale");
+  auto showNormalLoc = glGetUniformLocation(m_finalPassProgram, "showNormals");
+  glUniform1i(showNormalLoc, g_showNormals);
   glUniform1f(scaleLoc, g_mlsScaleParam);
   glUniform1i(anisotropicLoc, g_anisotropic);
   glBindVertexArray(m_quadVao);

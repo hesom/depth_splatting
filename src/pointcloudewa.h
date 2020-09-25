@@ -11,6 +11,7 @@ private:
   GLuint m_depthBuffer;
   GLuint m_colorAccTexture;
   GLuint m_counterTexture;
+  GLuint m_normalTexture;
   GLuint m_fbo;
   GLuint m_quadVao;
   GLuint m_quadVbo;

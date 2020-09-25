@@ -14,5 +14,10 @@ inline constexpr float FAR = 8.0f;
 extern GLuint g_renderTarget;
 
 extern bool g_anisotropic;
+extern bool g_colorcodeDepth;
+extern bool g_showNormals;
 
 extern float g_mlsScaleParam;
+
+extern float g_depthMax;
+extern float g_depthMin;

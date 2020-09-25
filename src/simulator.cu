@@ -31,7 +31,10 @@ __global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int w
         const float color2 = pow(glm::length(value - d), 2);
 
         const float weight = exp(-(space2 * sigma_space2_inv_half + color2 * sigma_color2_inv_half));
-
+        
+        if(d.x == 0 && d.y == 0 && d.z == 0){
+          continue;
+        }
         sum1 += d * weight;
         sum2 += weight;
       }

@@ -26,6 +26,7 @@ private:
   GLuint m_saveColorTexture;
   glm::mat4 m_lastModelview;
   glm::mat4 m_lastProjection;
+  GLuint m_cmapTex;
 
 protected:
   std::vector<Point> m_points;

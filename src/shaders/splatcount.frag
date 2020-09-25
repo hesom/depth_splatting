@@ -2,12 +2,14 @@
 
 in vec3 vColor;
 in vec4 vPos;
+in vec3 vNormal;
 flat in vec3 viewCenter;
 flat in float R;
 
 layout(location = 0) out vec4 FragColor;
 layout(location = 1) out vec4 counter;
 layout(location = 2) out vec4 accDepth;
+layout(location = 3) out vec4 fragNormal;
 
 float gauss(float x /* in [0,1] */)
 {
@@ -25,4 +27,5 @@ void main() {
   counter = weight*vec4(1.0f, 1.0f, 1.0f, 1.0f);
   float d = gl_FragCoord.z;
   accDepth = weight*vec4(d, d, d, 1.0);
+  fragNormal = vec4(weight*vNormal, 0.0);
 }

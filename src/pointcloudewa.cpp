@@ -74,14 +74,26 @@ void PointCloudEWA::initBuffers() {
   glGenTextures(1, &m_depthAccTexture);
   glBindTexture(GL_TEXTURE_2D, m_depthAccTexture);
   glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 
   glGenTextures(1, &m_colorAccTexture);
   glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
   glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 
   glGenTextures(1, &m_counterTexture);
   glBindTexture(GL_TEXTURE_2D, m_counterTexture);
   glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+
+  glGenTextures(1, &m_normalTexture);
+  glBindTexture(GL_TEXTURE_2D, m_normalTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 
   glBindTexture(GL_TEXTURE_2D, 0);
 
@@ -95,6 +107,7 @@ void PointCloudEWA::initBuffers() {
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_colorAccTexture, 0);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_counterTexture, 0);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, m_depthAccTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT3, GL_TEXTURE_2D, m_normalTexture, 0);
   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_depthBuffer);
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
 
@@ -252,6 +265,8 @@ void PointCloudEWA::setUniformVariables(const glm::mat4 &modelview, const glm::m
   glUniform1i(depthLoc, 1);
   auto counterLoc = glGetUniformLocation(m_finalPassProgram, "counterTexture");
   glUniform1i(counterLoc, 2);
+  auto normalLoc = glGetUniformLocation(m_finalPassProgram, "normalTexture");
+  glUniform1i(normalLoc, 3);
 }
 
 void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
@@ -273,8 +288,8 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glEnable(GL_BLEND);
   glBlendEquationSeparate(GL_FUNC_ADD, GL_MIN);
   glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
-  GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2};
-  glDrawBuffers(3, drawBuffers);
+  GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
+  glDrawBuffers(4, drawBuffers);
   glUseProgram(m_program);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
   glDepthMask(GL_TRUE);
@@ -286,12 +301,16 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
   glUseProgram(m_finalPassProgram);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  auto normalLoc = glGetUniformLocation(m_finalPassProgram, "showNormals");
+  glUniform1i(normalLoc, g_showNormals);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
   glActiveTexture(GL_TEXTURE1);
   glBindTexture(GL_TEXTURE_2D, m_depthAccTexture);
   glActiveTexture(GL_TEXTURE2);
   glBindTexture(GL_TEXTURE_2D, m_counterTexture);
+  glActiveTexture(GL_TEXTURE3);
+  glBindTexture(GL_TEXTURE_2D, m_normalTexture);
 
   glBindVertexArray(m_quadVao);
   glDrawArrays(GL_TRIANGLES, 0, 6);

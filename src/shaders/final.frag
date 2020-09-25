@@ -7,6 +7,9 @@ in vec2 TexCoords;
 layout(location = 0) uniform sampler2D colorAccTexture;
 layout(location = 1) uniform sampler2D depthAccTexture;
 layout(location = 2) uniform sampler2D counterTexture;
+layout(location = 3) uniform sampler2D normalTexture;
+
+uniform int showNormals;
 
 float LinearizeDepth(vec2 uv) {
   float far = 8.0f;
@@ -24,7 +27,7 @@ void main() {
   float d = texture(depthAccTexture, TexCoords).r;
   color /= counter;
   d = LinearizeDepth(TexCoords);
-  if(isinf(d) || isnan(d)){
+  if (isinf(d) || isnan(d)) {
     d = 0;
   }
 
@@ -32,5 +35,12 @@ void main() {
   // uncomment to per-pixel visualize overdraw
   // FragColor = vec4(counter / 20);
   gl_FragDepth = d;
-  FragColor = vec4(vec3(d), 1.0);
+  if (showNormals != 0) {
+    vec3 normal = texture(normalTexture, TexCoords).xyz;
+    normal /= counter;
+    normal = normalize(normal);
+    FragColor = vec4(0.5 * (normal + 1), 1.0);
+  } else {
+    FragColor = vec4(vec3(d), 1.0);
+  }
 }
