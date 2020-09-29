@@ -137,6 +137,7 @@ target_include_directories(${unit_test_name}
     PRIVATE ${GENERATED_HEADER_DIR}
     PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
     PRIVATE ${LIB_ROOT_DIR}/eigen
+    PRIVATE ${LIB_ROOT_DIR}/tinycolormap/include
 )
 target_compile_definitions(${unit_test_name} PRIVATE GLFW_INCLUDE_NONE)
 target_link_libraries(${unit_test_name}
