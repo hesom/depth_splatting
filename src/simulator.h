@@ -11,7 +11,7 @@
 
 namespace splatting {
 
-struct SimulatorNoiseInfo{
+struct SimulatorNoiseInfo {
   bool cameraUncertainty;
   float positionNoiseSigma;
   float rotationNoiseSigma;
@@ -24,17 +24,31 @@ private:
   GLuint m_depthTexture;
   GLuint m_fbo;
 
-  glm::vec3* m_devTexture;
-  glm::vec3* m_devSmoothedTexture;
+  glm::vec3 *m_devTexture;
+  glm::vec3 *m_devSmoothedTexture;
+  glm::vec3 *m_devNormalTexture;
+  glm::vec2 *m_devCurvatureTexture;
+  glm::vec3 *m_devDirectionTexture;
 
-  void launchBilateralFilter(glm::vec3* devTexture, glm::vec3* smoothedTexture, int w, int h, float sigmaSpace = 0.2f, float sigmaColor = 0.5f);
+  void launchBilateralFilter(glm::vec3 *devTexture, glm::vec3 *smoothedTexture, int w, int h, float sigmaSpace = 0.2f,
+                             float sigmaColor = 0.5f);
+
+  void launchCurvatureKernel(glm::vec3 *devPosTexture, glm::vec3 *devNormalTexture, glm::vec2 *outCurvTexture,
+                             glm::vec3 *outDirTexture, int w, int h, float radius, float distThresh);
+
+  std::pair<std::vector<glm::vec2>, std::vector<glm::vec3>> computeCurvatureCPU(const std::vector<glm::vec3> &positions,
+                                                                                const std::vector<glm::vec3> &normals,
+                                                                                int width, int height, int radius,
+                                                                                float threshold);
 
 public:
   Simulator();
   ~Simulator();
-  std::vector<Point> getPointsFromDirection(const std::unique_ptr<IRenderable> &obj, const glm::mat4 &modelview, const SimulatorNoiseInfo& noiseInfo = DEFAULT_NOISE_INFO);
-  std::vector<Point> getPointsFromDepthFile(const std::string& filePath, const glm::mat4& extrinsics, const glm::mat3& intrinsics, float scale = 5000.0f, float offset=0.0f);
+  std::vector<Point> getPointsFromDirection(const std::unique_ptr<IRenderable> &obj, const glm::mat4 &modelview,
+                                            const SimulatorNoiseInfo &noiseInfo = DEFAULT_NOISE_INFO);
+  std::vector<Point> getPointsFromDepthFile(const std::string &filePath, const glm::mat4 &extrinsics,
+                                            const glm::mat3 &intrinsics, float scale = 5000.0f, float offset = 0.0f);
 
-  static std::vector<Point> fuseClouds(const std::vector<Point>& pcl1, const std::vector<Point>& pcl2);
+  static std::vector<Point> fuseClouds(const std::vector<Point> &pcl1, const std::vector<Point> &pcl2);
 };
 } // namespace splatting

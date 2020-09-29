@@ -13,8 +13,10 @@ namespace splatting {
 class Mesh : public IRenderable {
 private:
   std::vector<float> m_vertices;
+  std::vector<float> m_normals;
   std::vector<unsigned int> m_indices;
-  GLuint m_vbo;
+  GLuint m_vertexVbo;
+  GLuint m_normalVbo;
   GLuint m_vao;
   GLuint m_ebo;
 
@@ -30,7 +32,7 @@ private:
 
 public:
   Mesh(const std::string &filepath);
-  Mesh(const std::vector<glm::vec3> &positions, std::vector<unsigned int> indices);
+  Mesh(const std::vector<glm::vec3> &positions, const std::vector<glm::vec3> &normals, const std::vector<unsigned int> indices);
   Mesh(const std::vector<float> vertices);
 
   virtual ~Mesh();

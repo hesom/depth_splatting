@@ -13,6 +13,7 @@ Sphere::Sphere(unsigned int slices, unsigned int stacks) {
   // Generate sphere points
   using namespace glm;
   std::vector<vec3> positions;
+  std::vector<vec3> normals;
   std::vector<unsigned int> indices;
 
   assert(slices >= 4);
@@ -30,7 +31,9 @@ Sphere::Sphere(unsigned int slices, unsigned int stacks) {
       float coslon = cos(lon);
 
       vec3 pos = vec3(sinlat * coslon, coslat, sinlat * sinlon);
+      vec3 n = vec3(pos.x, pos.y, pos.z);
       positions.push_back(pos);
+      normals.push_back(n);
       if (i < stacks && j < slices) {
         indices.push_back((i + 0) * (slices + 1) + (j + 0));
         indices.push_back((i + 0) * (slices + 1) + (j + 1));
@@ -42,7 +45,7 @@ Sphere::Sphere(unsigned int slices, unsigned int stacks) {
     }
   }
 
-  m_mesh = std::make_unique<Mesh>(positions, indices);
+  m_mesh = std::make_unique<Mesh>(positions, normals, indices);
 
   glGenTextures(1, &m_saveDepthTexture);
   glBindTexture(GL_TEXTURE_2D, m_saveDepthTexture);

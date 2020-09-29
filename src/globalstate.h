@@ -16,6 +16,7 @@ extern GLuint g_renderTarget;
 extern bool g_anisotropic;
 extern bool g_colorcodeDepth;
 extern bool g_showNormals;
+extern bool g_mlsSecondPass;
 
 extern float g_mlsScaleParam;
 

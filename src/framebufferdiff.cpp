@@ -194,6 +194,8 @@ void FrameBufferDifferenceRenderer::render() {
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
   glUseProgram(m_program);
+  auto normalDiffLoc = glGetUniformLocation(m_program, "normalDiff");
+  glUniform1i(normalDiffLoc, g_showNormals);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_colorTex1);
   glActiveTexture(GL_TEXTURE1);

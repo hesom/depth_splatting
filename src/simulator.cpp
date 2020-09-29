@@ -39,6 +39,9 @@ Simulator::Simulator() {
 
   cudaMalloc(&m_devTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
   cudaMalloc(&m_devSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
+  cudaMalloc(&m_devNormalTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
+  cudaMalloc(&m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT);
+  cudaMalloc(&m_devDirectionTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
 }
 
 Simulator::~Simulator() {
@@ -46,6 +49,9 @@ Simulator::~Simulator() {
   glDeleteTextures(1, &m_depthTexture);
   cudaFree(m_devTexture);
   cudaFree(m_devSmoothedTexture);
+  cudaFree(m_devNormalTexture);
+  cudaFree(m_devCurvatureTexture);
+  cudaFree(m_devDirectionTexture);
 }
 
 std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRenderable> &obj,
@@ -150,6 +156,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
     }
   }
 
+  std::vector<glm::vec3> vPosClean(vPos);
+  std::vector<glm::vec3> vNormalClean(vNormal);
+
   // add noise
   std::default_random_engine generator;
   generator.seed(std::time(nullptr));
@@ -219,7 +228,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   }
 
   checkCudaErrors(cudaMemcpy(m_devTexture, vPos.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT, 0.2f);
+  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT, 0.1f);
   checkCudaErrors(
       cudaMemcpy(vPosSmooth.data(), m_devSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
@@ -243,6 +252,30 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         auto n = glm::cross(v01 - v00, v10 - v00);
         vNormal.at(j * HEIGHT + i) = glm::normalize(n);
       }
+    }
+  }
+
+  std::vector<glm::vec2> curvatures(WIDTH * HEIGHT);
+  std::vector<glm::vec3> directions(WIDTH * HEIGHT);
+  checkCudaErrors(
+      cudaMemcpy(m_devTexture, vPosSmooth.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
+  checkCudaErrors(
+      cudaMemcpy(m_devNormalTexture, vNormal.data(), sizeof(glm::vec3) * WIDTH * HEIGHT,
+      cudaMemcpyHostToDevice));
+  launchCurvatureKernel(m_devSmoothedTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture,
+  WIDTH,
+                        HEIGHT, 20, 20.0f);
+  checkCudaErrors(
+      cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT,
+      cudaMemcpyDeviceToHost));
+  checkCudaErrors(cudaMemcpy(directions.data(), m_devDirectionTexture, sizeof(glm::vec3) * WIDTH * HEIGHT,
+                             cudaMemcpyDeviceToHost));
+
+  // auto [curvatures, directions] = computeCurvatureCPU(vPosSmooth, vNormal, WIDTH, HEIGHT, 20, 20.0f);
+
+  for (const auto &curv : curvatures) {
+    if (!glm::length(curv) == 0 && !glm::isnan(curv.x) && !glm::isnan(curv.y)) {
+      std::cout << curv.x << ", " << curv.y << std::endl;
     }
   }
 
@@ -306,8 +339,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         float sigmaPos = noiseInfo.positionNoiseSigma;
         float sigmaRot = noiseInfo.rotationNoiseSigma;
 
-        glm::mat3 posSigma = glm::mat3(pow(sigmaPos, 2), 0.0f, 0.0f, 0.0f, pow(sigmaPos, 2),
-                                       0.0f, 0.0f, 0.f, pow(sigmaPos, 2));
+        glm::mat3 posSigma =
+            glm::mat3(pow(sigmaPos, 2), 0.0f, 0.0f, 0.0f, pow(sigmaPos, 2), 0.0f, 0.0f, 0.f, pow(sigmaPos, 2));
 
         glm::mat3 R_alpha = glm::mat3(0.0f, 0.0f, 0.0f, 0.0f, pow(sigmaRot * abs(v.z), 2), 0.0f, 0.0f, 0.0f,
                                       pow(sigmaRot * abs(v.y), 2));
@@ -315,8 +348,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         glm::mat3 R_beta = glm::mat3(pow(sigmaRot * abs(v.z), 2), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                                      pow(sigmaRot * abs(v.x), 2));
 
-        glm::mat3 R_gamma = glm::mat3(pow(sigmaRot * abs(v.y), 2), 0.0f, 0.0f, 0.0f,
-                                      pow(sigmaRot * abs(v.x), 2), 0.0f, 0.0f, 0.0f, 0.0f);
+        glm::mat3 R_gamma = glm::mat3(pow(sigmaRot * abs(v.y), 2), 0.0f, 0.0f, 0.0f, pow(sigmaRot * abs(v.x), 2), 0.0f,
+                                      0.0f, 0.0f, 0.0f);
 
         sigma = sigma + R_alpha + R_beta + R_gamma;
 
@@ -661,6 +694,178 @@ std::vector<Point> Simulator::fuseClouds(const std::vector<Point> &pcl1, const s
   }
 
   return copy;
+}
+
+std::pair<std::vector<glm::vec2>, std::vector<glm::vec3>>
+Simulator::computeCurvatureCPU(const std::vector<glm::vec3> &positions, const std::vector<glm::vec3> &normals,
+                               int width, int height, int radius, float threshold) {
+  std::vector<glm::vec2> curvatures(width * height);
+  std::vector<glm::vec3> directions(width * height);
+
+#pragma omp parallel for
+  for (int i = 0; i < height; i++) {
+    for (int j = 0; j < width; j++) {
+      auto p = positions.at(j * height + i);
+      auto normal = normals.at(j * height + i);
+
+      if (glm::length2(normal) == 0 || glm::any(glm::isnan(normal))) {
+        continue;
+      }
+
+      int imin = glm::max(i - radius, 0);
+      int imax = glm::min(i + radius, height - 1);
+      int jmin = glm::max(j - radius, 0);
+      int jmax = glm::min(j + radius, width - 1);
+
+      float phi = glm::atan(normal.y, normal.x);
+      glm::vec3 vect1 = glm::vec3(-glm::sin(phi), glm::cos(phi), 0);
+      glm::vec3 vect2 = glm::normalize(glm::cross(normal, vect1));
+
+      // clang-format off
+      glm::mat4 transformNewToOri = glm::mat4(
+        vect1.x, vect1.y, vect1.z, 0.0f,
+        vect2.x, vect2.y, vect2.z, 0.0f,
+        normal.x, normal.y, normal.z, 0.0f,
+        p.x, p.y, p.z, 1.0f
+      );
+      // clang-format on
+
+      glm::mat4 transformOriToNew = glm::inverse(transformNewToOri);
+
+      glm::vec3 diagAtA = glm::vec3(0);
+      glm::vec3 triangleAtA = glm::vec3(0);
+      glm::vec3 vecAtB = glm::vec3(0);
+
+      int valid = 0;
+      for (int ii = imin; ii <= imax; ii++) {
+        for (int jj = jmin; jj <= jmax; jj++) {
+          if (ii == i && jj == j)
+            continue;
+
+          glm::vec3 nqi = normals.at(jj * height + ii);
+          if (glm::length2(nqi) == 0 || glm::any(glm::isnan(nqi))) {
+            continue;
+          }
+
+          glm::vec3 qi = positions.at(jj * height + ii);
+          glm::vec3 pqi = qi - p;
+          float norm_pqi = glm::length(pqi);
+          if (norm_pqi <= 0 || norm_pqi >= threshold)
+            continue;
+
+          float inv_norm_pqi = 1.0f / norm_pqi;
+          float alpha = glm::acos(glm::clamp(glm::dot(-normal, pqi * inv_norm_pqi), -1.0f, 1.0f));
+          float beta = glm::acos(glm::clamp(glm::dot(normal, nqi), -1.0f, 1.0f));
+
+          float sinAlpha = glm::sin(alpha);
+          if (sinAlpha == 0)
+            continue;
+
+          float ki = -glm::sin(beta) * inv_norm_pqi / glm::sin(alpha);
+
+          glm::vec2 qi_trans = glm::vec2(transformOriToNew * glm::vec4(qi, 1.0f));
+          glm::vec2 n_xy = glm::vec2(transformOriToNew * glm::vec4(nqi, 0.0f));
+
+          if (glm::dot(n_xy, qi_trans) < 0) {
+            ki = -ki;
+          }
+
+          glm::vec3 Qi = glm::vec3(qi_trans.x, qi_trans.y, 0.0f);
+          glm::vec3 pQi = glm::normalize(Qi);
+
+          float theta = glm::acos(pQi.x);
+
+          float cosTheta = glm::cos(theta);
+          float sinTheta = glm::sin(theta);
+          float sin2Theta = 2.0f * cosTheta * sinTheta;
+          float cosTheta2 = cosTheta * cosTheta;
+          float sinTheta2 = 1.0f - cosTheta2; // sinTheta*sinTheta;
+
+          diagAtA.x += cosTheta2 * cosTheta2;
+          diagAtA.y += sin2Theta * sin2Theta;
+          diagAtA.z += sinTheta2 * sinTheta2;
+
+          triangleAtA.x += sin2Theta * cosTheta2;
+          triangleAtA.y += cosTheta2 * sinTheta2;
+          triangleAtA.z += sin2Theta * sinTheta2;
+
+          vecAtB.x += ki * cosTheta2;
+          vecAtB.y += ki * sin2Theta;
+          vecAtB.z += ki * sinTheta2;
+
+          valid++;
+        }
+      } // end inner loop
+
+      if (valid > 5) {
+        // clang-format off
+        glm::mat3 AtA = glm::mat3(
+          diagAtA.x, triangleAtA.x, triangleAtA.y,
+          triangleAtA.x, diagAtA.y, triangleAtA.z,
+          triangleAtA.y, triangleAtA.z, diagAtA.z
+        );
+        // clang-format on
+
+        glm::vec3 ABC = glm::inverse(AtA) * vecAtB;
+
+        if (glm::any(glm::isnan(ABC)))
+          continue;
+
+        glm::vec2 eigenValues;
+        glm::vec2 eigenVec1;
+
+        if (ABC.y != 0) {
+          float diff_ac = ABC.x - ABC.z;
+          float add_ac = ABC.x + ABC.z;
+          float _2b = 2.0f * ABC.y;
+          float disc = sqrt(diff_ac * diff_ac + _2b * _2b);
+
+          disc = add_ac >= 0.0f ? disc : -disc;
+
+          eigenValues.x = 0.5f * (add_ac - disc);
+          eigenValues.y = 0.5f * (add_ac + disc);
+
+          if (fabsf(eigenValues.x) >= fabsf(eigenValues.y)) {
+            eigenVec1.x = (diff_ac - disc) / _2b;
+            eigenVec1.y = 1.0f;
+          } else {
+            float tempVal = eigenValues.x;
+            eigenValues.x = eigenValues.y;
+            eigenValues.y = tempVal;
+
+            eigenVec1.x = (diff_ac + disc) / _2b;
+            eigenVec1.y = 1.0f;
+          }
+
+          eigenVec1 = normalize(eigenVec1);
+        } else {
+          if (fabsf(ABC.x) >= fabsf(ABC.z)) {
+            eigenValues.x = ABC.x;
+            eigenValues.y = ABC.z;
+
+            eigenVec1.x = 1.0f;
+            eigenVec1.y = 0.0f;
+          } else {
+            eigenValues.x = ABC.z;
+            eigenValues.y = ABC.x;
+
+            eigenVec1.x = 0.0f;
+            eigenVec1.y = 1.0f;
+          }
+        }
+
+        glm::vec3 eigenV1Darboux = glm::vec3(eigenVec1.x, eigenVec1.y, 0.0f);
+        eigenV1Darboux = transformNewToOri * glm::vec4(eigenV1Darboux, 0.0f);
+        if (eigenV1Darboux.z < 0) {
+          eigenV1Darboux = -eigenV1Darboux;
+        }
+
+        curvatures.at(j * height + i) = eigenValues;
+        directions.at(j * height + i) = eigenV1Darboux;
+      }
+    }
+  }
+  return {curvatures, directions};
 }
 
 } // namespace splatting

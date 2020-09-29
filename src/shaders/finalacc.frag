@@ -18,6 +18,7 @@ uniform mat4 modelview;
 uniform int anisotropic;
 uniform int showNormals;
 uniform float scale;
+uniform int secondPass;
 
 struct Point {
   vec4 position;
@@ -39,6 +40,7 @@ const float PI = 3.1415926535897932384626433832795;
 
 const float EARLY_STOP_DIST = 2e-5;
 const uint MAX_ITER = 100;
+const float MAX_SECONDARY_DIST = 0.05;
 
 const mat3 M = mat3(modelview);
 const mat3 Minv = transpose(M);
@@ -146,6 +148,8 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       w *= 1 / V;
     }
 
+    //w = pow(w, 1.0/8.0);
+
     if (w == 0 || isnan(w) || isinf(w))
       continue;
 
@@ -219,14 +223,14 @@ void main() {
   float t = minDist;
   float F = 0;
   float oldF = 0;
+  float w;
+  float distToNext;
   for (int iter = 0; iter < MAX_ITER; iter++) {
     x = rayOrig + t * ray;
 
-    float w;
     vec3 n;
     vec3 a;
 
-    float distToNext;
     int count = 0;
     WNP(w, n, a, distToNext, x, pointer, ray, count);
 
@@ -247,6 +251,44 @@ void main() {
     }
   }
 
+  bool secondPassHit = false;
+
+  // shoot secondary ray to look for finer geometry a bit farther away
+  if (secondPass != 0) {
+    float t_temp = t + distToNext;
+    vec3 x_temp = x;
+    float w_temp = w;
+    for (int i = 0; i < 100; i++) {
+      if (abs(t - t_temp) > MAX_SECONDARY_DIST) {
+        break;
+      }
+      x_temp = rayOrig + t_temp * ray;
+      vec3 n;
+      vec3 a;
+      float distToNext;
+
+      int count = 0;
+      WNP(w_temp, n, a, distToNext, x_temp, pointer, ray, count);
+
+      if (w_temp == 0 || count == 1) {
+        if (distToNext > 0) {
+          t_temp += distToNext;
+        }
+      } else {
+        F = dot(x - a, n);
+        t_temp += F;
+
+        if (F < EARLY_STOP_DIST) {
+          if (w_temp > w){
+            t = t_temp;
+            secondPassHit = true;
+          }
+          break;
+        }
+      }
+    }
+  }
+
   x = rayOrig + t * ray;
 
   if (minDist == maxDist) {
@@ -259,6 +301,14 @@ void main() {
     x = d * ray;
   }
 
+  // if(secondPassHit){
+  //   fcolor = vec4(1.0f, 0.0f, 0.0f, 0.0f);
+  // }else{
+  //   fcolor = vec4(0.0f, 1.0f, 0.0f, 0.0f);
+  // }
+
+  // return;
+
   if (showNormals != 0) {
     float w;
     vec3 n;
@@ -268,6 +318,8 @@ void main() {
     float distToNext;
 
     WNP(w, n, a, distToNext, x, pointer, ray, count);
+
+    //n = normalize(cross(dFdx(x), dFdy(x)));
     fcolor = vec4(0.5 * (n + 1), 0.0f);
   } else {
     fcolor = vec4(-x.z);

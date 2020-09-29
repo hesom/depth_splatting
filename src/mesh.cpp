@@ -31,14 +31,74 @@ Mesh::Mesh(const std::string &filepath) {
     }
   }
 
+  float nx, ny, nz = 0.0f;
+  float vx1, vx2, vx3 = 0.0f;
+  float vy1, vy2, vy3 = 0.0f;
+  float vz1, vz2, vz3 = 0.0f;
+
+  for (int i = 0; i < m_vertices.size() / 3; i++) {
+    float x = m_vertices.at(3 * i);
+    float y = m_vertices.at(3 * i + 1);
+    float z = m_vertices.at(3 * i + 2);
+    switch (i % 3) {
+    case 0:
+      vx1 = x;
+      vy1 = y;
+      vz1 = z;
+      break;
+    case 1:
+      vx2 = x;
+      vy2 = y;
+      vz2 = z;
+      break;
+    case 2:
+      vx3 = x;
+      vy3 = y;
+      vz3 = z;
+
+      float qx, qy, qz, px, py, pz;
+      qx = vx2 - vx1;
+      qy = vy2 - vy1;
+      qz = vz2 - vz1;
+
+      px = vx3 - vx1;
+      py = vy3 - vy1;
+      pz = vz3 - vz1;
+
+      nx = py * qz - pz * qy;
+      ny = pz * qx - px * qz;
+      nz = px * qy - py * qx;
+
+      float s = sqrt(nx * nx + ny * ny + nz * nz);
+      nx /= s;
+      ny /= s;
+      nz /= s;
+
+      for (int j = 0; j < 3; j++) {
+        m_normals.push_back(-nx);
+        m_normals.push_back(-ny);
+        m_normals.push_back(-nz);
+      }
+      break;
+    }
+  }
+
   initBuffers();
 }
 
-Mesh::Mesh(const std::vector<glm::vec3> &positions, std::vector<unsigned int> indices) : m_indices(indices) {
+Mesh::Mesh(const std::vector<glm::vec3> &positions, const std::vector<glm::vec3> &normals,
+           const std::vector<unsigned int> indices)
+    : m_indices(indices) {
   for (const auto &pos : positions) {
     m_vertices.push_back(pos.x);
     m_vertices.push_back(pos.y);
     m_vertices.push_back(pos.z);
+  }
+
+  for(const auto &n : normals){
+    m_normals.push_back(n.x);
+    m_normals.push_back(n.y);
+    m_normals.push_back(n.z);
   }
 
   initBuffers();
@@ -50,12 +110,19 @@ void Mesh::initBuffers() {
   glGenVertexArrays(1, &m_vao);
   glBindVertexArray(m_vao);
 
-  glGenBuffers(1, &m_vbo);
-  glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+  glGenBuffers(1, &m_vertexVbo);
+  glBindBuffer(GL_ARRAY_BUFFER, m_vertexVbo);
 
   glBufferData(GL_ARRAY_BUFFER, m_vertices.size() * sizeof(float), m_vertices.data(), GL_STATIC_DRAW);
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), reinterpret_cast<void *>(0));
   glEnableVertexAttribArray(0);
+
+  glGenBuffers(1, &m_normalVbo);
+  glBindBuffer(GL_ARRAY_BUFFER, m_normalVbo);
+
+  glBufferData(GL_ARRAY_BUFFER, m_normals.size() * sizeof(float), m_normals.data(), GL_STATIC_DRAW);
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_TRUE, 3 * sizeof(float), reinterpret_cast<void *>(0));
+  glEnableVertexAttribArray(1);
 
   if (m_indices.size() != 0) {
     glGenBuffers(1, &m_ebo);
@@ -125,7 +192,8 @@ void Mesh::initBuffers() {
 }
 
 Mesh::~Mesh() {
-  glDeleteBuffers(1, &m_vbo);
+  glDeleteBuffers(1, &m_vertexVbo);
+  glDeleteBuffers(1, &m_normalVbo);
   if (m_indices.size() != 0) {
     glDeleteBuffers(1, &m_ebo);
   }
@@ -145,6 +213,9 @@ void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
 
   auto projectionLoc = glGetUniformLocation(m_program, "projection");
   glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+
+  auto showNormaslLoc = glGetUniformLocation(m_program, "showNormals");
+  glUniform1i(showNormaslLoc, g_showNormals);
 
   glBindVertexArray(m_vao);
   if (m_indices.size() == 0) {

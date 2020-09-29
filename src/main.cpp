@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
                                            std::string("./models/scene0_anim2.camera"));
   args::ValueFlag<std::string> experimentName(arguments, "experiment", "Name of experiment", {"experiment"},
-                                              std::string("desk"));
+                                              std::string("sphere"));
 
   parser.RequireCommand(false);
 
@@ -183,28 +183,32 @@ int main(int argc, char **argv) {
       fusion = !fusion;
     }
 
-    if (key == GLFW_KEY_C && action == GLFW_PRESS){
+    if (key == GLFW_KEY_C && action == GLFW_PRESS) {
       g_colorcodeDepth = !g_colorcodeDepth;
     }
 
-    if(key == GLFW_KEY_PAGE_DOWN && action == GLFW_PRESS){
+    if (key == GLFW_KEY_PAGE_DOWN && action == GLFW_PRESS) {
       g_depthMax = std::max(g_depthMax - DEPTH_VIS_STEP, 0.0f);
     }
 
-    if(key == GLFW_KEY_PAGE_UP && action == GLFW_PRESS){
+    if (key == GLFW_KEY_PAGE_UP && action == GLFW_PRESS) {
       g_depthMax += DEPTH_VIS_STEP;
     }
 
-    if(key == GLFW_KEY_UP && action == GLFW_PRESS){
+    if (key == GLFW_KEY_UP && action == GLFW_PRESS) {
       g_depthMin = std::min(g_depthMin + DEPTH_VIS_STEP, g_depthMax);
     }
 
-    if(key == GLFW_KEY_DOWN && action == GLFW_PRESS){
+    if (key == GLFW_KEY_DOWN && action == GLFW_PRESS) {
       g_depthMin = std::max(g_depthMin - DEPTH_VIS_STEP, 0.0f);
     }
 
-    if(key == GLFW_KEY_N && action == GLFW_PRESS){
+    if (key == GLFW_KEY_N && action == GLFW_PRESS) {
       g_showNormals = !g_showNormals;
+    }
+
+    if (key == GLFW_KEY_F4 && action == GLFW_PRESS) {
+      g_mlsSecondPass = !g_mlsSecondPass;
     }
 
     if (key == GLFW_KEY_TAB && action == GLFW_PRESS) {
@@ -271,7 +275,7 @@ int main(int argc, char **argv) {
     std::unique_ptr<IRenderable> mesh;
 
     if (experimentName.Get() == "sphere") {
-      mesh = std::make_unique<Sphere>(100, 100);
+      mesh = std::make_unique<Sphere>(200, 200);
     } else {
       mesh = std::make_unique<Mesh>("./models/" + experimentName.Get() + ".obj");
     }
@@ -323,7 +327,7 @@ int main(int argc, char **argv) {
                                               coordinateTransform * glm::inverse(cam), intrinsics);
 
     points.insert(points.end(), std::make_move_iterator(points3.begin()), std::make_move_iterator(points3.end()));
-    pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
+    // pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
     std::cout << pcl->size() << std::endl;
 
     int numSnapShots = 0;
@@ -366,7 +370,7 @@ int main(int argc, char **argv) {
       processInput(window, camera, deltaTime);
 
       if (takeSnapShot) {
-        //auto snapshot = sim.getPointsFromDirection(mesh, view, SimulatorNoiseInfo{true, 0.002, 0.0001});
+        // auto snapshot = sim.getPointsFromDirection(mesh, view, SimulatorNoiseInfo{true, 0.002, 0.0001});
         auto snapshot = sim.getPointsFromDirection(mesh, view);
         auto oldPoints = pcl->getPoints();
 
@@ -457,9 +461,10 @@ int main(int argc, char **argv) {
           calcMSE = false;
         }
       } else {
-        pcl->render(view, projection);
         if (!hideMesh) {
           mesh->render(view, projection);
+        } else {
+          pcl->render(view, projection);
         }
       }
 
