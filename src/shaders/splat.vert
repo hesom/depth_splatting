@@ -4,6 +4,7 @@ layout(location = 1) in vec3 offset;
 layout(location = 2) in vec3 normal;
 layout(location = 3) in vec3 color;
 layout(location = 4) in float radius;
+layout(location = 7) in vec2 curvature;
 
 uniform mat4 modelview;
 uniform mat4 projection;
@@ -13,6 +14,7 @@ out vec4 vPos;
 out vec3 vNormal;
 flat out vec3 viewCenter;
 flat out float R;
+flat out vec2 vCurvature;
 
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
@@ -41,4 +43,5 @@ void main() {
   gl_Position = projection * vPos;
   vColor = color;
   R = radius;
+  vCurvature = curvature;
 }

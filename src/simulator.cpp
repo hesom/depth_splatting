@@ -19,6 +19,13 @@
 
 namespace splatting {
 
+// helper struct
+struct LocalCoordinateSystem {
+  glm::vec3 e1;
+  glm::vec3 e2;
+  glm::vec3 e3;
+};
+
 Simulator::Simulator() {
   glGenTextures(1, &m_depthTexture);
   glBindTexture(GL_TEXTURE_2D, m_depthTexture);
@@ -159,6 +166,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   std::vector<glm::vec3> vPosClean(vPos);
   std::vector<glm::vec3> vNormalClean(vNormal);
 
+  std::vector<LocalCoordinateSystem> sigmaSystems(WIDTH * HEIGHT);
+
   // add noise
   std::default_random_engine generator;
   generator.seed(std::time(nullptr));
@@ -178,6 +187,19 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
       glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
       glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), v, glm::vec3(0.0f, 1.0f, 0.0f)));
+
+      LocalCoordinateSystem F;
+      // Direction of e1 and e2 (x, y direction) does not really matter, since the ellipsoid is a circle when projected
+      // to that plane
+      F.e3 = glm::normalize(v);
+      F.e1 = glm::vec3(1.0f, 0.0f, 0.0f);
+      F.e2 = glm::normalize(glm::cross(F.e3, F.e1));
+      F.e1 = F.e1 - glm::dot(F.e3, F.e1) * F.e3;
+      F.e2 = F.e2 - glm::dot(F.e3, F.e2) * F.e3 - glm::dot(F.e1, F.e2) * F.e1;
+
+      sigmaSystems.at(j * HEIGHT + i) = F;
+
+      V = glm::transpose(glm::mat3(F.e1, F.e2, F.e3));
 
       sigma = sigma * sigma;
 
@@ -228,7 +250,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   }
 
   checkCudaErrors(cudaMemcpy(m_devTexture, vPos.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT, 0.1f);
+  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT, 2.0f, 0.2f);
   checkCudaErrors(
       cudaMemcpy(vPosSmooth.data(), m_devSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
@@ -240,17 +262,37 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
       if (i + 1 == HEIGHT || j + 1 == WIDTH)
         continue;
-      auto v00 = vPosSmooth.at(j * HEIGHT + i);
-      auto v01 = vPosSmooth.at((j + 1) * HEIGHT + i);
-      auto v10 = vPosSmooth.at(j * HEIGHT + i + 1);
 
-      bool valid00 = !glm::all(glm::equal(v00, glm::vec3(0)));
-      bool valid01 = !glm::all(glm::equal(v01, glm::vec3(0)));
-      bool valid10 = !glm::all(glm::equal(v10, glm::vec3(0)));
+      if (i == 0 || j == 0)
+        continue;
 
-      if (valid00 && valid01 && valid10) {
-        auto n = glm::cross(v01 - v00, v10 - v00);
-        vNormal.at(j * HEIGHT + i) = glm::normalize(n);
+      auto v11 = vPosSmooth.at(j * HEIGHT + i);
+      auto v12 = vPosSmooth.at((j + 1) * HEIGHT + i);
+      auto v21 = vPosSmooth.at(j * HEIGHT + i + 1);
+      auto v10 = vPosSmooth.at((j - 1) * HEIGHT + i);
+      auto v01 = vPosSmooth.at(j * HEIGHT + (i - 1));
+
+      bool valid11 = !glm::all(glm::equal(v11, glm::vec3(0)));
+      bool valid12 = !glm::all(glm::equal(v12, glm::vec3(0)));
+      bool valid21 = !glm::all(glm::equal(v21, glm::vec3(0)));
+      bool valid10 = !glm::all(glm::equal(v21, glm::vec3(0)));
+      bool valid01 = !glm::all(glm::equal(v21, glm::vec3(0)));
+
+      if (valid11 && valid12 && valid21 && valid10 && valid01) {
+
+        float maxDist =
+            std::max({glm::length(v11 - v12), glm::length(v11 - v21), glm::length(v11 - v10), glm::length(v11 - v01)});
+        //if(maxDist > 0.01f) continue;
+        auto n = glm::normalize(glm::cross(v12 - v10, v21 - v01));
+        if (glm::dot(v11, n) > 0.0f) {
+          n = -n;
+        }
+
+        if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 80.0f)
+          continue;
+        if (!glm::any(glm::isnan(n)) && !glm::any(glm::isnan(n))) {
+          vNormal.at(j * HEIGHT + i) = glm::normalize(n);
+        }
       }
     }
   }
@@ -260,24 +302,21 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   checkCudaErrors(
       cudaMemcpy(m_devTexture, vPosSmooth.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
   checkCudaErrors(
-      cudaMemcpy(m_devNormalTexture, vNormal.data(), sizeof(glm::vec3) * WIDTH * HEIGHT,
-      cudaMemcpyHostToDevice));
-  launchCurvatureKernel(m_devSmoothedTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture,
-  WIDTH,
-                        HEIGHT, 20, 20.0f);
+      cudaMemcpy(m_devNormalTexture, vNormal.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
+  launchCurvatureKernel(m_devSmoothedTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH,
+                        HEIGHT, 10, 0.1f);
   checkCudaErrors(
-      cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT,
-      cudaMemcpyDeviceToHost));
-  checkCudaErrors(cudaMemcpy(directions.data(), m_devDirectionTexture, sizeof(glm::vec3) * WIDTH * HEIGHT,
-                             cudaMemcpyDeviceToHost));
+      cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
+  checkCudaErrors(
+      cudaMemcpy(directions.data(), m_devDirectionTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
   // auto [curvatures, directions] = computeCurvatureCPU(vPosSmooth, vNormal, WIDTH, HEIGHT, 20, 20.0f);
 
-  for (const auto &curv : curvatures) {
-    if (!glm::length(curv) == 0 && !glm::isnan(curv.x) && !glm::isnan(curv.y)) {
-      std::cout << curv.x << ", " << curv.y << std::endl;
-    }
-  }
+  // for (const auto &curv : curvatures) {
+  //   if (!glm::length(curv) == 0 && !glm::isnan(curv.x) && !glm::isnan(curv.y)) {
+  //     std::cout << curv.x << ", " << curv.y << std::endl;
+  //   }
+  // }
 
   // finally fill up points vector
   std::uniform_real_distribution<float> uniform(0, 1);
@@ -294,6 +333,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         continue;
       auto n = vNormal.at(j * HEIGHT + i);
       // n = glm::vec3(0.0, 0.0, 1.0);
+      auto curvature = curvatures.at(j * HEIGHT + i);
 
       float meanFocal = (FX + FY) / 2.0f;
 
@@ -304,6 +344,16 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
       // transform to world space
       auto Minv = glm::inverse(modelview);
+      auto cov1 = covariances1.at(j * HEIGHT + i);
+      auto cov2 = covariances2.at(j * HEIGHT + i);
+      glm::mat3 sigma = glm::mat3(cov1.x, cov2.x, cov2.y, cov2.x, cov1.y, cov2.z, cov2.y, cov2.z, cov1.z);
+      sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
+      auto F1 = sigmaSystems.at(j * HEIGHT + i);
+      LocalCoordinateSystem F2;
+      auto principalDirection = directions.at(j * HEIGHT + i);
+      F2.e1 = glm::normalize(principalDirection);
+      F2.e3 = glm::normalize(n);
+      F2.e2 = glm::normalize(glm::cross(F2.e3, F2.e1));
 
       if (noiseInfo.cameraUncertainty) {
         glm::vec3 scale;
@@ -330,12 +380,6 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         rot = glm::rotate(rot, beta, glm::vec3(0.0f, 1.0f, 0.0f));
         rot = glm::rotate(rot, gamma, glm::vec3(0.0f, 0.0f, 1.0f));
 
-        auto cov1 = covariances1.at(j * HEIGHT + i);
-        auto cov2 = covariances2.at(j * HEIGHT + i);
-
-        glm::mat3 sigma = glm::mat3(cov1.x, cov2.x, cov2.y, cov2.x, cov1.y, cov2.z, cov2.y, cov2.z, cov1.z);
-        sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
-
         float sigmaPos = noiseInfo.positionNoiseSigma;
         float sigmaRot = noiseInfo.rotationNoiseSigma;
 
@@ -357,27 +401,28 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
         sigma = sigma + posSigma;
 
-        auto eigs = eigenvalues(sigma); // ordered by magnitude
-
-        cov1.x = sigma[0][0];
-        cov1.y = sigma[1][1];
-        cov1.z = sigma[2][2];
-        cov2.x = sigma[0][1];
-        cov2.y = sigma[0][2];
-        cov2.z = sigma[1][2];
-        cov1.w = eigs.z;
-        cov2.w = eigs.x;
-
-        covariances1.at(j * HEIGHT + i) = cov1;
-        covariances2.at(j * HEIGHT + i) = cov2;
-
         translation.x += noiseTransX;
         translation.y += noiseTransY;
         translation.z += noiseTransZ;
         auto trans = glm::translate(translation);
 
         Minv = glm::inverse(trans * rot);
+      } else {
+        sigma = glm::mat3(glm::inverse(modelview)) * sigma * glm::mat3(modelview);
       }
+
+      auto eigs = eigenvalues(sigma); // ordered by magnitude
+      cov1.x = sigma[0][0];
+      cov1.y = sigma[1][1];
+      cov1.z = sigma[2][2];
+      cov2.x = sigma[0][1];
+      cov2.y = sigma[0][2];
+      cov2.z = sigma[1][2];
+      cov1.w = eigs.z;
+      cov2.w = eigs.x;
+
+      covariances1.at(j * HEIGHT + i) = cov1;
+      covariances2.at(j * HEIGHT + i) = cov2;
 
       auto wp = Minv * glm::vec4(v, 1.0f);
       auto wn = glm::transpose(glm::inverse(Minv)) * glm::vec4(n, 0.0f);
@@ -390,6 +435,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       p.covariance2 = covariances2.at(j * HEIGHT + i);
       p.radius = radius;
       p.color = float4{uniform(generator), uniform(generator), uniform(generator), 1.0f};
+      p.curvature = float2{curvature.x, curvature.y};
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
         continue;
@@ -522,28 +568,40 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   // normal estimation
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
-      vNormal.at(i * w + j) = glm::vec3(0.0f);
-
+      
       if (i + 1 == h || j + 1 == w)
         continue;
-      auto v00 = vPosSmooth.at(i * w + j);
-      auto v01 = vPosSmooth.at((i + 1) * w + j);
-      auto v10 = vPosSmooth.at(i * w + j + 1);
 
-      bool valid00 = !glm::all(glm::equal(v00, glm::vec3(0)));
-      bool valid01 = !glm::all(glm::equal(v01, glm::vec3(0)));
-      bool valid10 = !glm::all(glm::equal(v10, glm::vec3(0)));
+      if (i == 0 || j == 0)
+        continue;
 
-      if (valid00 && valid01 && valid10) {
-        auto n = glm::normalize(glm::cross(v01 - v00, v10 - v00));
+      auto v11 = vPosSmooth.at(i * w + j);
+      auto v12 = vPosSmooth.at((i + 1) * j + j);
+      auto v21 = vPosSmooth.at(i * w + j + 1);
+      auto v10 = vPosSmooth.at((i - 1) * j + i);
+      auto v01 = vPosSmooth.at(i * w + (j - 1));
 
-        if (glm::dot(n, glm::vec3(0, 0, -1)) < 0) {
+      bool valid11 = !glm::all(glm::equal(v11, glm::vec3(0)));
+      bool valid12 = !glm::all(glm::equal(v12, glm::vec3(0)));
+      bool valid21 = !glm::all(glm::equal(v21, glm::vec3(0)));
+      bool valid10 = !glm::all(glm::equal(v21, glm::vec3(0)));
+      bool valid01 = !glm::all(glm::equal(v21, glm::vec3(0)));
+
+      if (valid11 && valid12 && valid21 && valid10 && valid01) {
+
+        float maxDist =
+            std::max({glm::length(v11 - v12), glm::length(v11 - v21), glm::length(v11 - v10), glm::length(v11 - v01)});
+        //if(maxDist > 0.01f) continue;
+        auto n = glm::normalize(glm::cross(v12 - v10, v21 - v01));
+        if (glm::dot(v11, n) > 0.0f) {
           n = -n;
         }
 
-        vNormal.at(i * w + j) = n;
-      } else {
-        vNormal.at(i * w + j) = glm::vec3(0);
+        if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 80.0f)
+          continue;
+        if (!glm::any(glm::isnan(n)) && !glm::any(glm::isnan(n))) {
+          vNormal.at(i * w + j) = glm::normalize(n);
+        }
       }
     }
   }
@@ -586,6 +644,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
       p.covariance2 = covariances2.at(i * w + j);
       p.radius = radius;
       p.color = float4{1.0f, 0.0f, 0.0f, 1.0f};
+      p.curvature = float2{0.0f, 0.0f};
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
         continue;

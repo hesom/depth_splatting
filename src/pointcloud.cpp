@@ -228,7 +228,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     // float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
-    points[i] = Point{p_, n_, covariance1, covariance2, c_, 1 /*confidences[i]*/, radii[i]};
+    points[i] = Point{p_, n_, covariance1, covariance2, c_, {0.0f, 0.0f}, 1 /*confidences[i]*/, radii[i]};
   }
   return points;
 }
@@ -287,6 +287,10 @@ void PointCloud::initBuffers() {
                         reinterpret_cast<void *>(offsetof(Point, covariance2)));
   glEnableVertexAttribArray(6);
   glVertexAttribDivisor(6, 1);
+
+  glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, curvature)));
+  glEnableVertexAttribArray(7);
+  glVertexAttribDivisor(7, 1);
 
   glBindVertexArray(0);
 
@@ -411,12 +415,12 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
   glUseProgram(m_program);
   setUniformVariables(modelview, projection);
 
-  auto colormapLoc = glGetUniformLocation(m_program, "colormapDepth");
-  glUniform1i(colormapLoc, g_colorcodeDepth);
-  auto depthMinLoc = glGetUniformLocation(m_program, "depthMin");
-  glUniform1f(depthMinLoc, g_depthMin);
-  auto depthMaxLoc = glGetUniformLocation(m_program, "depthMax");
-  glUniform1f(depthMaxLoc, g_depthMax);
+  auto colormapLoc = glGetUniformLocation(m_program, "colormapCurvature");
+  glUniform1i(colormapLoc, g_colorcodeCurvature);
+  auto curvMinLoc = glGetUniformLocation(m_program, "curvatureMin");
+  glUniform1f(curvMinLoc, g_visCurvatureMin);
+  auto curvMaxLoc = glGetUniformLocation(m_program, "curvatureMax");
+  glUniform1f(curvMaxLoc, g_visCurvatureMax);
   auto normalLoc = glGetUniformLocation(m_program, "showNormals");
   glUniform1i(normalLoc, g_showNormals);
 

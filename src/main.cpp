@@ -40,7 +40,7 @@
 
 const std::string WINDOW_TITLE = "Depth Splatting";
 
-const float DEPTH_VIS_STEP = 0.5;
+const float CURVATURE_VIS_STEP = 0.5;
 
 bool showDiffImage = false;
 bool switchMethod = false;
@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},
                                            std::string("./models/scene0_anim2.camera"));
   args::ValueFlag<std::string> experimentName(arguments, "experiment", "Name of experiment", {"experiment"},
-                                              std::string("sphere"));
+                                              std::string("fireplace_room"));
 
   parser.RequireCommand(false);
 
@@ -184,23 +184,23 @@ int main(int argc, char **argv) {
     }
 
     if (key == GLFW_KEY_C && action == GLFW_PRESS) {
-      g_colorcodeDepth = !g_colorcodeDepth;
+      g_colorcodeCurvature = !g_colorcodeCurvature;
     }
 
     if (key == GLFW_KEY_PAGE_DOWN && action == GLFW_PRESS) {
-      g_depthMax = std::max(g_depthMax - DEPTH_VIS_STEP, 0.0f);
+      g_visCurvatureMax = std::max(g_visCurvatureMax - CURVATURE_VIS_STEP, 0.0f);
     }
 
     if (key == GLFW_KEY_PAGE_UP && action == GLFW_PRESS) {
-      g_depthMax += DEPTH_VIS_STEP;
+      g_visCurvatureMax += CURVATURE_VIS_STEP;
     }
 
     if (key == GLFW_KEY_UP && action == GLFW_PRESS) {
-      g_depthMin = std::min(g_depthMin + DEPTH_VIS_STEP, g_depthMax);
+      g_visCurvatureMin = std::min(g_visCurvatureMin + CURVATURE_VIS_STEP, g_visCurvatureMax);
     }
 
     if (key == GLFW_KEY_DOWN && action == GLFW_PRESS) {
-      g_depthMin = std::max(g_depthMin - DEPTH_VIS_STEP, 0.0f);
+      g_visCurvatureMin = std::max(g_visCurvatureMin - CURVATURE_VIS_STEP, 0.0f);
     }
 
     if (key == GLFW_KEY_N && action == GLFW_PRESS) {

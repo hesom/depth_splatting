@@ -4,22 +4,24 @@
 
 #define GLM_FORCE_CUDA
 #include <glm/glm.hpp>
+#include <glm/gtx/norm.hpp>
 
 #include "utils.h"
 
 __global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int width, int height,
-                                       float sigma_space2_inv_half = 0.2, float sigma_color2_inv_half = 0.5) {
+                                       float sigma_space = 0.2, float sigma_color = 0.5) {
 
   int y = blockIdx.x * blockDim.x + threadIdx.x;
   int x = blockIdx.y * blockDim.y + threadIdx.y;
+  
+  const float sigma_space2_inv_half = 0.5f / (sigma_space * sigma_space);
+  const float sigma_color2_inv_half = 0.5f / (sigma_color * sigma_color);
+  const int D = 20;
 
-  const int R = 6;
-  const int D = R * 2 + 1;
-
-  const int tx = min(x - D / 2.0f + D, float(height));
-  const int ty = min(y - D / 2.0f + D, float(width));
+  const int tx = min(x - D / 2 + D, height);
+  const int ty = min(y - D / 2 + D, width);
   glm::vec3 sum1 = glm::vec3(0.0f);
-  glm::vec3 sum2 = glm::vec3(0.0f);
+  float sum2 = 0.0f;
 
   if (x < height && y < width) {
     glm::vec3 value = vTex[y * height + x];
@@ -29,7 +31,7 @@ __global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int w
 
         const float space2 =
             (float(x) - float(cx)) * (float(x) - float(cx)) + (float(y) - float(cy)) * (float(y) - float(cy));
-        const float color2 = pow(glm::length(value - d), 2);
+        const float color2 = glm::length2(value - d);
 
         const float weight = exp(-(space2 * sigma_space2_inv_half + color2 * sigma_color2_inv_half));
 
