@@ -39,7 +39,7 @@ out vec4 fcolor;
 
 const float PI = 3.1415926535897932384626433832795;
 
-const float EARLY_STOP_DIST = 2e-5;
+const float EARLY_STOP_DIST = 1e-5;
 const uint MAX_ITER = 100;
 const float MAX_SECONDARY_DIST = 0.05;
 
@@ -149,7 +149,7 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       w *= 1 / V;
     }
 
-    //w = pow(w, 1.0/8.0);
+    // w = pow(w, 1.0/8.0);
 
     if (w == 0 || isnan(w) || isinf(w))
       continue;
@@ -188,6 +188,8 @@ void main() {
 
   vec3 ray = normalize(fragViewPos);
   vec3 rayOrig = vec3(0);
+  vec3 prevHit;
+  mat3 prevCov;
 
   for (int i = 0; i < pointer; i++) {
     uint id = imageLoad(indexTexture, ivec3(coords, i)).r;
@@ -202,8 +204,8 @@ void main() {
     }
 
     float dist = 0.0;
+    mat3 sigma = extractSigma(p.covariance1, p.covariance2);
     if (anisotropic != 0) {
-      mat3 sigma = extractSigma(p.covariance1, p.covariance2);
       sigma = M * sigma * Minv;
       sigma = inverse(sigma);
       dist = hit_ellipse(pos, (1.0 / scale) * sigma, rayOrig, ray);
@@ -212,20 +214,93 @@ void main() {
     }
 
     maxDist = max(dist, maxDist);
-    minDist = min(dist, minDist) + 1e-4;
+
+    if (dist != -1 && dist < minDist) {
+      minDist = dist;
+      prevHit = pos;
+      prevCov = sigma;
+    }
+
     maxRad = max(R, maxRad);
     minRad = min(R, minRad);
 
     idBuffer[i] = id;
   }
 
-  vec3 x = vec3(0);
-
   float t = minDist;
   float F = 0;
   float oldF = 0;
   float w;
   float distToNext;
+
+  vec3 x = prevHit;
+
+  for (int iter = 0; iter < 5; iter++) {
+    if (anisotropic == 0) {
+      break;
+    }
+    float minDist = 999999999.9;
+    Point hit;
+    x = prevHit;
+    bool somethingFound = false;
+    for (int i = 0; i < pointer; i++) {
+      Point p = points[idBuffer[i]];
+      vec3 pos = (modelview * p.position).xyz;
+      vec3 normal = M * p.normal.xyz;
+
+      float R = p.radius;
+      mat3 sigma = mat3(1);
+
+      if (anisotropic != 0) {
+        sigma = extractSigma(p.covariance1, p.covariance2);
+        sigma = M * sigma * Minv;
+        sigma = inverse(sigma);
+      }
+
+      // hit normal plane
+      float d = dot((pos - x), normal) / dot(ray, normal);
+      if (d < 0)
+        continue;
+      vec3 intersect = x + d * ray;
+      float mahalDist = sqrt(dot(pos - intersect, sigma * (pos - intersect)));
+      if (mahalDist > 2)
+        continue;
+
+      if (degrees(acos(dot(normal, normalize(ray)))) > 70) {
+        continue;
+      }
+
+      float dist = 0.0;
+      if (anisotropic != 0) {
+        dist = hit_ellipse(pos, (1.0 / scale) * sigma, x, ray);
+      }
+
+      if (dist != -1 && dist < minDist) {
+        minDist = dist;
+        hit = p;
+        somethingFound = true;
+      }
+    }
+
+    if (!somethingFound) {
+      break;
+    }
+
+    vec3 prevPos = prevHit;
+    mat3 sigmaPrev = prevCov;
+    vec3 pos = (modelview * hit.position).xyz;
+
+    float mahalDist = sqrt(dot(pos - prevPos, sigmaPrev * (pos - prevPos)));
+    if (mahalDist < 1) {
+      prevHit = pos;
+    } else {
+      break;
+    }
+  }
+
+  x = prevHit;
+  t = length(x);
+
   for (int iter = 0; iter < MAX_ITER; iter++) {
     x = rayOrig + t * ray;
 
@@ -248,44 +323,6 @@ void main() {
 
       if (F < EARLY_STOP_DIST) {
         break;
-      }
-    }
-  }
-
-  bool secondPassHit = false;
-
-  // shoot secondary ray to look for finer geometry a bit farther away
-  if (secondPass != 0) {
-    float t_temp = t + distToNext;
-    vec3 x_temp = x;
-    float w_temp = w;
-    for (int i = 0; i < 100; i++) {
-      if (abs(t - t_temp) > MAX_SECONDARY_DIST) {
-        break;
-      }
-      x_temp = rayOrig + t_temp * ray;
-      vec3 n;
-      vec3 a;
-      float distToNext;
-
-      int count = 0;
-      WNP(w_temp, n, a, distToNext, x_temp, pointer, ray, count);
-
-      if (w_temp == 0 || count == 1) {
-        if (distToNext > 0) {
-          t_temp += distToNext;
-        }
-      } else {
-        F = dot(x - a, n);
-        t_temp += F;
-
-        if (F < EARLY_STOP_DIST) {
-          if (w_temp > w){
-            t = t_temp;
-            secondPassHit = true;
-          }
-          break;
-        }
       }
     }
   }
@@ -320,7 +357,7 @@ void main() {
 
     WNP(w, n, a, distToNext, x, pointer, ray, count);
 
-    //n = normalize(cross(dFdx(x), dFdy(x)));
+    // n = normalize(cross(dFdx(x), dFdy(x)));
     fcolor = vec4(0.5 * (n + 1), 0.0f);
   } else {
     fcolor = vec4(-x.z);

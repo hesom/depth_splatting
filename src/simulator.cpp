@@ -228,9 +228,6 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       float ny = distribution_L(generator);
       float nz = distribution_z(generator);
 
-      nx = 0.0f;
-      ny = 0.0f;
-
       covariances1.at(j * HEIGHT + i) = (covariance1);
       covariances2.at(j * HEIGHT + i) = (covariance2);
 
@@ -404,7 +401,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       // auto sigmaHybrid = R * sigmaF1 * glm::transpose(R);
 
       //sigma = F1_to_V * sigmaHybrid * V_to_F1;
-      sigma = weight * scale + one_minus_weight * sigma;
+      //sigma = weight * scale + one_minus_weight * sigma;
 
       sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
       if (noiseInfo.cameraUncertainty) {
