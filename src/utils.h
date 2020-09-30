@@ -248,6 +248,17 @@ inline glm::vec3 eigenvalues(const glm::mat3 &A) {
   return eigs;
 }
 
+inline std::pair<glm::vec3, float> matToAxisAngle(const glm::mat3 &R) {
+  float angle = glm::acos(R[0][0] + R[1][1] + R[2][2]);
+  glm::vec3 axis;
+  float norm = glm::sqrt(pow(R[2][1] - R[1][2], 2) + pow(R[0][2] - R[2][0], 2) + pow(R[1][0] - R[0][1], 2));
+  axis.x = (R[2][1] - R[1][2]) / norm;
+  axis.y = (R[0][2] - R[2][0]) / norm;
+  axis.z = (R[1][0] - R[0][1]) / norm;
+
+  return {axis, angle};
+}
+
 inline void writeVec(const glm::vec4 &vec) {
   std::cout << vec.x << "," << vec.y << "," << vec.z << "," << vec.w << std::endl;
   std::cout << std::endl;

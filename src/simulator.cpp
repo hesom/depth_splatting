@@ -194,7 +194,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       F.e3 = glm::normalize(v);
       F.e1 = glm::vec3(1.0f, 0.0f, 0.0f);
       F.e2 = glm::normalize(glm::cross(F.e3, F.e1));
-      F.e1 = F.e1 - glm::dot(F.e3, F.e1) * F.e3;
+      F.e1 = glm::normalize(F.e1 - glm::dot(F.e3, F.e1) * F.e3);
       F.e2 = F.e2 - glm::dot(F.e3, F.e2) * F.e3 - glm::dot(F.e1, F.e2) * F.e1;
 
       sigmaSystems.at(j * HEIGHT + i) = F;
@@ -227,6 +227,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       float nx = distribution_L(generator);
       float ny = distribution_L(generator);
       float nz = distribution_z(generator);
+
+      nx = 0.0f;
+      ny = 0.0f;
 
       covariances1.at(j * HEIGHT + i) = (covariance1);
       covariances2.at(j * HEIGHT + i) = (covariance2);
@@ -282,7 +285,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
         float maxDist =
             std::max({glm::length(v11 - v12), glm::length(v11 - v21), glm::length(v11 - v10), glm::length(v11 - v01)});
-        //if(maxDist > 0.01f) continue;
+        // if(maxDist > 0.01f) continue;
         auto n = glm::normalize(glm::cross(v12 - v10, v21 - v01));
         if (glm::dot(v11, n) > 0.0f) {
           n = -n;
@@ -300,11 +303,11 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   std::vector<glm::vec2> curvatures(WIDTH * HEIGHT);
   std::vector<glm::vec3> directions(WIDTH * HEIGHT);
   checkCudaErrors(
-      cudaMemcpy(m_devTexture, vPosSmooth.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
+      cudaMemcpy(m_devTexture, vPosClean.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
   checkCudaErrors(
-      cudaMemcpy(m_devNormalTexture, vNormal.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchCurvatureKernel(m_devSmoothedTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH,
-                        HEIGHT, 10, 0.1f);
+      cudaMemcpy(m_devNormalTexture, vNormalClean.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
+  launchCurvatureKernel(m_devTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH,
+                        HEIGHT, 6, 0.1f);
   checkCudaErrors(
       cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
   checkCudaErrors(
@@ -317,7 +320,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   //     std::cout << curv.x << ", " << curv.y << std::endl;
   //   }
   // }
-
+  float minCurv2 = 999999999999.0f;
+  float maxCurv2 = 0.0f;
   // finally fill up points vector
   std::uniform_real_distribution<float> uniform(0, 1);
   for (int i = 0; i < HEIGHT; i++) {
@@ -347,7 +351,6 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       auto cov1 = covariances1.at(j * HEIGHT + i);
       auto cov2 = covariances2.at(j * HEIGHT + i);
       glm::mat3 sigma = glm::mat3(cov1.x, cov2.x, cov2.y, cov2.x, cov1.y, cov2.z, cov2.y, cov2.z, cov1.z);
-      sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
       auto F1 = sigmaSystems.at(j * HEIGHT + i);
       LocalCoordinateSystem F2;
       auto principalDirection = directions.at(j * HEIGHT + i);
@@ -355,6 +358,55 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       F2.e3 = glm::normalize(n);
       F2.e2 = glm::normalize(glm::cross(F2.e3, F2.e1));
 
+      // both matrices are orthogonal
+      glm::mat3 F1_to_V = glm::mat3(F1.e1, F1.e2, F1.e3);
+      glm::mat3 F2_to_V = glm::mat3(F2.e3, F2.e2, F2.e1);
+      auto V_to_F1 = glm::transpose(F1_to_V);
+      auto V_to_F2 = glm::transpose(F2_to_V);
+      glm::mat3 F1_to_F2 = V_to_F2 * F1_to_V; // matrix that rotates vectors in frame F1 to frame F2
+
+      auto sigmaF1 = V_to_F1 * sigma * F1_to_V;
+
+      // auto [axis, angle] = matToAxisAngle(F1_to_F2);
+      // if (glm::any(glm::isnan(axis)) || glm::isnan(angle))
+      //   continue;
+
+      const float maxCurv = 1000.0f;
+      const float minCurv = 1.0f;
+      float meanCurvature = 0.5 * (abs(curvature.x) + abs(curvature.y));
+      float weight = glm::smoothstep(0.0f, maxCurv, meanCurvature);
+      float one_minus_weight = 1.0f - weight;
+
+      float kappa1 = abs(curvature.x);
+      float kappa2 = abs(curvature.y);
+      minCurv2 = std::min({kappa1, kappa2, minCurv2});
+      maxCurv2 = std::max({kappa1, kappa2, maxCurv2});
+
+      kappa1 = std::min(kappa1, 100.0f);
+      kappa2 = std::min(kappa2, 100.0f);
+      kappa1 = std::max(kappa1, 1.0f);
+      kappa2 = std::max(kappa2, 1.0f);
+
+      // clang-format off
+      glm::mat3 scale = glm::mat3(
+        10000.0f, 0.0f, 0.0f,
+        0.0f, kappa2, 0.0f,
+        0.0f, 0.0f, kappa1
+      );
+      scale = glm::inverse(scale);
+      scale /= 1000.0f;
+      // clang-format on
+      scale = F2_to_V * scale * V_to_F2;
+
+      // float alpha = glm::mix(0.0f, angle, weight);
+
+      // glm::mat3 R = glm::rotate(alpha, axis);
+      // auto sigmaHybrid = R * sigmaF1 * glm::transpose(R);
+
+      //sigma = F1_to_V * sigmaHybrid * V_to_F1;
+      sigma = weight * scale + one_minus_weight * sigma;
+
+      sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
       if (noiseInfo.cameraUncertainty) {
         glm::vec3 scale;
         glm::quat rotation;
@@ -447,6 +499,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       points.push_back(p);
     }
   }
+
+  std::cout << "MinCurv: " << minCurv2 << std::endl;
+  std::cout << "MaxCurv: " << maxCurv2 << std::endl;
 
   delete[] depthImg;
   return points;
@@ -568,7 +623,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
   // normal estimation
   for (int i = 0; i < h; i++) {
     for (int j = 0; j < w; j++) {
-      
+
       if (i + 1 == h || j + 1 == w)
         continue;
 
@@ -591,7 +646,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
         float maxDist =
             std::max({glm::length(v11 - v12), glm::length(v11 - v21), glm::length(v11 - v10), glm::length(v11 - v01)});
-        //if(maxDist > 0.01f) continue;
+        // if(maxDist > 0.01f) continue;
         auto n = glm::normalize(glm::cross(v12 - v10, v21 - v01));
         if (glm::dot(v11, n) > 0.0f) {
           n = -n;
