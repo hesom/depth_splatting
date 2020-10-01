@@ -7,6 +7,7 @@ in VertexData {
   flat vec3 viewCenter;
   flat float R;
   flat vec2 vCurvature;
+  flat vec3 vE1;
 }
 inData;
 

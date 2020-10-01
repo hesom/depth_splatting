@@ -27,6 +27,7 @@ struct Point {
   vec4 covariance1;
   vec4 covariance2;
   vec4 color;
+  vec4 e1;
   vec2 curvature;
   float confidence;
   float radius;

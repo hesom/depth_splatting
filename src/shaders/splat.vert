@@ -5,6 +5,7 @@ layout(location = 2) in vec3 normal;
 layout(location = 3) in vec3 color;
 layout(location = 4) in float radius;
 layout(location = 7) in vec2 curvature;
+layout(location = 8) in vec3 e1;
 
 uniform mat4 modelview;
 uniform mat4 projection;
@@ -16,6 +17,7 @@ out VertexData {
   flat vec3 viewCenter;
   flat float R;
   flat vec2 vCurvature;
+  flat vec3 vE1;
 }
 outData;
 
@@ -47,4 +49,5 @@ void main() {
   outData.vColor = color;
   outData.R = radius;
   outData.vCurvature = curvature;
+  outData.vE1 = (inverse(transpose(modelview)) * vec4(e1, 0.0)).xyz;
 }

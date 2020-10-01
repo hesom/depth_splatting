@@ -15,6 +15,7 @@ struct alignas(16) Point {
   float4 covariance1;
   float4 covariance2;
   float4 color;
+  float4 e1;
   float2 curvature;
   float confidence;
   float radius;

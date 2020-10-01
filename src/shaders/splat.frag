@@ -7,6 +7,7 @@ in VertexData {
   flat vec3 viewCenter;
   flat float R;
   flat vec2 vCurvature;
+  flat vec3 vE1;
 }
 inData;
 
@@ -23,6 +24,11 @@ const float scale = 1.0/(curvatureMax - curvatureMin);
 
 void main() {
   //FragColor = vec4(vColor, 1.0f);
+  if(inData.R == 0){
+    FragColor = vec4(inData.vColor, 1.0);
+    return;
+  }
+
   if(colormapCurvature != 0){
     float d = abs(0.5*(inData.vCurvature.x + inData.vCurvature.y));
     FragColor = texture(cmapTex, scale*(d - curvatureMin));

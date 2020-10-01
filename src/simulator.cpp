@@ -304,7 +304,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   checkCudaErrors(
       cudaMemcpy(m_devNormalTexture, vNormalClean.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
   launchCurvatureKernel(m_devTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH, HEIGHT,
-                        6, 0.1f);
+                        1, 0.1f);
   checkCudaErrors(
       cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
   checkCudaErrors(
@@ -496,6 +496,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       p.radius = radius;
       p.color = float4{uniform(generator), uniform(generator), uniform(generator), 1.0f};
       p.curvature = float2{curvature.x, curvature.y};
+      p.e1 = float4{F2.e1.x, F2.e1.y, F2.e1.z, 0.0f};
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
         continue;
