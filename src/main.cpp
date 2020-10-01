@@ -215,6 +215,16 @@ int main(int argc, char **argv) {
       glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
     }
 
+    if (key == GLFW_KEY_F5 && action == GLFW_PRESS) {
+      g_mlsEpsilon -= 5e-4;
+      std::cout << "EPS = " << g_mlsEpsilon << std::endl;
+    }
+
+    if (key == GLFW_KEY_F6 && action == GLFW_PRESS) {
+      g_mlsEpsilon += 5e-4;
+      std::cout << "EPS = " << g_mlsEpsilon << std::endl;
+    }
+
     glfwSetMouseButtonCallback(window, [](GLFWwindow *window, int button, int action, int mods) {
       if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
         glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);

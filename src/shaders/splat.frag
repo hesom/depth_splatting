@@ -1,11 +1,14 @@
 #version 450 core
 
-in vec3 vColor;
-in vec4 vPos;
-in vec3 vNormal;
-flat in vec3 viewCenter;
-flat in float R;
-flat in vec2 vCurvature;
+in VertexData {
+  vec3 vColor;
+  vec4 vPos;
+  vec3 vNormal;
+  flat vec3 viewCenter;
+  flat float R;
+  flat vec2 vCurvature;
+}
+inData;
 
 uniform int showNormals;
 uniform int colormapCurvature;
@@ -21,11 +24,11 @@ const float scale = 1.0/(curvatureMax - curvatureMin);
 void main() {
   //FragColor = vec4(vColor, 1.0f);
   if(colormapCurvature != 0){
-    float d = abs(0.5*(vCurvature.x + vCurvature.y));
+    float d = abs(0.5*(inData.vCurvature.x + inData.vCurvature.y));
     FragColor = texture(cmapTex, scale*(d - curvatureMin));
   }else if(showNormals != 0){
-    FragColor = vec4(0.5 * (vNormal + 1), 0.0f);
+    FragColor = vec4(0.5 * (inData.vNormal + 1), 0.0f);
   }else{
-    FragColor = vec4(vec3(-vPos.z), 1.0);
+    FragColor = vec4(vec3(-inData.vPos.z), 1.0);
   }
 }

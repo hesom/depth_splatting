@@ -288,7 +288,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
           n = -n;
         }
 
-        if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 80.0f)
+        if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 70.0f)
           continue;
         if (!glm::any(glm::isnan(n)) && !glm::any(glm::isnan(n))) {
           vNormal.at(j * HEIGHT + i) = glm::normalize(n);
@@ -303,8 +303,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       cudaMemcpy(m_devTexture, vPosClean.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
   checkCudaErrors(
       cudaMemcpy(m_devNormalTexture, vNormalClean.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchCurvatureKernel(m_devTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH,
-                        HEIGHT, 6, 0.1f);
+  launchCurvatureKernel(m_devTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH, HEIGHT,
+                        6, 0.1f);
   checkCudaErrors(
       cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
   checkCudaErrors(
@@ -348,6 +348,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       auto cov1 = covariances1.at(j * HEIGHT + i);
       auto cov2 = covariances2.at(j * HEIGHT + i);
       glm::mat3 sigma = glm::mat3(cov1.x, cov2.x, cov2.y, cov2.x, cov1.y, cov2.z, cov2.y, cov2.z, cov1.z);
+      sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
       auto F1 = sigmaSystems.at(j * HEIGHT + i);
       LocalCoordinateSystem F2;
       auto principalDirection = directions.at(j * HEIGHT + i);
@@ -400,10 +401,22 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       // glm::mat3 R = glm::rotate(alpha, axis);
       // auto sigmaHybrid = R * sigmaF1 * glm::transpose(R);
 
-      //sigma = F1_to_V * sigmaHybrid * V_to_F1;
-      //sigma = weight * scale + one_minus_weight * sigma;
+      // sigma = F1_to_V * sigmaHybrid * V_to_F1;
+      // sigma = weight * scale + one_minus_weight * sigma;
 
-      sigma = glm::mat3(modelview) * sigma * glm::inverse(glm::mat3(modelview));
+      float f = glm::clamp(glm::exp(glm::clamp(meanCurvature, 0.0f, 1000.0f)), 0.0f, 20.0f);
+
+      // clang-format off
+      glm::mat3 scale2 = glm::mat3(
+        1.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f,
+        0.0f, 0.0f, f
+      );
+      // clang-format on
+      scale2 = F1_to_V * scale2 * V_to_F1;
+
+      // sigma = scale2 * sigma;
+
       if (noiseInfo.cameraUncertainty) {
         glm::vec3 scale;
         glm::quat rotation;

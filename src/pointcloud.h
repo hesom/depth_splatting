@@ -32,11 +32,14 @@ private:
 protected:
   std::vector<Point> m_points;
   GLuint m_vbo{};
+  GLuint m_dummVbo{};
   GLuint m_instance_vbo{}; // vbo with vertices of single point
   const int m_fans = 20;
   const float radius = 1.0f;
   GLuint m_vao{};
+  GLuint m_pointVao{};
   GLuint m_program{};
+  GLuint m_tangentFrameProgram{};
   int m_frameBufferWidth;
   int m_frameBufferHeight;
 

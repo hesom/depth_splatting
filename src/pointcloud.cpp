@@ -18,6 +18,7 @@
 
 #include "splat.frag.h"
 #include "splat.vert.h"
+#include "tangentframe.geom.h"
 
 #include "lodepng.h"
 
@@ -57,8 +58,10 @@ PointCloud::PointCloud(const std::string &path, int fbWidth, int fbHeight)
 
 PointCloud::~PointCloud() {
   glDeleteProgram(m_program);
+  glDeleteProgram(m_tangentFrameProgram);
   glDeleteBuffers(1, &m_vbo);
   glDeleteBuffers(1, &m_instance_vbo);
+  glDeleteBuffers(1, &m_dummVbo);
   glDeleteVertexArrays(1, &m_vao);
 
   glDeleteFramebuffers(1, &m_saveFbo);
@@ -294,6 +297,43 @@ void PointCloud::initBuffers() {
 
   glBindVertexArray(0);
 
+  glGenVertexArrays(1, &m_pointVao);
+  glBindVertexArray(m_pointVao);
+
+  glGenBuffers(1, &m_dummVbo);
+  glBindBuffer(GL_ARRAY_BUFFER, m_dummVbo);
+  std::vector<float> dummData(m_points.size());
+  glBufferData(GL_ARRAY_BUFFER, dummData.size() * sizeof(float), dummData.data(), GL_STATIC_DRAW);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), reinterpret_cast<void *>(0));
+  glEnableVertexAttribArray(0);
+
+  glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, position)));
+  glEnableVertexAttribArray(1);
+
+  glVertexAttribPointer(2, 3, GL_FLOAT, GL_TRUE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, normal)));
+  glEnableVertexAttribArray(2);
+
+  glVertexAttribPointer(3, 3, GL_FLOAT, GL_TRUE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, color)));
+  glEnableVertexAttribArray(3);
+
+  glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, radius)));
+  glEnableVertexAttribArray(4);
+
+  glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(Point),
+                        reinterpret_cast<void *>(offsetof(Point, covariance1)));
+  glEnableVertexAttribArray(5);
+
+  glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, sizeof(Point),
+                        reinterpret_cast<void *>(offsetof(Point, covariance2)));
+  glEnableVertexAttribArray(6);
+
+  glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, curvature)));
+  glEnableVertexAttribArray(7);
+
+  glBindVertexArray(0);
+
   glGenTextures(1, &m_saveDepthTexture);
   glBindTexture(GL_TEXTURE_2D, m_saveDepthTexture);
   glTexStorage2D(GL_TEXTURE_2D, 1, GL_DEPTH_COMPONENT32F, m_frameBufferWidth, m_frameBufferHeight);
@@ -398,6 +438,57 @@ void PointCloud::initShaderProgram() {
   glUseProgram(m_program);
   glUniform1i(glGetUniformLocation(m_program, "cmapTex"), 0);
   glUseProgram(0);
+
+  vertexShader = glCreateShader(GL_VERTEX_SHADER);
+  vertexSourceStr = this->getVertexShaderSource();
+  vertexSource = vertexSourceStr.c_str();
+  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
+  glCompileShader(vertexShader);
+  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
+    throw std::runtime_error("Vertex shader compilation failed");
+  }
+
+  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+  fragmentSourceStr = this->getFragmentShaderSource();
+  fragmentSource = fragmentSourceStr.c_str();
+  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
+  glCompileShader(fragmentShader);
+  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
+    throw std::runtime_error("Fragment shader compilation failed");
+  }
+
+  m_tangentFrameProgram = glCreateProgram();
+  glAttachShader(m_tangentFrameProgram, vertexShader);
+  glAttachShader(m_tangentFrameProgram, fragmentShader);
+
+  geometrySource = TANGENTFRAME_GEOM_STR;
+  geometryShader = glCreateShader(GL_GEOMETRY_SHADER);
+  const char *geometrySource_c = geometrySource.c_str();
+  glShaderSource(geometryShader, 1, &geometrySource_c, nullptr);
+  glCompileShader(geometryShader);
+  if (!checkShader(geometryShader, GL_GEOMETRY_SHADER)) {
+    throw std::runtime_error("Geometry shader compilation failed");
+  }
+  glAttachShader(m_tangentFrameProgram, geometryShader);
+
+  glLinkProgram(m_tangentFrameProgram);
+
+  if (!checkProgram(m_program)) {
+    throw std::runtime_error("Shader program linking failed");
+  }
+
+  glDetachShader(m_tangentFrameProgram, vertexShader);
+  glDetachShader(m_tangentFrameProgram, fragmentShader);
+  glDeleteShader(vertexShader);
+  glDeleteShader(fragmentShader);
+  if (geometrySource != "") {
+    glDetachShader(m_tangentFrameProgram, geometryShader);
+    glDeleteShader(geometryShader);
+  }
+
+  glUseProgram(m_tangentFrameProgram);
+  glUniform1i(glGetUniformLocation(m_tangentFrameProgram, "cmapTex"), 0);
+  glUseProgram(0);
 }
 
 void PointCloud::setUniformVariables(const glm::mat4 &modelview, const glm::mat4 &projection) const {
@@ -412,20 +503,27 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
 
-  glUseProgram(m_program);
-  setUniformVariables(modelview, projection);
+  GLuint program = m_program;
+  glUseProgram(program);
 
-  auto colormapLoc = glGetUniformLocation(m_program, "colormapCurvature");
+  auto modelviewLoc = glGetUniformLocation(program, "modelview");
+  glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
+  auto projectionLoc = glGetUniformLocation(program, "projection");
+  glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+  auto colormapLoc = glGetUniformLocation(program, "colormapCurvature");
   glUniform1i(colormapLoc, g_colorcodeCurvature);
-  auto curvMinLoc = glGetUniformLocation(m_program, "curvatureMin");
+  auto curvMinLoc = glGetUniformLocation(program, "curvatureMin");
   glUniform1f(curvMinLoc, g_visCurvatureMin);
-  auto curvMaxLoc = glGetUniformLocation(m_program, "curvatureMax");
+  auto curvMaxLoc = glGetUniformLocation(program, "curvatureMax");
   glUniform1f(curvMaxLoc, g_visCurvatureMax);
-  auto normalLoc = glGetUniformLocation(m_program, "showNormals");
+  auto normalLoc = glGetUniformLocation(program, "showNormals");
   glUniform1i(normalLoc, g_showNormals);
 
   glBindVertexArray(m_vao);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+
+  // glBindVertexArray(m_pointVao);
+  // glDrawArrays(GL_POINTS, 0, m_points.size());
 
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);

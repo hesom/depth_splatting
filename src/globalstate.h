@@ -18,6 +18,8 @@ extern bool g_colorcodeCurvature;
 extern bool g_showNormals;
 extern bool g_mlsSecondPass;
 
+extern float g_mlsEpsilon;
+
 extern float g_mlsScaleParam;
 
 extern float g_visCurvatureMax;
