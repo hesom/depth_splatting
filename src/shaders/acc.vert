@@ -6,6 +6,7 @@ layout(location = 3) in vec3 color;
 layout(location = 4) in float radius;
 layout(location = 5) in vec4 covariance1;
 layout(location = 6) in vec4 covariance2;
+layout(location = 7) in vec2 curvature;
 
 uniform mat4 modelview;
 uniform mat4 projection;

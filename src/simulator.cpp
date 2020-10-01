@@ -480,8 +480,6 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       cov2.x = sigma[0][1];
       cov2.y = sigma[0][2];
       cov2.z = sigma[1][2];
-      cov1.w = eigs.z;
-      cov2.w = eigs.x;
 
       covariances1.at(j * HEIGHT + i) = cov1;
       covariances2.at(j * HEIGHT + i) = cov2;

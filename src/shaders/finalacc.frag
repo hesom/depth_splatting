@@ -105,6 +105,7 @@ float max3(vec3 v) { return max(max(v.x, v.y), v.z); }
 
 mat3 currInnerSigma = mat3(1);
 vec3 currInnerCenter;
+
 void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint pointer, vec3 rayDir, out int count) {
 
   W = 0;
@@ -138,13 +139,19 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
       dist = hit_sphere(pos, R, x, rayDir);
     }
 
-    if (dist != -1 && dist < minDist) {
-      vec3 intersect = x + dist * rayDir;
-      float mahalDist = sqrt(dot(x - intersect, currInnerSigma * (x - intersect)));
-      if (mahalDist > scale) {
+    if (anisotropic != 0) {
+      if (dist != -1 && dist < minDist) {
+        vec3 intersect = x + dist * rayDir;
+        float mahalDist = sqrt(dot(x - intersect, currInnerSigma * (x - intersect)));
+        if (mahalDist > scale) {
+          minDist = min(minDist, dist);
+          currInnerCenter = pos;
+          currInnerSigma = sigma;
+        }
+      }
+    }else{
+      if(dist != -1){
         minDist = min(minDist, dist);
-        currInnerCenter = pos;
-        currInnerSigma = sigma;
       }
     }
 
@@ -247,69 +254,6 @@ void main() {
   float distToNext;
 
   vec3 x = prevHit;
-
-  // for (int iter = 0; iter < 5; iter++) {
-  //   if (anisotropic == 0) {
-  //     break;
-  //   }
-  //   float minDist = 999999999.9;
-  //   Point hit;
-  //   x = prevHit;
-  //   bool somethingFound = false;
-  //   for (int i = 0; i < pointer; i++) {
-  //     Point p = points[idBuffer[i]];
-  //     vec3 pos = (modelview * p.position).xyz;
-  //     vec3 normal = M * p.normal.xyz;
-
-  //     float R = p.radius;
-  //     mat3 sigma = mat3(1);
-
-  //     if (anisotropic != 0) {
-  //       sigma = extractSigma(p.covariance1, p.covariance2);
-  //       sigma = M * sigma * Minv;
-  //       sigma = inverse(sigma);
-  //     }
-
-  //     // hit normal plane
-  //     float d = dot((pos - x), normal) / dot(ray, normal);
-  //     if (d < 0)
-  //       continue;
-  //     vec3 intersect = x + d * ray;
-  //     float mahalDist = sqrt(dot(pos - intersect, sigma * (pos - intersect)));
-  //     if (mahalDist > 2)
-  //       continue;
-
-  //     if (degrees(acos(dot(normal, normalize(ray)))) > 70) {
-  //       continue;
-  //     }
-
-  //     float dist = 0.0;
-  //     if (anisotropic != 0) {
-  //       dist = hit_ellipse(pos, (1.0 / scale) * sigma, x, ray);
-  //     }
-
-  //     if (dist != -1 && dist < minDist) {
-  //       minDist = dist;
-  //       hit = p;
-  //       somethingFound = true;
-  //     }
-  //   }
-
-  //   if (!somethingFound) {
-  //     break;
-  //   }
-
-  //   vec3 prevPos = prevHit;
-  //   mat3 sigmaPrev = prevCov;
-  //   vec3 pos = (modelview * hit.position).xyz;
-
-  //   float mahalDist = sqrt(dot(pos - prevPos, sigmaPrev * (pos - prevPos)));
-  //   if (mahalDist < 1) {
-  //     prevHit = pos;
-  //   } else {
-  //     break;
-  //   }
-  // }
 
   x = prevHit;
   t = length(x);

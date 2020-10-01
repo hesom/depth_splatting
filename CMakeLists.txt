@@ -56,6 +56,7 @@ stringify_shaders(
     mesh.vert
     mesh.frag
     diff.frag
+    tangentframe.geom
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
@@ -74,6 +75,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/mesh.vert.h
     ${GENERATED_HEADER_DIR}/mesh.frag.h
     ${GENERATED_HEADER_DIR}/diff.frag.h
+    ${GENERATED_HEADER_DIR}/tangentframe.geom.h
 )
 
 add_executable(${targetname}

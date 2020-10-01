@@ -291,7 +291,7 @@ void PointCloud::initBuffers() {
   glEnableVertexAttribArray(6);
   glVertexAttribDivisor(6, 1);
 
-  glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, curvature)));
+  glVertexAttribPointer(7, 2, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, curvature)));
   glEnableVertexAttribArray(7);
   glVertexAttribDivisor(7, 1);
 
@@ -329,7 +329,7 @@ void PointCloud::initBuffers() {
                         reinterpret_cast<void *>(offsetof(Point, covariance2)));
   glEnableVertexAttribArray(6);
 
-  glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, curvature)));
+  glVertexAttribPointer(7, 2, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, curvature)));
   glEnableVertexAttribArray(7);
 
   glBindVertexArray(0);
@@ -503,7 +503,7 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
   glEnable(GL_CULL_FACE);
   glEnable(GL_DEPTH_TEST);
 
-  GLuint program = m_program;
+  GLuint program = m_tangentFrameProgram;
   glUseProgram(program);
 
   auto modelviewLoc = glGetUniformLocation(program, "modelview");
@@ -519,11 +519,11 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
   auto normalLoc = glGetUniformLocation(program, "showNormals");
   glUniform1i(normalLoc, g_showNormals);
 
-  glBindVertexArray(m_vao);
-  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+  // glBindVertexArray(m_vao);
+  // glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
 
-  // glBindVertexArray(m_pointVao);
-  // glDrawArrays(GL_POINTS, 0, m_points.size());
+  glBindVertexArray(m_pointVao);
+  glDrawArrays(GL_POINTS, 0, m_points.size());
 
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);
