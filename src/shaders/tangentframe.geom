@@ -34,12 +34,13 @@ const vec3 E2_COLOR = vec3(0.0, 0.0, 1.0);
 
 const float FACTOR = 0.7;
 
-const vec4 EPS = vec4(0.0f, 0.0f, 0.0005, 0.0); 
 
 void main() {
 
+const vec4 EPS = 0.002 * vec4(inData[0].vNormal, 0.0); 
+
   // normal
-  gl_Position = gl_in[0].gl_Position;
+  gl_Position = projection * (inData[0].vPos + EPS);
   outData.vColor = NORMAL_COLOR;
   outData.vPos = inData[0].vPos;
   outData.vNormal = inData[0].vNormal;
@@ -60,7 +61,7 @@ void main() {
   EndPrimitive();
 
   // first principal direction
-  gl_Position = gl_in[0].gl_Position;
+  gl_Position = projection * (inData[0].vPos + EPS);
   outData.vColor = E1_COLOR;
   outData.vPos = inData[0].vPos;
   outData.vNormal = inData[0].vNormal;
@@ -85,7 +86,7 @@ void main() {
   vec3 dir = cross(inData[0].vNormal, inData[0].vE1);
   dir = normalize(dir);
 
-  gl_Position = gl_in[0].gl_Position;
+  gl_Position = projection * (inData[0].vPos + EPS);
   outData.vColor = E2_COLOR;
   outData.vPos = inData[0].vPos;
   outData.vNormal = inData[0].vNormal;

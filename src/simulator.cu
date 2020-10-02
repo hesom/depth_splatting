@@ -11,12 +11,12 @@
 __global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int width, int height,
                                        float sigma_space = 0.2, float sigma_color = 0.5) {
 
-  int y = blockIdx.x * blockDim.x + threadIdx.x;
-  int x = blockIdx.y * blockDim.y + threadIdx.y;
-  
+  const int y = blockIdx.x * blockDim.x + threadIdx.x;
+  const int x = blockIdx.y * blockDim.y + threadIdx.y;
+
   const float sigma_space2_inv_half = 0.5f / (sigma_space * sigma_space);
   const float sigma_color2_inv_half = 0.5f / (sigma_color * sigma_color);
-  const int D = 20;
+  const int D = 4;
 
   const int tx = min(x - D / 2 + D, height);
   const int ty = min(y - D / 2 + D, width);
@@ -43,6 +43,58 @@ __global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int w
       }
     }
     outTex[y * height + x] = sum1 / sum2;
+  }
+}
+
+__global__ void bilateralNormalFilter_kernel(glm::vec3 *vTex, glm::vec3 *nTex, glm::vec3 *outTex, int width, int height,
+                                      float sigma_space = 0.2, float sigma_color = 0.5) {
+  const int y = blockIdx.x * blockDim.x + threadIdx.x;
+  const int x = blockIdx.y * blockDim.y + threadIdx.y;
+
+  const float sigma_space2_inv_half = 0.5f / (sigma_space * sigma_space);
+  const float sigma_color2_inv_half = 0.5f / (sigma_color * sigma_color);
+  const int D = 6;
+
+  const int tx = min(x - D / 2 + D, height);
+  const int ty = min(y - D / 2 + D, width);
+  glm::vec3 sum1 = glm::vec3(0.0f);
+  float sum2 = 0.0f;
+
+  if (x < height && y < width) {
+    const glm::vec3 vertex = vTex[y * height + x];
+    const glm::vec3 normal = nTex[y * height + x];
+
+    for (int cy = max(y - D / 2.0f, 0.0f); cy < ty; cy++) {
+      for (int cx = max(x - D / 2.0f, 0.0f); cx < tx; cx++) {
+        const glm::vec3 v = vTex[cy * height + cx];
+        const glm::vec3 n = nTex[cy * height + cx];
+
+        const float space2 =
+            (float(x) - float(cx)) * (float(x) - float(cx)) + (float(y) - float(cy)) * (float(y) - float(cy));
+
+        const float color2 = glm::length2(vertex - v);
+
+        const float dist = glm::pow(glm::dot(n, (vertex - v)), 2);
+
+        const float weight = exp(-(sigma_color2_inv_half * dist));
+
+        if (v.x == 0 && v.y == 0 && v.z == 0) {
+          continue;
+        }
+        if (n.x == 0 && n.y == 0 && n.z == 0) {
+          continue;
+        }
+
+        sum1 += weight * n;
+        sum2 += weight;
+      }
+    }
+
+    glm::vec3 outNormal = glm::normalize(sum1 / sum2);
+    if(glm::any(glm::isnan(outNormal))){
+      outNormal = glm::vec3(0);
+    }
+    outTex[y * height + x] = outNormal;
   }
 }
 
@@ -272,6 +324,20 @@ void Simulator::launchBilateralFilter(glm::vec3 *devTexture, glm::vec3 *smoothed
   dim3 blockDim(16, 16, 1);
 
   bilateralFilter_kernel<<<gridDim, blockDim>>>(devTexture, smoothedTexture, w, h, sigmaSpace, sigmaColor);
+
+  checkCudaErrors(cudaPeekAtLastError());
+  checkCudaErrors(cudaDeviceSynchronize());
+}
+
+void Simulator::launchBilateralNormalFilter(glm::vec3 *devPosTexture, glm::vec3 *devNormalTexture,
+                                            glm::vec3 *smoothedTexture, int w, int h, float sigmaSpace,
+                                            float sigmaColor) {
+  size_t blockWidth = (size_t)ceilf(w / 16.0f);
+  size_t blockHeight = (size_t)ceilf(h / 16.0f);
+  dim3 gridDim(blockWidth, blockHeight, 1);
+  dim3 blockDim(16, 16, 1);
+
+  bilateralNormalFilter_kernel<<<gridDim, blockDim>>>(devPosTexture,devNormalTexture, smoothedTexture, w, h, sigmaSpace, sigmaColor);
 
   checkCudaErrors(cudaPeekAtLastError());
   checkCudaErrors(cudaDeviceSynchronize());

@@ -49,6 +49,7 @@ Simulator::Simulator() {
   cudaMalloc(&m_devNormalTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
   cudaMalloc(&m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT);
   cudaMalloc(&m_devDirectionTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
+  cudaMalloc(&m_devNormalSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
 }
 
 Simulator::~Simulator() {
@@ -59,6 +60,7 @@ Simulator::~Simulator() {
   cudaFree(m_devNormalTexture);
   cudaFree(m_devCurvatureTexture);
   cudaFree(m_devDirectionTexture);
+  cudaFree(m_devNormalSmoothedTexture);
 }
 
 std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRenderable> &obj,
@@ -109,6 +111,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   std::vector<glm::vec3> vPos(WIDTH * HEIGHT);
   std::vector<glm::vec3> vPosSmooth(WIDTH * HEIGHT);
   std::vector<glm::vec3> vNormal(WIDTH * HEIGHT);
+  std::vector<glm::vec3> vNormalSmooth(WIDTH * HEIGHT);
   std::vector<float4> covariances1(WIDTH * HEIGHT);
   std::vector<float4> covariances2(WIDTH * HEIGHT);
 
@@ -297,14 +300,23 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
     }
   }
 
+  // smooth normals
+  checkCudaErrors(
+      cudaMemcpy(m_devTexture, vPosSmooth.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
+  checkCudaErrors(
+      cudaMemcpy(m_devNormalTexture, vNormal.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
+  launchBilateralNormalFilter(m_devSmoothedTexture, m_devNormalTexture, m_devNormalSmoothedTexture, WIDTH, HEIGHT, 5.0f,
+                              0.05f);
+  checkCudaErrors(
+      cudaMemcpy(vNormalSmooth.data(), m_devNormalSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
+
+  // compute curvature
   std::vector<glm::vec2> curvatures(WIDTH * HEIGHT);
   std::vector<glm::vec3> directions(WIDTH * HEIGHT);
   checkCudaErrors(
-      cudaMemcpy(m_devTexture, vPosClean.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  checkCudaErrors(
-      cudaMemcpy(m_devNormalTexture, vNormalClean.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchCurvatureKernel(m_devTexture, m_devNormalTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH, HEIGHT,
-                        1, 0.1f);
+      cudaMemcpy(m_devTexture, vPosSmooth.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
+  launchCurvatureKernel(m_devTexture, m_devNormalSmoothedTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH, HEIGHT,
+                        3, 0.1f);
   checkCudaErrors(
       cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
   checkCudaErrors(
@@ -332,7 +344,10 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       auto length = glm::length(v);
       if (length <= NEAR || length >= FAR)
         continue;
-      auto n = vNormal.at(j * HEIGHT + i);
+      auto n = vNormalSmooth.at(j * HEIGHT + i);
+      if(n.x == 0 && n.y == 0 && n.z == 0){
+        continue;
+      }
       // n = glm::vec3(0.0, 0.0, 1.0);
       auto curvature = curvatures.at(j * HEIGHT + i);
 
@@ -415,7 +430,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       // clang-format on
       scale2 = F1_to_V * scale2 * V_to_F1;
 
-      // sigma = scale2 * sigma;
+      // sigma = scale * sigma;
 
       if (noiseInfo.cameraUncertainty) {
         glm::vec3 scale;

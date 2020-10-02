@@ -26,11 +26,14 @@ private:
 
   glm::vec3 *m_devTexture;
   glm::vec3 *m_devSmoothedTexture;
+  glm::vec3 *m_devNormalSmoothedTexture;
   glm::vec3 *m_devNormalTexture;
   glm::vec2 *m_devCurvatureTexture;
   glm::vec3 *m_devDirectionTexture;
 
   void launchBilateralFilter(glm::vec3 *devTexture, glm::vec3 *smoothedTexture, int w, int h, float sigmaSpace = 0.2f,
+                             float sigmaColor = 0.5f);
+  void launchBilateralNormalFilter(glm::vec3 *devPosTexture, glm::vec3 *devNormalTexture, glm::vec3 *smoothedTexture, int w, int h, float sigmaSpace = 0.2f,
                              float sigmaColor = 0.5f);
 
   void launchCurvatureKernel(glm::vec3 *devPosTexture, glm::vec3 *devNormalTexture, glm::vec2 *outCurvTexture,
