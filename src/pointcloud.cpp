@@ -448,7 +448,7 @@ void PointCloud::initShaderProgram() {
   glUseProgram(0);
 
   vertexShader = glCreateShader(GL_VERTEX_SHADER);
-  vertexSourceStr = this->getVertexShaderSource();
+  vertexSourceStr = SPLAT_VERT_STR;
   vertexSource = vertexSourceStr.c_str();
   glShaderSource(vertexShader, 1, &vertexSource, nullptr);
   glCompileShader(vertexShader);
@@ -457,7 +457,7 @@ void PointCloud::initShaderProgram() {
   }
 
   fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  fragmentSourceStr = this->getFragmentShaderSource();
+  fragmentSourceStr = SPLAT_FRAG_STR;
   fragmentSource = fragmentSourceStr.c_str();
   glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
   glCompileShader(fragmentShader);
@@ -481,7 +481,7 @@ void PointCloud::initShaderProgram() {
 
   glLinkProgram(m_tangentFrameProgram);
 
-  if (!checkProgram(m_program)) {
+  if (!checkProgram(m_tangentFrameProgram)) {
     throw std::runtime_error("Shader program linking failed");
   }
 
