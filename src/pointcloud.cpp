@@ -554,7 +554,7 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
     glBindVertexArray(m_pointVao);
     glDrawArrays(GL_POINTS, 0, m_points.size());
 
-    glLineWidth(0.0f);
+    glLineWidth(1.0f);
   }
 
   glDisable(GL_CULL_FACE);
