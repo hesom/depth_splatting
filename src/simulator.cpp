@@ -181,6 +181,12 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
       float theta = glm::degrees(glm::acos(glm::dot(glm::normalize(v), glm::normalize(n))));
 
+      if(glm::isnan(theta) || glm::isinf(theta)){
+        vPos.at(j*HEIGHT + i) = glm::vec3(0);
+        vNormal.at(j*HEIGHT + i) = glm::vec3(0);
+        continue;
+      }
+
       float z = std::max(glm::length(v), 0.8f);
       float sigma_L = (abs(z) / 528.0f) * (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
       float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2) +
