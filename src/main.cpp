@@ -6,6 +6,7 @@
 #include <experimental/filesystem>
 #include <fstream>
 #include <iostream>
+#include <iomanip>
 #include <iterator>
 #include <memory>
 
@@ -35,6 +36,7 @@
 #include "utils.h"
 
 #include "framebufferdiff.h"
+#include "histogram.h"
 
 // constants
 
@@ -43,6 +45,7 @@ const std::string WINDOW_TITLE = "Depth Splatting";
 const float CURVATURE_VIS_STEP = 0.5;
 
 bool showDiffImage = false;
+bool computeHistogram = false;
 bool switchMethod = false;
 bool calcMSE = false;
 bool takeSnapShot = false;
@@ -146,6 +149,9 @@ int main(int argc, char **argv) {
   glfwSetKeyCallback(window, [](GLFWwindow *window, int key, int scancode, int action, int mods) {
     if (key == GLFW_KEY_I && action == GLFW_PRESS) {
       showDiffImage = !showDiffImage;
+    }
+    if (key == GLFW_KEY_P && action == GLFW_PRESS) {
+      computeHistogram = showDiffImage;
     }
     if (key == GLFW_KEY_RIGHT_BRACKET && action == GLFW_PRESS) {
       switchMethod = true;
@@ -309,6 +315,10 @@ int main(int argc, char **argv) {
     T = glm::inverse(T);
 
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
+    Histogram histogram(WIDTH, HEIGHT, 20);
+    /*histogram.useDynamicLimits(false);
+    histogram.setLowerLimit(0);
+    histogram.setUpperLimit(0.5);*/
     Simulator sim;
 
     glm::mat3 intrinsics = glm::mat3(363.58, 0.0f, 250.32f, 0.0f, 363.53f, 212.55f, 0.0f, 0.0f, 1.0f);
@@ -470,6 +480,37 @@ int main(int argc, char **argv) {
           std::cout << x << std::endl;
           calcMSE = false;
         }
+
+        if (computeHistogram) {
+          histogram.beginRenderComp();
+          pcl->render(view, projection);
+          histogram.endRenderComp();
+          histogram.beginRenderRef();
+          mesh->render(view, projection);
+          histogram.endRenderRef();
+          histogram.compute();
+
+          std::vector<float> relativeValues = histogram.getRelativeValues();
+          float binWidth = (histogram.getUpperLimit()-histogram.getLowerLimit())/histogram.getBinCount();
+          for(int i = 0; i < histogram.getBinCount(); i++) {
+            std::cout << std::setw(2) << std::setprecision(3) << std::fixed << (histogram.getLowerLimit()+i*binWidth);
+            std::cout << " - ";
+            std::cout << std::setw(2) << std::setprecision(3) << std::fixed << (histogram.getLowerLimit()+(i+1)*binWidth);
+            std::cout << ": (";
+            std::cout << std::setw(7) << std::setprecision(0) << std::right << histogram.getAbsoluteValues().at(i);
+            std::cout << ") ";
+            for(int j = 0; j < ceilf(relativeValues.at(i)*10); j++) {
+              std::cout << "=";
+            }
+            for(int j = 0; j < 10-ceilf(relativeValues.at(i)*10); j++) {
+              std::cout << "-";
+            }
+            std::cout << "\n";
+          }
+          std::cout << std::endl;
+          computeHistogram = false;
+        }
+
       } else {
         if (!hideMesh) {
           mesh->render(view, projection);
