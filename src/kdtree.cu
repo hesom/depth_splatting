@@ -146,11 +146,11 @@ void splatting::KdTree::buildTree(KdTreeNode* current, uint32_t depth, uint32_t 
 	buildTree(right, depth+1, maxDepth, static_cast<KdTreeAxis>((axis+1)%3));
 }
 
-Point* splatting::KdTree::getPoints() {
+splatting::Point* splatting::KdTree::getPoints() {
 	return m_points;
 }
 
-KdTreeNode* splatting::KdTree::getRoot() {
+splatting::KdTreeNode* splatting::KdTree::getRoot() {
 	return m_root;
 }
 
