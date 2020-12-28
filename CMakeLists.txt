@@ -120,10 +120,12 @@ endif()
 set(unit_test_name run_unit_tests)
 add_executable(${unit_test_name}
     tests/tests.cpp
+    tests/kdtree_test.cpp
     src/pointcloud.cpp
     src/glad.c
     src/lodepng.cpp
     src/globalstate.cpp
+    src/kdtree.cu
     )
 set_target_properties(${unit_test_name} PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
