@@ -1,0 +1,184 @@
+#include "hdfexporter.h"
+
+#include <cstring>
+#include <cmath>
+#include <limits>
+
+#include <cuda_gl_interop.h>
+
+#include "utils.h"
+
+#include <stdio.h>
+
+#define SWAP(a, b) if(isnan(points[closest[a]].position.x) || isnan(points[closest[a]].position.y) || isnan(points[closest[a]].position.z) || \
+                      distanceSquared(points[closest[b]].position.x, points[closest[b]].position.y, points[closest[b]].position.z, camX, camY, camZ) < \
+                      distanceSquared(points[closest[a]].position.x, points[closest[a]].position.y, points[closest[a]].position.z, camX, camY, camZ)) { \
+                      uint32_t tmp = closest[a]; \
+                      closest[a] = closest[b]; \
+                      closest[b] = tmp; \
+                   }
+
+__device__ bool distanceSquared(float x1, float y1, float z1, float x2, float y2, float z2) {
+  return pow(x1-x2, 2)+pow(y1-y2, 2)+pow(z1-z2, 2);
+}
+
+__global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTextureObject_t indexTexture, cudaTextureObject_t accCountTexture, int width, int height, float* result, float camX, float camY, float camZ) {
+  int x = blockIdx.x * blockDim.x + threadIdx.x;
+  int y = blockIdx.y * blockDim.y + threadIdx.y;
+  
+  //Initialize result
+  for(uint32_t i = 0; i < 8; i++) {
+    result[x*8*15+y*width*8*15+i*15+0]  = nanf("0"); result[x*8*15+y*width*8*15+i*15+1]  = nanf("0"); result[x*8*15+y*width*8*15+i*15+2]  = nanf("0"); //position
+    result[x*8*15+y*width*8*15+i*15+3]  = 0.0f;      result[x*8*15+y*width*8*15+i*15+4]  = 1.0f;      result[x*8*15+y*width*8*15+i*15+5]  = 0.0f; //normal
+    result[x*8*15+y*width*8*15+i*15+6]  = 0.0f;      result[x*8*15+y*width*8*15+i*15+7]  = 0.0f;      result[x*8*15+y*width*8*15+i*15+8]  = 0.0f;   result[x*8*15+y*width*8*15+i*15+9] = 0.0f; //covariance1
+    result[x*8*15+y*width*8*15+i*15+10] = 0.0f;      result[x*8*15+y*width*8*15+i*15+11] = 0.0f;      result[x*8*15+y*width*8*15+i*15+12] = 0.0f;   result[x*8*15+y*width*8*15+i*15+13] = 0.0f; //covariance2
+    result[x*8*15+y*width*8*15+i*15+14] = 0.0f; //confidence
+  }
+
+  //Find indices of closest points
+  uint32_t count = tex2D<uint32_t>(accCountTexture, x, y);
+  uint32_t closest[8];
+  float squaredDistances[8];
+  uint32_t used = 0;
+  for(uint32_t i = 0; i < count; i++) {
+    uint32_t index = tex2DLayered<uint32_t>(indexTexture, x, y, i);
+    //Skip if duplicate
+    bool duplicate = false;
+    for(uint32_t j = 0; j < used; j++) {
+      if(closest[j] == index) {
+        duplicate = true;
+        break;
+      }
+    }
+    if(duplicate)
+      continue;
+
+    //Save point if less than 8 points are saved
+    if(used < 8) {
+      closest[used] = index;
+      squaredDistances[used] = distanceSquared(points[index].position.x, points[index].position.y, points[index].position.z, camX, camY, camZ);
+      used++;
+      continue;
+    }
+
+    //Find saved point with largest distance
+    uint32_t overwriteIndex = 0;
+    float largestSquaredDistance = nanf("0");
+    for(uint32_t k = 0; k < 8; k++) {
+      if(isnan(largestSquaredDistance) || largestSquaredDistance < squaredDistances[k]) {
+        overwriteIndex = k;
+        largestSquaredDistance = squaredDistances[k];
+      }
+    }
+    //Overwrite if new point is closer
+    float squaredDistance = distanceSquared(points[index].position.x, points[index].position.y, points[index].position.z, camX, camY, camZ);
+    if(squaredDistance < largestSquaredDistance) {
+      closest[overwriteIndex] = index;
+      squaredDistances[overwriteIndex] = squaredDistance;
+    }
+  }
+
+  //Sort nearst point indices via sorting network
+  SWAP(0, 1) SWAP(2, 3) SWAP(4, 5) SWAP(6, 7)
+  SWAP(0, 2) SWAP(1, 3) SWAP(4, 6) SWAP(5, 7)
+  SWAP(1, 2) SWAP(5, 6) SWAP(0, 4) SWAP(3, 7)
+  SWAP(1, 5) SWAP(2, 6)
+  SWAP(1, 4) SWAP(3, 6)
+  SWAP(2, 4) SWAP(3, 5)
+  SWAP(3, 4)
+
+  //Write result
+  for(uint32_t i = 0; i < used; i++) {
+    result[x*8*15+y*width*8*15+i*15+0]  = points[closest[i]].position.x;    result[x*8*15+y*width*8*15+i*15+1]  = points[closest[i]].position.y;    result[x*8*15+y*width*8*15+i*15+2]  = points[closest[i]].position.z; //position
+    result[x*8*15+y*width*8*15+i*15+3]  = points[closest[i]].normal.x;      result[x*8*15+y*width*8*15+i*15+4]  = points[closest[i]].normal.y;      result[x*8*15+y*width*8*15+i*15+5]  = points[closest[i]].normal.z; //normal
+    result[x*8*15+y*width*8*15+i*15+6]  = points[closest[i]].covariance1.x; result[x*8*15+y*width*8*15+i*15+7]  = points[closest[i]].covariance1.y; result[x*8*15+y*width*8*15+i*15+8]  = points[closest[i]].covariance1.z; result[x*8*15+y*width*8*15+i*15+9]  = points[closest[i]].covariance1.w; //covariance1
+    result[x*8*15+y*width*8*15+i*15+10] = points[closest[i]].covariance2.x; result[x*8*15+y*width*8*15+i*15+11] = points[closest[i]].covariance2.y; result[x*8*15+y*width*8*15+i*15+12] = points[closest[i]].covariance2.z; result[x*8*15+y*width*8*15+i*15+13] = points[closest[i]].covariance2.w; //covariance2
+    result[x*8*15+y*width*8*15+i*15+14] = points[closest[i]].confidence; //confidence
+  }
+}
+
+void splatting::HDFExporter::computeResultBuffer(splatting::PointCloudMLS* pcl, glm::vec3& camPos) {
+  if(pcl->size() == 0)
+    return;
+  
+  //Initialize VBO access
+  m_bufferGraphicsResource = 0;
+  checkCudaErrors(cudaGraphicsGLRegisterBuffer(&m_bufferGraphicsResource, pcl->m_vbo, cudaGraphicsRegisterFlagsReadOnly));
+  checkCudaErrors(cudaGraphicsMapResources(1, &m_bufferGraphicsResource));
+  m_bufferSize = 0;
+  m_bufferArray = nullptr;
+  checkCudaErrors(cudaGraphicsResourceGetMappedPointer((void**)&m_bufferArray, &m_bufferSize, m_bufferGraphicsResource));
+  m_bufferSize /= sizeof(Point);
+
+  //Initialize TEXTURE_2D_ARRAY access
+  m_indexGraphicsResource = 0;
+  checkCudaErrors(cudaGraphicsGLRegisterImage(&m_indexGraphicsResource, pcl->m_indexTexture,  GL_TEXTURE_2D_ARRAY, cudaGraphicsRegisterFlagsReadOnly));
+  checkCudaErrors(cudaGraphicsMapResources(1, &m_indexGraphicsResource));
+  m_indexArray = 0;
+  checkCudaErrors(cudaGraphicsSubResourceGetMappedArray(&m_indexArray, m_indexGraphicsResource, 0, 0));
+  cudaResourceDesc cudaResDesc;
+  memset(&cudaResDesc, 0, sizeof(cudaResDesc));
+  cudaResDesc.resType = cudaResourceTypeArray;
+  cudaResDesc.res.array.array = m_indexArray;
+  cudaTextureDesc cudaTexDesc;
+  memset(&cudaTexDesc, 0, sizeof(cudaTexDesc));
+  cudaTexDesc.addressMode[0] = cudaAddressModeClamp;
+  cudaTexDesc.addressMode[1] = cudaAddressModeClamp;
+  cudaTexDesc.addressMode[2] = cudaAddressModeClamp;
+  cudaTexDesc.filterMode = cudaFilterModePoint;
+  cudaTexDesc.readMode = cudaReadModeElementType;
+  cudaTexDesc.sRGB = 0;
+  cudaTexDesc.normalizedCoords = 0;
+  cudaTexDesc.disableTrilinearOptimization = 0;
+  m_indexTextureObject = 0;
+  checkCudaErrors(cudaCreateTextureObject(&m_indexTextureObject, &cudaResDesc, &cudaTexDesc, nullptr));
+
+  //Initialize TEXTURE_2D access
+  m_accCountGraphicsResource = 0;
+  checkCudaErrors(cudaGraphicsGLRegisterImage(&m_accCountGraphicsResource, pcl->m_accCountTexture,  GL_TEXTURE_2D, cudaGraphicsRegisterFlagsReadOnly));
+  checkCudaErrors(cudaGraphicsMapResources(1, &m_accCountGraphicsResource));
+  m_accCountArray = 0;
+  checkCudaErrors(cudaGraphicsSubResourceGetMappedArray(&m_accCountArray, m_accCountGraphicsResource, 0, 0));
+  memset(&cudaResDesc, 0, sizeof(cudaResDesc));
+  cudaResDesc.resType = cudaResourceTypeArray;
+  cudaResDesc.res.array.array = m_accCountArray;
+  memset(&cudaTexDesc, 0, sizeof(cudaTexDesc));
+  cudaTexDesc.addressMode[0] = cudaAddressModeClamp;
+  cudaTexDesc.addressMode[1] = cudaAddressModeClamp;
+  cudaTexDesc.addressMode[2] = cudaAddressModeClamp;
+  cudaTexDesc.filterMode = cudaFilterModePoint;
+  cudaTexDesc.readMode = cudaReadModeElementType;
+  cudaTexDesc.sRGB = 0;
+  cudaTexDesc.normalizedCoords = 0;
+  cudaTexDesc.disableTrilinearOptimization = 0;
+  m_accCountTextureObject = 0;
+  checkCudaErrors(cudaCreateTextureObject(&m_accCountTextureObject, &cudaResDesc, &cudaTexDesc, nullptr));
+
+  //Initialize result buffer
+  size_t bufferSize = pcl->m_frameBufferWidth*pcl->m_frameBufferHeight*8*(15*sizeof(float));
+  m_cudaResultBuffer = nullptr;
+  checkCudaErrors(cudaMalloc(&m_cudaResultBuffer, bufferSize));
+
+  //Execute kernel
+  size_t blockWidth = (size_t)ceilf(pcl->m_frameBufferWidth / 16.0f);
+  size_t blockHeight = (size_t)ceilf(pcl->m_frameBufferHeight / 16.0f);
+  dim3 gridDim(blockWidth, blockHeight, 1);
+  dim3 blockDim(16, 16, 1);
+  test_kernel<<<gridDim, blockDim>>>(m_bufferArray, m_bufferSize, m_indexTextureObject, m_accCountTextureObject, pcl->m_frameBufferWidth, pcl->m_frameBufferHeight, m_cudaResultBuffer, camPos.x, camPos.y, camPos.z);
+  checkCudaErrors(cudaPeekAtLastError());
+  checkCudaErrors(cudaDeviceSynchronize());
+
+  if(m_resultBuffer != nullptr)
+    delete[] m_resultBuffer;
+  m_resultBuffer = new float[pcl->m_frameBufferWidth*pcl->m_frameBufferHeight*8*15];
+  cudaMemcpy(m_resultBuffer, m_cudaResultBuffer, pcl->m_frameBufferWidth*pcl->m_frameBufferHeight*8*15*sizeof(float), cudaMemcpyDeviceToHost);
+
+  checkCudaErrors(cudaDestroyTextureObject(m_accCountTextureObject));
+  checkCudaErrors(cudaGraphicsUnmapResources(1, &m_accCountGraphicsResource));
+  checkCudaErrors(cudaGraphicsUnregisterResource(m_accCountGraphicsResource));
+  checkCudaErrors(cudaDestroyTextureObject(m_indexTextureObject));
+  checkCudaErrors(cudaGraphicsUnmapResources(1, &m_indexGraphicsResource));
+  checkCudaErrors(cudaGraphicsUnregisterResource(m_indexGraphicsResource));
+  checkCudaErrors(cudaGraphicsUnmapResources(1, &m_bufferGraphicsResource));
+  checkCudaErrors(cudaGraphicsUnregisterResource(m_bufferGraphicsResource));
+}

@@ -235,21 +235,27 @@ void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
   m_lastProjection = projection;
 }
 
-void Mesh::saveDepthToImage(const std::string &filename) {
+float* Mesh::convertToDepthArray() {
   glBindFramebuffer(GL_FRAMEBUFFER, m_saveFbo);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
   this->render(m_lastModelview, m_lastProjection);
 
   float *buffer = new float[WIDTH * HEIGHT];
-  float *flipBuffer = new float[WIDTH * HEIGHT];
-  unsigned char *byteBuffer = new unsigned char[WIDTH * HEIGHT * 2]; // 16 bit
   glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
   glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, buffer);
   glBindTexture(GL_TEXTURE_2D, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
   glReadBuffer(0);
 
+  return buffer;
+}
+
+void Mesh::saveDepthToImage(const std::string &filename) {
+  unsigned char *byteBuffer = new unsigned char[WIDTH * HEIGHT * 2]; // 16 bit
+
+  float *buffer = convertToDepthArray();
+  float *flipBuffer = new float[WIDTH * HEIGHT];
 #pragma omp parallel for
   for (int row = 0; row < HEIGHT; row++) {
     memcpy(&flipBuffer[row * WIDTH], &buffer[(HEIGHT - row - 1) * WIDTH], WIDTH * sizeof(float));

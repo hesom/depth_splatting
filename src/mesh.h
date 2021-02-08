@@ -39,5 +39,6 @@ public:
 
   virtual void render(const glm::mat4 &modelview, const glm::mat4 &projection) override;
   virtual void saveDepthToImage(const std::string &filename) override;
+  float* convertToDepthArray();
 };
 } // namespace splatting

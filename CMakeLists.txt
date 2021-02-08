@@ -28,11 +28,21 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(GTEST_CREATE_SHARED_LIBRARY ON CACHE BOOL "" FORCE)
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
+set(HDF5_EXTERNALLY_CONFIGURED 1)
+set(HDF5_BUILD_FORTRAN OFF)
+set(HDF5_BUILD_CPP_LIB OFF)
+set(HDF5_BUILD_HL_LIB OFF)
+set(BUILD_SHARED_LIBS OFF)
+set(HDF5_BUILD_TOOLS OFF)
+set(HDF5_BUILD_EXAMPLES OFF)
+set(BUILD_TESTING OFF)
+
 add_subdirectory(${LIB_ROOT_DIR}/glfw)
 add_subdirectory(${LIB_ROOT_DIR}/tinyply)
 add_subdirectory(${LIB_ROOT_DIR}/googletest)
 add_subdirectory(${LIB_ROOT_DIR}/args)
 add_subdirectory(${LIB_ROOT_DIR}/tinycolormap)
+add_subdirectory(${LIB_ROOT_DIR}/hdf5)
 
 find_package(OpenMP)
 
@@ -96,6 +106,7 @@ target_include_directories(${targetname}
     PRIVATE ${GENERATED_HEADER_DIR}
     PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
     PRIVATE ${LIB_ROOT_DIR}/eigen
+    PRIVATE ${LIB_ROOT_DIR}/hdf5/src
 )
 
 find_package(OpenGL REQUIRED)
@@ -107,6 +118,7 @@ target_link_libraries(${targetname}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE args
+    PRIVATE hdf5-static
     )
     
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")

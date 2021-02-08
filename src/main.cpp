@@ -38,6 +38,8 @@
 #include "framebufferdiff.h"
 #include "histogram.h"
 
+#include "hdfexporter.h"
+
 // constants
 
 const std::string WINDOW_TITLE = "Depth Splatting";
@@ -60,7 +62,6 @@ void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum 
                             const char *message, const void *userParam);
 
 int main(int argc, char **argv) {
-
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
 
@@ -543,6 +544,9 @@ int main(int argc, char **argv) {
           break;
         case 2:
           methodName = g_anisotropic ? mls.Name() + "_anisotropic" : mls.Name() + "_isotropic";
+          std::cout << "Save HDF..." << std::endl;
+          HDFExporter::exportPclMls(dynamic_cast<PointCloudMLS*>(pcl.get()), dynamic_cast<Mesh*>(mesh.get()), camera);
+          std::cout << "Saved" << std::endl;
           break;
         }
         std::string outputFileName =

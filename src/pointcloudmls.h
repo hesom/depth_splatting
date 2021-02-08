@@ -4,6 +4,8 @@
 
 namespace splatting {
 class PointCloudMLS : public PointCloud {
+  friend class HDFExporter;
+  
 private:
   GLuint m_indexTexture;
   GLuint m_accCountTexture;
