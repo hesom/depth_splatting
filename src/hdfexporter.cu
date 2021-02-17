@@ -5,6 +5,9 @@
 #include <limits>
 
 #include <cuda_gl_interop.h>
+#define GLM_FORCE_CUDA
+#include <glm/glm.hpp>
+#include <glm/gtx/norm.hpp>
 
 #include "utils.h"
 
@@ -19,7 +22,7 @@
                    }
 
 __device__ bool distanceSquared(float x1, float y1, float z1, float x2, float y2, float z2) {
-  return pow(x1-x2, 2)+pow(y1-y2, 2)+pow(z1-z2, 2);
+  return glm::pow(x1-x2, 2.0f)+glm::pow(y1-y2, 2.0f)+glm::pow(z1-z2, 2.0f);
 }
 
 __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTextureObject_t indexTexture, cudaTextureObject_t accCountTexture, int width, int height, float* result, float camX, float camY, float camZ) {
