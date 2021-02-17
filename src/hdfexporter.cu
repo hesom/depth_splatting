@@ -40,8 +40,8 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
 
   //Find indices of closest points
   uint32_t count = tex2D<uint32_t>(accCountTexture, x, y);
-  uint32_t closest[8];
-  float squaredDistances[8];
+  uint32_t closest[8] = {0};
+  float squaredDistances[8] = {0};
   uint32_t used = 0;
   for(uint32_t i = 0; i < count; i++) {
     uint32_t index = tex2DLayered<uint32_t>(indexTexture, x, y, i);
