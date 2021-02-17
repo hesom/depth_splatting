@@ -6,6 +6,8 @@
 #include <glm/glm.hpp>
 #include <glm/gtx/norm.hpp>
 
+#include <math.h>
+
 #include "utils.h"
 
 __global__ void bilateralFilter_kernel(glm::vec3 *vTex, glm::vec3 *outTex, int width, int height,
@@ -74,7 +76,7 @@ __global__ void bilateralNormalFilter_kernel(glm::vec3 *vTex, glm::vec3 *nTex, g
 
         const float color2 = glm::length2(vertex - v);
 
-        const float dist = glm::pow(glm::dot(n, (vertex - v)), 2);
+        const float dist = glm::pow(glm::dot(n, (vertex - v)), 2.0f);
 
         const float weight = exp(-(sigma_color2_inv_half * dist));
 
