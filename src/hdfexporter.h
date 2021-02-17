@@ -21,6 +21,8 @@ private:
   static cudaTextureObject_t m_accCountTextureObject;
   static float* m_cudaResultBuffer;
   static float* m_resultBuffer;
+
+  constexpr static unsigned int NUM_CLOSEST = 4;
 public:
   static void exportPclMls(PointCloudMLS* pcl, splatting::Mesh* mesh, Camera& camPos);
 private:

@@ -23,7 +23,7 @@ void splatting::HDFExporter::exportPclMls(splatting::PointCloudMLS* pcl, splatti
 
   //Create file
   hid_t fileId = H5Fcreate("file.h5", H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
-  hsize_t rawpointsRank[4] = { (hsize_t)pcl->m_frameBufferWidth, (hsize_t)pcl->m_frameBufferHeight, 8, 15 };
+  hsize_t rawpointsRank[4] = { (hsize_t)pcl->m_frameBufferWidth, (hsize_t)pcl->m_frameBufferHeight, NUM_CLOSEST, 15 };
   hid_t rawpointsSpaceId = H5Screate_simple(4, rawpointsRank, NULL);
   hid_t rawpointsId = H5Dcreate2(fileId, "/rawpoints", H5T_IEEE_F32LE, rawpointsSpaceId, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
   hsize_t groundtruthRank[2] = { (hsize_t)pcl->m_frameBufferWidth, (hsize_t)pcl->m_frameBufferHeight };
