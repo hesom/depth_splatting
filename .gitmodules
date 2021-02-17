@@ -22,3 +22,4 @@
 [submodule "dependencies/hdf5"]
 	path = dependencies/hdf5
 	url = https://github.com/HDFGroup/hdf5.git
+	branch = hdf5_1_8_22
