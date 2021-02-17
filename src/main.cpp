@@ -182,7 +182,7 @@ int main(int argc, char **argv) {
       resetCameraToSnapShot = true;
     }
 
-    if (key == GLFW_KEY_F12 && action == GLFW_PRESS) {
+    if (key == GLFW_KEY_F11 && action == GLFW_PRESS) {
       saveToFile = true;
     }
 
