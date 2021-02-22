@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.17)
+cmake_minimum_required(VERSION 3.18)
 project(depth_splatting LANGUAGES CUDA CXX C)
 
 include(cmake/StringifyShaders.cmake)
@@ -95,6 +95,7 @@ add_executable(${targetname}
 )
 
 set_target_properties(${targetname} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+set_property(TARGET ${targetname} PROPERTY CUDA_ARCHITECTURES 52 60 61 70 75 80 86)
 
 target_include_directories(${targetname}
     PRIVATE ${LIB_ROOT_DIR}/glfw/include
@@ -144,6 +145,7 @@ set_target_properties(${unit_test_name} PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     GTEST_LINKED_AS_SHARED_LIBRARY 1
 )
+set_property(TARGET ${unit_test_name} PROPERTY CUDA_ARCHITECTURES 52 60 61 70 75 80 86)
 target_include_directories(${unit_test_name}
     PRIVATE ${LIB_ROOT_DIR}/glfw/include
     PRIVATE ${LIB_ROOT_DIR}/tinyply/source
