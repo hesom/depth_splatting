@@ -47,7 +47,7 @@ add_subdirectory(${LIB_ROOT_DIR}/hdf5)
 
 find_package(OpenMP)
 
-file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*" "src/*.cu")
+file(GLOB_RECURSE SRC "src/*.cpp" "src/*.c" "src/*.h" "src/shaders/*" "src/*.cu" "src/*.cuh")
 
 set(SHADER_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
 stringify_shaders(

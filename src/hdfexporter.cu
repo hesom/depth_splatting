@@ -13,9 +13,15 @@
 
 #include <stdio.h>
 
+__device__ glm::vec4 toGLM(splatting::float4 vec) { return glm::vec4(vec.x, vec.y, vec.z, vec.w); }
+
+__device__ glm::vec3 toGLM(splatting::float3 vec) { return glm::vec3(vec.x, vec.y, vec.z); }
+
+__device__ glm::vec2 toGLM(splatting::float2 vec) { return glm::vec2(vec.x, vec.y); }
+
 #define SWAP(a, b) if(isnan(points[closest[a]].position.x) || isnan(points[closest[a]].position.y) || isnan(points[closest[a]].position.z) || \
-                      distanceSquared(points[closest[b]].position.x, points[closest[b]].position.y, points[closest[b]].position.z, camX, camY, camZ) < \
-                      distanceSquared(points[closest[a]].position.x, points[closest[a]].position.y, points[closest[a]].position.z, camX, camY, camZ)) { \
+                      (view*toGLM(points[closest[b]].position)).z * (view*toGLM(points[closest[b]].position)).z < \
+                      (view*toGLM(points[closest[a]].position)).z * (view*toGLM(points[closest[a]].position)).z) { \
                       uint32_t tmp = closest[a]; \
                       closest[a] = closest[b]; \
                       closest[b] = tmp; \
@@ -26,7 +32,7 @@ __device__ bool distanceSquared(float x1, float y1, float z1, float x2, float y2
 }
 
 template<unsigned int num_closest>
-__global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTextureObject_t indexTexture, cudaTextureObject_t accCountTexture, int width, int height, float* result, float camX, float camY, float camZ) {
+__global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTextureObject_t indexTexture, cudaTextureObject_t accCountTexture, int width, int height, float* result, const glm::mat4 view) {
   int x = blockIdx.x * blockDim.x + threadIdx.x;
   int y = blockIdx.y * blockDim.y + threadIdx.y;
   
@@ -60,7 +66,7 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
     //Save point if less than num_closest points are saved
     if(used < num_closest) {
       closest[used] = index;
-      squaredDistances[used] = distanceSquared(points[index].position.x, points[index].position.y, points[index].position.z, camX, camY, camZ);
+      squaredDistances[used] = (view * toGLM(points[index].position)).z * (view * toGLM(points[index].position)).z;
       used++;
       continue;
     }
@@ -75,7 +81,7 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
       }
     }
     //Overwrite if new point is closer
-    float squaredDistance = distanceSquared(points[index].position.x, points[index].position.y, points[index].position.z, camX, camY, camZ);
+    float squaredDistance = (view*toGLM(points[index].position)).z * (view*toGLM(points[index].position)).z;
     if(squaredDistance < largestSquaredDistance) {
       closest[overwriteIndex] = index;
       squaredDistances[overwriteIndex] = squaredDistance;
@@ -91,15 +97,46 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
 
   //Write result
   for(uint32_t i = 0; i < used; i++) {
-    result[x*num_closest*15+y*width*num_closest*15+i*15+0]  = points[closest[i]].position.x;    result[x*num_closest*15+y*width*num_closest*15+i*15+1]  = points[closest[i]].position.y;    result[x*num_closest*15+y*width*num_closest*15+i*15+2]  = points[closest[i]].position.z; //position
-    result[x*num_closest*15+y*width*num_closest*15+i*15+3]  = points[closest[i]].normal.x;      result[x*num_closest*15+y*width*num_closest*15+i*15+4]  = points[closest[i]].normal.y;      result[x*num_closest*15+y*width*num_closest*15+i*15+5]  = points[closest[i]].normal.z; //normal
-    result[x*num_closest*15+y*width*num_closest*15+i*15+6]  = points[closest[i]].covariance1.x; result[x*num_closest*15+y*width*num_closest*15+i*15+7]  = points[closest[i]].covariance1.y; result[x*num_closest*15+y*width*num_closest*15+i*15+num_closest]  = points[closest[i]].covariance1.z; result[x*num_closest*15+y*width*num_closest*15+i*15+9]  = points[closest[i]].covariance1.w; //covariance1
-    result[x*num_closest*15+y*width*num_closest*15+i*15+10] = points[closest[i]].covariance2.x; result[x*num_closest*15+y*width*num_closest*15+i*15+11] = points[closest[i]].covariance2.y; result[x*num_closest*15+y*width*num_closest*15+i*15+12] = points[closest[i]].covariance2.z; result[x*num_closest*15+y*width*num_closest*15+i*15+13] = points[closest[i]].covariance2.w; //covariance2
-    result[x*num_closest*15+y*width*num_closest*15+i*15+14] = points[closest[i]].confidence; //confidence
+    glm::vec4 viewSpacePos = view * toGLM(points[closest[i]].position);
+    glm::vec4 viewSpaceNormal = glm::transpose(glm::inverse(view)) * toGLM(points[closest[i]].normal);
+    // extract covariance according to convention in finalacc.frac
+    glm::vec4 covariance1 = toGLM(points[closest[i]].covariance1);
+    glm::vec4 covariance2 = toGLM(points[closest[i]].covariance2);
+
+    // clang-format off
+    glm::mat3 sigma = glm::mat3(
+        covariance1.x, covariance2.x, covariance2.y,
+        covariance2.x, covariance1.y, covariance2.z,
+        covariance2.y, covariance2.z, covariance1.z
+    );
+    // clang-format on
+
+    glm::mat3 sigmaView = glm::mat3(view) * sigma * glm::transpose(glm::mat3(view));
+
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 0] = viewSpacePos.x;
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 1] = viewSpacePos.y;
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 2] = viewSpacePos.z; // position
+
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 3] = viewSpaceNormal.x;
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 4] = viewSpaceNormal.y;
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 5] = viewSpaceNormal.z; // normal
+
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 6] = sigmaView[0][0];
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 7] = sigmaView[1][1];
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + num_closest] = sigmaView[2][2];
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 9] = covariance1.w; // covariance1
+
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 10] = sigmaView[0][1];
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 11] = sigmaView[0][2];
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 12] = sigmaView[1][2];
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 13] = covariance2.w; // covariance2
+
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 14] =
+        points[closest[i]].confidence; // confidence
   }
 }
 
-void splatting::HDFExporter::computeResultBuffer(splatting::PointCloudMLS* pcl, glm::vec3& camPos) {
+void splatting::HDFExporter::computeResultBuffer(splatting::PointCloudMLS* pcl, const glm::mat4& view) {
   if(pcl->size() == 0)
     return;
   
@@ -168,7 +205,7 @@ void splatting::HDFExporter::computeResultBuffer(splatting::PointCloudMLS* pcl, 
   dim3 blockDim(16, 16, 1);
   test_kernel<NUM_CLOSEST><<<gridDim, blockDim>>>(
       m_bufferArray, m_bufferSize, m_indexTextureObject, m_accCountTextureObject, pcl->m_frameBufferWidth,
-      pcl->m_frameBufferHeight, m_cudaResultBuffer, camPos.x, camPos.y, camPos.z);
+      pcl->m_frameBufferHeight, m_cudaResultBuffer, view);
   checkCudaErrors(cudaPeekAtLastError());
   checkCudaErrors(cudaDeviceSynchronize());
 

@@ -545,7 +545,7 @@ int main(int argc, char **argv) {
         case 2:
           methodName = g_anisotropic ? mls.Name() + "_anisotropic" : mls.Name() + "_isotropic";
           std::cout << "Save HDF..." << std::endl;
-          HDFExporter::exportPclMls(dynamic_cast<PointCloudMLS*>(pcl.get()), dynamic_cast<Mesh*>(mesh.get()), camera);
+          HDFExporter::exportPclMls(dynamic_cast<PointCloudMLS*>(pcl.get()), dynamic_cast<Mesh*>(mesh.get()), view);
           std::cout << "Saved" << std::endl;
           break;
         }

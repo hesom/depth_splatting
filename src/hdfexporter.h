@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glad/glad.h>
+#include <glm/glm.hpp>
 #include <cuda_runtime.h>
 
 #include "pointcloudmls.h"
@@ -24,8 +25,8 @@ private:
 
   constexpr static unsigned int NUM_CLOSEST = 4;
 public:
-  static void exportPclMls(PointCloudMLS* pcl, splatting::Mesh* mesh, Camera& camPos);
+  static void exportPclMls(PointCloudMLS* pcl, splatting::Mesh* mesh, const glm::mat4& view);
 private:
-  static void computeResultBuffer(PointCloudMLS* pcl, glm::vec3& camPos);
+  static void computeResultBuffer(PointCloudMLS* pcl, const glm::mat4& view);
 };
 } // namespace splatting
