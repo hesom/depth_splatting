@@ -39,6 +39,7 @@
 #include "histogram.h"
 
 #include "hdfexporter.h"
+#include "kdtree.h"
 
 // constants
 
@@ -420,6 +421,8 @@ int main(int argc, char **argv) {
         }
         numSnapShots++;
         takeSnapShot = false;
+
+        KdTree tree(pcl->getPoints(), (uint64_t)256);
       }
 
       if (resetNextFrame) {
