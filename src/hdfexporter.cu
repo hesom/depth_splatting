@@ -38,11 +38,21 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
   
   //Initialize result
   for(uint32_t i = 0; i < num_closest; i++) {
-    result[x*num_closest*15+y*width*num_closest*15+i*15+0]  = nanf("0"); result[x*num_closest*15+y*width*num_closest*15+i*15+1]  = nanf("0"); result[x*num_closest*15+y*width*num_closest*15+i*15+2]  = nanf("0"); //position
-    result[x*num_closest*15+y*width*num_closest*15+i*15+3]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+4]  = 1.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+5]  = 0.0f; //normal
-    result[x*num_closest*15+y*width*num_closest*15+i*15+6]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+7]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+8]  = 0.0f;   result[x*num_closest*15+y*width*num_closest*15+i*15+9] = 0.0f; //covariance1
-    result[x*num_closest*15+y*width*num_closest*15+i*15+10] = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+11] = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+12] = 0.0f;   result[x*num_closest*15+y*width*num_closest*15+i*15+13] = 0.0f; //covariance2
-    result[x*num_closest*15+y*width*num_closest*15+i*15+14] = 0.0f; //confidence
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 0] = nanf("0");
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 1] = nanf("0");
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 2] = nanf("0"); // position
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 3] = 0.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 4] = 1.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 5] = 0.0f; // normal
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 6] = 0.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 7] = 0.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 8] = 0.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 9] = 0.0f; // covariance1
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 10] = 0.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 11] = 0.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 12] = 0.0f;
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 13] = 0.0f; // covariance2
+    result[x * num_closest * height * 15 + y * num_closest * 15 + i * 15 + 14] = 0.0f; // confidence
   }
 
   //Find indices of closest points
@@ -113,25 +123,25 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
 
     glm::mat3 sigmaView = glm::mat3(view) * sigma * glm::transpose(glm::mat3(view));
 
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 0] = viewSpacePos.x;
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 1] = viewSpacePos.y;
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 2] = viewSpacePos.z; // position
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 0] = viewSpacePos.x;
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 1] = viewSpacePos.y;
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 2] = viewSpacePos.z; // position
 
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 3] = viewSpaceNormal.x;
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 4] = viewSpaceNormal.y;
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 5] = viewSpaceNormal.z; // normal
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 3] = viewSpaceNormal.x;
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 4] = viewSpaceNormal.y;
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 5] = viewSpaceNormal.z; // normal
 
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 6] = sigmaView[0][0];
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 7] = sigmaView[1][1];
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 8] = sigmaView[2][2];
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 9] = covariance1.w; // covariance1
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 6] = sigmaView[0][0];
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 7] = sigmaView[1][1];
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 8] = sigmaView[2][2];
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 9] = covariance1.w; // covariance1
 
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 10] = sigmaView[0][1];
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 11] = sigmaView[0][2];
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 12] = sigmaView[1][2];
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 13] = covariance2.w; // covariance2
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 10] = sigmaView[0][1];
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 11] = sigmaView[0][2];
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 12] = sigmaView[1][2];
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 13] = covariance2.w; // covariance2
 
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 14] =
+    result[x * height * num_closest * 15 + y * num_closest * 15 + i * 15 + 14] =
         points[closest[i]].confidence; // confidence
   }
 }
