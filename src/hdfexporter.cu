@@ -40,7 +40,7 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
   for(uint32_t i = 0; i < num_closest; i++) {
     result[x*num_closest*15+y*width*num_closest*15+i*15+0]  = nanf("0"); result[x*num_closest*15+y*width*num_closest*15+i*15+1]  = nanf("0"); result[x*num_closest*15+y*width*num_closest*15+i*15+2]  = nanf("0"); //position
     result[x*num_closest*15+y*width*num_closest*15+i*15+3]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+4]  = 1.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+5]  = 0.0f; //normal
-    result[x*num_closest*15+y*width*num_closest*15+i*15+6]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+7]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+num_closest]  = 0.0f;   result[x*num_closest*15+y*width*num_closest*15+i*15+9] = 0.0f; //covariance1
+    result[x*num_closest*15+y*width*num_closest*15+i*15+6]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+7]  = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+8]  = 0.0f;   result[x*num_closest*15+y*width*num_closest*15+i*15+9] = 0.0f; //covariance1
     result[x*num_closest*15+y*width*num_closest*15+i*15+10] = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+11] = 0.0f;      result[x*num_closest*15+y*width*num_closest*15+i*15+12] = 0.0f;   result[x*num_closest*15+y*width*num_closest*15+i*15+13] = 0.0f; //covariance2
     result[x*num_closest*15+y*width*num_closest*15+i*15+14] = 0.0f; //confidence
   }
