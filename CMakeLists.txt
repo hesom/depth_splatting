@@ -121,6 +121,7 @@ target_link_libraries(${targetname}
     PRIVATE tinyply
     PRIVATE args
     PRIVATE hdf5-static
+    PRIVATE cuda
     )
     
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
@@ -164,4 +165,5 @@ target_link_libraries(${unit_test_name}
     PRIVATE glfw
     PRIVATE tinyply
     PRIVATE gtest_main
+    PRIVATE cuda
 )

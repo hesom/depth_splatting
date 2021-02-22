@@ -23,7 +23,7 @@ private:
   static float* m_cudaResultBuffer;
   static float* m_resultBuffer;
 
-  constexpr static unsigned int NUM_CLOSEST = 4;
+  constexpr static unsigned int NUM_CLOSEST = 8;
 public:
   static void exportPclMls(PointCloudMLS* pcl, splatting::Mesh* mesh, const glm::mat4& view);
 private:

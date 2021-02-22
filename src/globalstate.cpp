@@ -7,9 +7,9 @@ bool g_colorcodeCurvature = false;
 bool g_showNormals = false;
 bool g_mlsSecondPass = false;
 
-float g_mlsScaleParam = 5.0f;
+float g_mlsScaleParam = 3.0f;
 
 float g_visCurvatureMax = 8.0f;
 float g_visCurvatureMin = 0.0f;
 
-float g_mlsEpsilon = 1e-3;
+float g_mlsEpsilon = 1;

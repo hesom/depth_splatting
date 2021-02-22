@@ -5,6 +5,7 @@
 #include <limits>
 
 #include <cuda_gl_interop.h>
+#include <cuda.h>
 #define GLM_FORCE_CUDA
 #include <glm/glm.hpp>
 #include <glm/gtx/norm.hpp>
@@ -13,11 +14,14 @@
 
 #include <stdio.h>
 
+const int MAX_ARRAY_LAYERS = 128;
+
 __device__ glm::vec4 toGLM(splatting::float4 vec) { return glm::vec4(vec.x, vec.y, vec.z, vec.w); }
 
 __device__ glm::vec3 toGLM(splatting::float3 vec) { return glm::vec3(vec.x, vec.y, vec.z); }
 
 __device__ glm::vec2 toGLM(splatting::float2 vec) { return glm::vec2(vec.x, vec.y); }
+
 
 #define SWAP(a, b) if(isnan(points[closest[a]].position.x) || isnan(points[closest[a]].position.y) || isnan(points[closest[a]].position.z) || \
                       (view*toGLM(points[closest[b]].position)).z * (view*toGLM(points[closest[b]].position)).z < \
@@ -62,16 +66,6 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
   uint32_t used = 0;
   for(uint32_t i = 0; i < count; i++) {
     uint32_t index = tex2DLayered<uint32_t>(indexTexture, x, y, i);
-    //Skip if duplicate
-    bool duplicate = false;
-    for(uint32_t j = 0; j < used; j++) {
-      if(closest[j] == index) {
-        duplicate = true;
-        break;
-      }
-    }
-    if(duplicate)
-      continue;
 
     //Save point if less than num_closest points are saved
     if(used < num_closest) {
@@ -160,15 +154,56 @@ void splatting::HDFExporter::computeResultBuffer(splatting::PointCloudMLS* pcl, 
   m_bufferSize /= sizeof(Point);
 
   //Initialize TEXTURE_2D_ARRAY access
+
+  // create 3D array...
+  CUarray texRefArray;
+
+  CUDA_ARRAY3D_DESCRIPTOR layeredTextureDescr;
+  layeredTextureDescr.Width = pcl->m_frameBufferWidth;
+  layeredTextureDescr.Height = pcl->m_frameBufferHeight;
+  layeredTextureDescr.Depth = MAX_ARRAY_LAYERS;
+  layeredTextureDescr.Format = CU_AD_FORMAT_UNSIGNED_INT32;
+  layeredTextureDescr.NumChannels = 1;
+  layeredTextureDescr.Flags = CUDA_ARRAY3D_LAYERED;
+
+  cuArray3DCreate(&texRefArray, &layeredTextureDescr);
+
   m_indexGraphicsResource = 0;
   checkCudaErrors(cudaGraphicsGLRegisterImage(&m_indexGraphicsResource, pcl->m_indexTexture,  GL_TEXTURE_2D_ARRAY, cudaGraphicsRegisterFlagsReadOnly));
   checkCudaErrors(cudaGraphicsMapResources(1, &m_indexGraphicsResource));
-  m_indexArray = 0;
-  checkCudaErrors(cudaGraphicsSubResourceGetMappedArray(&m_indexArray, m_indexGraphicsResource, 0, 0));
+
+  // copy texture layers into 3D array
+  CUDA_MEMCPY3D layerCopyDescr;
+  layerCopyDescr.srcMemoryType = CU_MEMORYTYPE_ARRAY;
+  layerCopyDescr.srcXInBytes = 0;
+  layerCopyDescr.srcZ = 0;
+  layerCopyDescr.srcY = 0;
+  layerCopyDescr.srcLOD = 0;
+
+  layerCopyDescr.dstMemoryType = CU_MEMORYTYPE_ARRAY;
+  layerCopyDescr.dstLOD = 0;
+
+  layerCopyDescr.WidthInBytes = layeredTextureDescr.NumChannels * pcl->m_frameBufferWidth * 4;
+  layerCopyDescr.Height = pcl->m_frameBufferHeight;
+  layerCopyDescr.Depth = 1;
+  layerCopyDescr.dstArray = texRefArray;
+
+  for (int i = 0; i < MAX_ARRAY_LAYERS; i++) {
+    layerCopyDescr.dstXInBytes = 0;
+    layerCopyDescr.dstY = 0;
+    layerCopyDescr.dstZ = i;
+    m_indexArray = 0;
+    checkCudaErrors(cudaGraphicsSubResourceGetMappedArray(&m_indexArray, m_indexGraphicsResource, i, 0));
+    layerCopyDescr.srcArray = (CUarray)m_indexArray;
+    if (cuMemcpy3D(&layerCopyDescr) != CUDA_SUCCESS) {
+      throw std::runtime_error("Failed to copy texture array layer " + i);
+    }
+  }
+
   cudaResourceDesc cudaResDesc;
   memset(&cudaResDesc, 0, sizeof(cudaResDesc));
   cudaResDesc.resType = cudaResourceTypeArray;
-  cudaResDesc.res.array.array = m_indexArray;
+  cudaResDesc.res.array.array = (cudaArray_t)texRefArray;
   cudaTextureDesc cudaTexDesc;
   memset(&cudaTexDesc, 0, sizeof(cudaTexDesc));
   cudaTexDesc.addressMode[0] = cudaAddressModeClamp;

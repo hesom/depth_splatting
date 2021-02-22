@@ -15,6 +15,8 @@
 
 #include "globalstate.h"
 
+const int MAX_ARRAY_LAYERS = 128;
+
 namespace splatting {
 PointCloudMLS::PointCloudMLS(int fbWidth, int fbHeight) {
   m_frameBufferWidth = fbWidth;
@@ -69,9 +71,7 @@ PointCloudMLS::~PointCloudMLS() {
 void PointCloudMLS::initBuffers() {
   PointCloud::initBuffers();
 
-  GLint maxArrayLayers;
-  glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers);
-  m_numArrayLayers = std::min(256, maxArrayLayers);
+  m_numArrayLayers = MAX_ARRAY_LAYERS;
 
   glGenTextures(1, &m_indexTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_indexTexture);
