@@ -123,7 +123,7 @@ __global__ void test_kernel(splatting::Point* points, size_t pointCount, cudaTex
 
     result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 6] = sigmaView[0][0];
     result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 7] = sigmaView[1][1];
-    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + num_closest] = sigmaView[2][2];
+    result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 8] = sigmaView[2][2];
     result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 9] = covariance1.w; // covariance1
 
     result[x * num_closest * 15 + y * width * num_closest * 15 + i * 15 + 10] = sigmaView[0][1];
