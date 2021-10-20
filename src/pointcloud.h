@@ -19,6 +19,8 @@ struct alignas(16) Point {
   float2 curvature;
   float confidence;
   float radius;
+  float gradIntensity;
+  float gradSlope;
 };
 
 class PointCloud : public IRenderable {

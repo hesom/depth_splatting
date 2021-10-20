@@ -277,6 +277,10 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glUseProgram(m_visibilityPassProgram);
+  auto edgeRemovalLoc = glGetUniformLocation(m_visibilityPassProgram, "edgeRemoval");
+  glUniform1i(edgeRemovalLoc, g_edgeRemoval);
+  auto edgeThresholdLoc = glGetUniformLocation(m_visibilityPassProgram, "edgeThreshold");
+  glUniform1f(edgeThresholdLoc, g_edgeThreshold);
   glDrawBuffer(GL_COLOR_ATTACHMENT0);
 
   glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
@@ -291,6 +295,10 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
   glDrawBuffers(4, drawBuffers);
   glUseProgram(m_program);
+  edgeRemovalLoc = glGetUniformLocation(m_program, "edgeRemoval");
+  glUniform1i(edgeRemovalLoc, g_edgeRemoval);
+  edgeThresholdLoc = glGetUniformLocation(m_program, "edgeThreshold");
+  glUniform1f(edgeThresholdLoc, g_edgeThreshold);
   glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
   glDepthMask(GL_TRUE);
   glDisable(GL_BLEND);

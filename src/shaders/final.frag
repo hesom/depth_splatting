@@ -17,13 +17,16 @@ float LinearizeDepth(vec2 uv) {
   float z = texture(depthAccTexture, uv).x;
   float counter = texture(counterTexture, TexCoords).r;
   z /= counter;
-  z = z * 2.0 - 1.0; // back to NDC
-  return (2.0 * near * far) / (far + near - z * (far - near));
+  //z = z * 2.0 - 1.0; // back to NDC
+  return z;
 }
 
 void main() {
   vec4 color = texture(colorAccTexture, TexCoords);
   float counter = texture(counterTexture, TexCoords).r;
+  if(counter < 0.2){
+    discard;
+  }
   float d = texture(depthAccTexture, TexCoords).r;
   color /= counter;
   d = LinearizeDepth(TexCoords);

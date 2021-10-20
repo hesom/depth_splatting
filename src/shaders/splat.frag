@@ -8,6 +8,8 @@ in VertexData {
   flat float R;
   flat vec2 vCurvature;
   flat vec3 vE1;
+  flat float gradIntensity;
+  flat float gradSlope;
 }
 inData;
 
@@ -15,6 +17,8 @@ uniform int showNormals;
 uniform int colormapCurvature;
 uniform float curvatureMin;
 uniform float curvatureMax;
+uniform int edgeRemoval;
+uniform float edgeThreshold;
 
 layout(location = 0) uniform sampler1D cmapTex;
 
@@ -23,6 +27,10 @@ out vec4 FragColor;
 const float scale = 1.0/(curvatureMax - curvatureMin);
 
 void main() {
+  if(edgeRemoval != 0 && inData.gradIntensity > edgeThreshold){
+    discard;
+    return;
+  }
   //FragColor = vec4(vColor, 1.0f);
   if(inData.R == 0){
     FragColor = vec4(inData.vColor, 1.0);
@@ -30,7 +38,8 @@ void main() {
   }
 
   if(colormapCurvature != 0){
-    float d = abs(0.5*(inData.vCurvature.x + inData.vCurvature.y));
+    // float d = abs(0.5*(inData.vCurvature.x + inData.vCurvature.y));
+    float d = abs(inData.gradIntensity);
     FragColor = texture(cmapTex, scale*(d - curvatureMin));
   }else if(showNormals != 0){
     FragColor = vec4(0.5 * (inData.vNormal + 1), 0.0f);

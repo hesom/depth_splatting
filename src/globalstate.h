@@ -17,6 +17,8 @@ extern bool g_anisotropic;
 extern bool g_colorcodeCurvature;
 extern bool g_showNormals;
 extern bool g_mlsSecondPass;
+extern bool g_edgeRemoval;
+extern float g_edgeThreshold;
 
 extern float g_mlsEpsilon;
 

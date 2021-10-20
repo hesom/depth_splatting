@@ -16,6 +16,8 @@ enum Camera_Movement {
   RIGHT,
   UP,
   DOWN,
+  TURN_LEFT,
+  TURN_RIGHT
 };
 
 // Default camera values
@@ -92,6 +94,12 @@ public:
       Position += Up * velocity;
     if (direction == DOWN)
       Position -= Up * velocity;
+    if (direction == TURN_RIGHT)
+      Yaw += 50*velocity;
+    if (direction == TURN_LEFT)
+      Yaw -= 50*velocity;
+
+    updateCameraVectors();
   }
 
   // processes input received from a mouse input system. Expects the offset

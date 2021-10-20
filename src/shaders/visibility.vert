@@ -4,6 +4,8 @@ layout(location = 1) in vec3 offset;
 layout(location = 2) in vec3 normal;
 layout(location = 3) in vec3 color;
 layout(location = 4) in float radius;
+layout(location = 9) in float gradIntensity;
+layout(location = 10) in float gradSlope;
 
 uniform mat4 modelview;
 uniform mat4 projection;
@@ -11,6 +13,8 @@ uniform mat4 projection;
 const float epsilon = 0.05;
 
 out vec3 vColor;
+flat out float vGradIntensity;
+flat out float vGradSlope;
 
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
@@ -40,4 +44,6 @@ void main() {
   gl_Position = projection * viewPos;
 
   vColor = color;
+  vGradIntensity = gradIntensity;
+  vGradSlope = gradSlope; 
 }

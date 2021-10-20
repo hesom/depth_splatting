@@ -30,6 +30,9 @@ private:
   glm::vec3 *m_devNormalTexture;
   glm::vec2 *m_devCurvatureTexture;
   glm::vec3 *m_devDirectionTexture;
+  float *m_devEdgeTexture;
+  float *m_devGradMagTexture;
+  float *m_devGradSlopeTexture;
 
   void launchBilateralFilter(glm::vec3 *devTexture, glm::vec3 *smoothedTexture, int w, int h, float sigmaSpace = 0.2f,
                              float sigmaColor = 0.5f);
@@ -38,6 +41,10 @@ private:
 
   void launchCurvatureKernel(glm::vec3 *devPosTexture, glm::vec3 *devNormalTexture, glm::vec2 *outCurvTexture,
                              glm::vec3 *outDirTexture, int w, int h, float radius, float distThresh);
+
+  void launchEdgeDetectionKernel(glm::vec3* devTexture, float* devGradMagTexture, float* devGradSlopeTexture, int w, int h, float smoothing_sigma=1.0f);
+  void computeGaussian(float sigma = 1.0f);
+  void initializeSobelFilter();
 
   std::pair<std::vector<glm::vec2>, std::vector<glm::vec3>> computeCurvatureCPU(const std::vector<glm::vec3> &positions,
                                                                                 const std::vector<glm::vec3> &normals,

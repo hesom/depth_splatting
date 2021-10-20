@@ -300,6 +300,14 @@ void PointCloud::initBuffers() {
   glEnableVertexAttribArray(8);
   glVertexAttribDivisor(8, 1);
 
+  glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void*>(offsetof(Point, gradIntensity)));
+  glEnableVertexAttribArray(9);
+  glVertexAttribDivisor(9, 1);
+
+  glVertexAttribPointer(10, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void*>(offsetof(Point, gradSlope)));
+  glEnableVertexAttribArray(10);
+  glVertexAttribDivisor(10, 1);
+
   glBindVertexArray(0);
 
   glGenVertexArrays(1, &m_pointVao);
@@ -339,6 +347,12 @@ void PointCloud::initBuffers() {
 
   glVertexAttribPointer(8, 4, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void *>(offsetof(Point, e1)));
   glEnableVertexAttribArray(8);
+
+  glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void*>(offsetof(Point, gradIntensity)));
+  glEnableVertexAttribArray(9);
+
+  glVertexAttribPointer(10, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void*>(offsetof(Point, gradSlope)));
+  glEnableVertexAttribArray(10);
 
   glBindVertexArray(0);
 
@@ -527,35 +541,39 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
     glUniform1f(curvMaxLoc, g_visCurvatureMax);
     auto normalLoc = glGetUniformLocation(program, "showNormals");
     glUniform1i(normalLoc, g_showNormals);
+    auto edgeRemovalLoc = glGetUniformLocation(program, "edgeRemoval");
+    glUniform1i(edgeRemovalLoc, g_edgeRemoval);
+    auto edgeThresholdLoc = glGetUniformLocation(program, "edgeThreshold");
+    glUniform1f(edgeThresholdLoc, g_edgeThreshold);
 
     glBindVertexArray(m_vao);
     glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
   }
 
-  {
-    glLineWidth(2.0f);
+  // {
+  //   glLineWidth(2.0f);
 
-    GLuint program = m_tangentFrameProgram;
-    glUseProgram(program);
+  //   GLuint program = m_tangentFrameProgram;
+  //   glUseProgram(program);
 
-    auto modelviewLoc = glGetUniformLocation(program, "modelview");
-    glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
-    auto projectionLoc = glGetUniformLocation(program, "projection");
-    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-    auto colormapLoc = glGetUniformLocation(program, "colormapCurvature");
-    glUniform1i(colormapLoc, g_colorcodeCurvature);
-    auto curvMinLoc = glGetUniformLocation(program, "curvatureMin");
-    glUniform1f(curvMinLoc, g_visCurvatureMin);
-    auto curvMaxLoc = glGetUniformLocation(program, "curvatureMax");
-    glUniform1f(curvMaxLoc, g_visCurvatureMax);
-    auto normalLoc = glGetUniformLocation(program, "showNormals");
-    glUniform1i(normalLoc, g_showNormals);
+  //   auto modelviewLoc = glGetUniformLocation(program, "modelview");
+  //   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
+  //   auto projectionLoc = glGetUniformLocation(program, "projection");
+  //   glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+  //   auto colormapLoc = glGetUniformLocation(program, "colormapCurvature");
+  //   glUniform1i(colormapLoc, g_colorcodeCurvature);
+  //   auto curvMinLoc = glGetUniformLocation(program, "curvatureMin");
+  //   glUniform1f(curvMinLoc, g_visCurvatureMin);
+  //   auto curvMaxLoc = glGetUniformLocation(program, "curvatureMax");
+  //   glUniform1f(curvMaxLoc, g_visCurvatureMax);
+  //   auto normalLoc = glGetUniformLocation(program, "showNormals");
+  //   glUniform1i(normalLoc, g_showNormals);
 
-    glBindVertexArray(m_pointVao);
-    glDrawArrays(GL_POINTS, 0, m_points.size());
+  //   glBindVertexArray(m_pointVao);
+  //   glDrawArrays(GL_POINTS, 0, m_points.size());
 
-    glLineWidth(1.0f);
-  }
+  //   glLineWidth(1.0f);
+  // }
 
   glDisable(GL_CULL_FACE);
   glDisable(GL_DEPTH_TEST);

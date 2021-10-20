@@ -50,6 +50,9 @@ Simulator::Simulator() {
   cudaMalloc(&m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT);
   cudaMalloc(&m_devDirectionTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
   cudaMalloc(&m_devNormalSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT);
+  cudaMalloc(&m_devEdgeTexture, sizeof(float) * WIDTH * HEIGHT);
+  cudaMalloc(&m_devGradMagTexture, sizeof(float) * WIDTH * HEIGHT);
+  cudaMalloc(&m_devGradSlopeTexture, sizeof(float) * WIDTH * HEIGHT);
 }
 
 Simulator::~Simulator() {
@@ -61,6 +64,9 @@ Simulator::~Simulator() {
   cudaFree(m_devCurvatureTexture);
   cudaFree(m_devDirectionTexture);
   cudaFree(m_devNormalSmoothedTexture);
+  cudaFree(m_devEdgeTexture);
+  cudaFree(m_devGradMagTexture);
+  cudaFree(m_devGradSlopeTexture);
 }
 
 std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRenderable> &obj,
@@ -114,6 +120,9 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   std::vector<glm::vec3> vNormalSmooth(WIDTH * HEIGHT);
   std::vector<float4> covariances1(WIDTH * HEIGHT);
   std::vector<float4> covariances2(WIDTH * HEIGHT);
+  std::vector<float> gradIntensity(WIDTH * HEIGHT);
+  std::vector<float> gradSlope(WIDTH * HEIGHT);
+
 
 #pragma omp parallel for
   for (int i = 0; i < HEIGHT; i++) {
@@ -179,18 +188,30 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       auto v = vPos.at(j * HEIGHT + i);
       auto n = vNormal.at(j * HEIGHT + i);
 
-      float theta = glm::degrees(glm::acos(glm::dot(glm::normalize(v), glm::normalize(n))));
+      float theta = glm::acos(glm::dot(-glm::normalize(v), glm::normalize(n)));
 
-      if(glm::isnan(theta) || glm::isinf(theta)){
+      if(glm::isnan(theta) || glm::isinf(theta) || glm::degrees(theta) > 89.0f){
         vPos.at(j*HEIGHT + i) = glm::vec3(0);
         vNormal.at(j*HEIGHT + i) = glm::vec3(0);
         continue;
       }
 
       float z = std::max(glm::length(v), 0.8f);
-      float sigma_L = (abs(z) / 528.0f) * (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
+      
+      float meanFocal = (FX + FY) / 2.0f;
+
+      float radius = glm::root_two<float>() * (abs(v.z) / meanFocal);
+      //float radius_n = radius;
+      //radius_n = radius_n / abs(n.z);
+      //radius = std::min(2.0f * radius, radius_n);
+
+      float sigma_L = radius; //* (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
       float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2) +
                       (0.0001f / glm::sqrt(z)) * (pow(theta, 2) / pow(glm::half_pi<float>() - theta, 2));
+
+      sigma_z = 1.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
+      sigma_z /= 1000.0;
+      //sigma_z = glm::min(sigma_z, 0.1f);
       std::normal_distribution<float> distribution_L(0.0f, sigma_L);
       std::normal_distribution<float> distribution_z(0.0f, sigma_z);
 
@@ -250,16 +271,24 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
         continue;
       }
 
-      v.x = v.x + nx;
-      v.y = v.y + ny;
+      //v.x = v.x + nx;
+      //v.y = v.y + ny;
       v.z = v.z + nz;
 
       vPos.at(j * HEIGHT + i) = v;
     }
   }
 
+  // edge detection
   checkCudaErrors(cudaMemcpy(m_devTexture, vPos.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT, 2.0f, 0.2f);
+
+  launchEdgeDetectionKernel(m_devTexture, m_devGradMagTexture, m_devGradSlopeTexture, WIDTH, HEIGHT, 0.5f);
+  checkCudaErrors(    
+      cudaMemcpy(gradIntensity.data(), m_devGradMagTexture, sizeof(float) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
+  checkCudaErrors(    
+      cudaMemcpy(gradSlope.data(), m_devGradSlopeTexture, sizeof(float) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
+
+  launchBilateralFilter(m_devTexture, m_devSmoothedTexture, WIDTH, HEIGHT, 0.05f, 0.2f);
   checkCudaErrors(
       cudaMemcpy(vPosSmooth.data(), m_devSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
@@ -299,6 +328,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
         if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 70.0f)
           continue;
+        // if (glm::degrees(abs(glm::acos(glm::dot(glm::vec3(0.0f, 0.0f, 1.0f), n)))) > 80.0f)
+        //   continue;
         if (!glm::any(glm::isnan(n)) && !glm::any(glm::isnan(n))) {
           vNormal.at(j * HEIGHT + i) = glm::normalize(n);
         }
@@ -311,8 +342,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       cudaMemcpy(m_devTexture, vPosSmooth.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
   checkCudaErrors(
       cudaMemcpy(m_devNormalTexture, vNormal.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
-  launchBilateralNormalFilter(m_devSmoothedTexture, m_devNormalTexture, m_devNormalSmoothedTexture, WIDTH, HEIGHT, 5.0f,
-                              0.05f);
+  launchBilateralNormalFilter(m_devSmoothedTexture, m_devNormalTexture, m_devNormalSmoothedTexture, WIDTH, HEIGHT, 0.005f,
+                              10.0f);
   checkCudaErrors(
       cudaMemcpy(vNormalSmooth.data(), m_devNormalSmoothedTexture, sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
 
@@ -322,7 +353,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   checkCudaErrors(
       cudaMemcpy(m_devTexture, vPosSmooth.data(), sizeof(glm::vec3) * WIDTH * HEIGHT, cudaMemcpyHostToDevice));
   launchCurvatureKernel(m_devTexture, m_devNormalSmoothedTexture, m_devCurvatureTexture, m_devDirectionTexture, WIDTH, HEIGHT,
-                        3, 0.1f);
+                        20.0f, 20.0f);
   checkCudaErrors(
       cudaMemcpy(curvatures.data(), m_devCurvatureTexture, sizeof(glm::vec2) * WIDTH * HEIGHT, cudaMemcpyDeviceToHost));
   checkCudaErrors(
@@ -337,6 +368,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
   // }
   float minCurv2 = 999999999999.0f;
   float maxCurv2 = 0.0f;
+  float minAngle = 999999999999.0f;
+  float maxAngle = 0.0f;
   // finally fill up points vector
   std::uniform_real_distribution<float> uniform(0, 1);
   for (int i = 0; i < HEIGHT; i++) {
@@ -363,6 +396,15 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       float radius_n = radius;
       radius_n = radius_n / abs(n.z);
       radius = std::min(2.0f * radius, radius_n);
+
+      auto angle_to_viewdir = glm::degrees(glm::acos(glm::dot(glm::vec3(0.0f, 0.0f, 1.0f), n)));
+      minAngle = std::min(angle_to_viewdir, minAngle);
+      maxAngle = std::max(angle_to_viewdir, maxAngle);
+      auto linear_scale_transfer_function = 0.0f + angle_to_viewdir / 75.0f;
+      auto gamma = 0.02f;
+      auto radius_scale = glm::clamp(glm::pow(linear_scale_transfer_function, gamma), 0.0f, 1.0f);
+      radius *= radius_scale;
+      if(radius == 0.0f) continue;
 
       // transform to world space
       auto Minv = glm::inverse(modelview);
@@ -508,6 +550,11 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       auto wp = Minv * glm::vec4(v, 1.0f);
       auto wn = glm::transpose(glm::inverse(Minv)) * glm::vec4(n, 0.0f);
 
+      // float dz = gradIntensity.at(j*HEIGHT + i);
+      // if(dz > 0.05){
+      //   continue;
+      // }
+
       Point p;
       p.position = float4{wp.x, wp.y, wp.z, 1.0f};
       p.normal = float4{wn.x, wn.y, wn.z, 0.0f};
@@ -518,6 +565,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       p.color = float4{uniform(generator), uniform(generator), uniform(generator), 1.0f};
       p.curvature = float2{curvature.x, curvature.y};
       p.e1 = float4{F2.e1.x, F2.e1.y, F2.e1.z, 0.0f};
+      p.gradIntensity = gradIntensity.at(j * HEIGHT + i);
+      p.gradSlope = gradSlope.at(j*HEIGHT + i);
 
       if (v.x == 0 && v.y == 0 && v.z == 0) {
         continue;
@@ -532,6 +581,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 
   std::cout << "MinCurv: " << minCurv2 << std::endl;
   std::cout << "MaxCurv: " << maxCurv2 << std::endl;
+  std::cout << "MinAngle: " << minAngle << std::endl;
+  std::cout << "MaxAngle: " << maxAngle << std::endl;
 
   delete[] depthImg;
   return points;

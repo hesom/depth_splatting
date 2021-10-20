@@ -12,6 +12,8 @@ in VertexData {
   flat float R;
   flat vec2 vCurvature;
   flat vec3 vE1;
+  flat float gradIntensity;
+  flat float gradSlope;
 }
 inData[];
 
@@ -23,6 +25,8 @@ out VertexData {
   flat float R;
   flat vec2 vCurvature;
   flat vec3 vE1;
+  flat float gradIntensity;
+  flat float gradSlope;
 }
 outData;
 
@@ -47,6 +51,8 @@ const vec4 EPS = 0.002 * vec4(inData[0].vNormal, 0.0);
   outData.viewCenter = inData[0].viewCenter;
   outData.R = 0;
   outData.vCurvature = inData[0].vCurvature;
+  outData.gradIntensity = inData[0].gradIntensity;
+  outData.gradSlope = inData[0].gradSlope;
   EmitVertex();
 
   gl_Position = projection * (inData[0].vPos + FACTOR * inData[0].R * vec4(inData[0].vNormal, 0.0f) + EPS);
@@ -56,6 +62,8 @@ const vec4 EPS = 0.002 * vec4(inData[0].vNormal, 0.0);
   outData.viewCenter = inData[0].viewCenter;
   outData.R = 0;
   outData.vCurvature = inData[0].vCurvature;
+  outData.gradIntensity = inData[0].gradIntensity;
+  outData.gradSlope = inData[0].gradSlope;
   EmitVertex();
 
   EndPrimitive();
@@ -68,6 +76,8 @@ const vec4 EPS = 0.002 * vec4(inData[0].vNormal, 0.0);
   outData.viewCenter = inData[0].viewCenter;
   outData.R = 0;
   outData.vCurvature = inData[0].vCurvature;
+  outData.gradIntensity = inData[0].gradIntensity;
+  outData.gradSlope = inData[0].gradSlope;
   EmitVertex();
 
   gl_Position = projection * (inData[0].vPos + FACTOR * inData[0].R * vec4(inData[0].vE1, 0.0f) + EPS);
@@ -77,6 +87,8 @@ const vec4 EPS = 0.002 * vec4(inData[0].vNormal, 0.0);
   outData.viewCenter = inData[0].viewCenter;
   outData.R = 0;
   outData.vCurvature = inData[0].vCurvature;
+  outData.gradIntensity = inData[0].gradIntensity;
+  outData.gradSlope = inData[0].gradSlope;
   EmitVertex();
 
   EndPrimitive();
@@ -93,6 +105,8 @@ const vec4 EPS = 0.002 * vec4(inData[0].vNormal, 0.0);
   outData.viewCenter = inData[0].viewCenter;
   outData.R = 0;
   outData.vCurvature = inData[0].vCurvature;
+  outData.gradIntensity = inData[0].gradIntensity;
+  outData.gradSlope = inData[0].gradSlope;
   EmitVertex();
 
   gl_Position = projection * (inData[0].vPos + FACTOR * inData[0].R * vec4(dir, 0.0f) + EPS);
@@ -102,6 +116,8 @@ const vec4 EPS = 0.002 * vec4(inData[0].vNormal, 0.0);
   outData.viewCenter = inData[0].viewCenter;
   outData.R = 0;
   outData.vCurvature = inData[0].vCurvature;
+  outData.gradIntensity = inData[0].gradIntensity;
+  outData.gradSlope = inData[0].gradSlope;
   EmitVertex();
 
   EndPrimitive();
