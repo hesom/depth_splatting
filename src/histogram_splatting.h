@@ -6,7 +6,7 @@ namespace splatting {
 class HistogramSplatting : public PointCloud {
 private:
 
-    GLuint m_zminTexture;
+    GLuint m_zMinMaxTexture;
     GLuint m_zmaxTexture;
     GLuint m_minmaxFbo;
     GLuint m_histTexture;
