@@ -12,6 +12,7 @@
 #include "splat.frag.h"
 #include "splat_anisotropic.vert.h"
 #include "splatcount_anisotropic.frag.h"
+#include "clearhist.frag.h"
 #include "utils.h"
 #include "visibility.frag.h"
 #include "visibility.vert.h"
@@ -352,8 +353,44 @@ void HistogramSplatting::initShaderProgram() {
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
 
+    // Clear Pass Program
+  vertexShader = glCreateShader(GL_VERTEX_SHADER);
+  vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
+  vertexSource = vertexSourceStr.c_str();
+  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
+  glCompileShader(vertexShader);
+  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
+    throw std::runtime_error("Vertex shader compilation failed");
+  }
+
+  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+  fragmentSourceStr = std::string(CLEARHIST_FRAG_STR);
+  fragmentSource = fragmentSourceStr.c_str();
+  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
+  glCompileShader(fragmentShader);
+  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
+    throw std::runtime_error("Fragment shader compilation failed");
+  }
+
+  m_clearProgram = glCreateProgram();
+  glAttachShader(m_clearProgram, vertexShader);
+  glAttachShader(m_clearProgram, fragmentShader);
+
+  glLinkProgram(m_clearProgram);
+
+  if (!checkProgram(m_clearProgram)) {
+    throw std::runtime_error("Shader program linking failed");
+  }
+
+  glDetachShader(m_clearProgram, vertexShader);
+  glDetachShader(m_clearProgram, fragmentShader);
+  glDeleteShader(vertexShader);
+  glDeleteShader(fragmentShader);
+
   glUseProgram(m_histPassProgram);
   glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glUseProgram(m_clearProgram);
+  glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32UI);
 }
 
 std::string HistogramSplatting::getVertexShaderSource() const { return SPLAT_ANISOTROPIC_VERT_STR; }
@@ -374,6 +411,8 @@ void HistogramSplatting::setUniformVariables(const glm::mat4 &modelview, const g
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
   projectionLoc = glGetUniformLocation(m_histPassProgram, "projection");
   glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+  auto zMinMaxLoc = glGetUniformLocation(m_histPassProgram, "zMinMaxTexture");
+  glUniform1i(zMinMaxLoc, 0);
 
   glUseProgram(m_minmaxPassProgram);
   modelviewLoc = glGetUniformLocation(m_minmaxPassProgram, "modelview");
@@ -396,16 +435,8 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
   glEnable(GL_CULL_FACE);
 
   setUniformVariables(modelview, projection);
-
-  // clear histogram
-  unsigned int zero = 0U;
-  float max_float = 20.0f; // std::numeric_limits<float>::max();
-  glClearTexImage(m_histTexture, 0, GL_R32UI, GL_UNSIGNED_INT, static_cast<void *>(&zero));
-
   // minmax pass
   {
-    // glClearTexImage(m_zminTexture, 0, GL_R32F, GL_FLOAT, static_cast<void*>(&max_float));
-    // glClearTexImage(m_zmaxTexture, 0, GL_R32F, GL_UNSIGNED_INT, static_cast<void*>(&zero));
     glBindFramebuffer(GL_FRAMEBUFFER, m_minmaxFbo);
     // set min component to infinity so we can use max blending on a single target texture
     glClearColor(-std::numeric_limits<float>::max(), 0.0f, 0.0f, 0.0f);
@@ -433,17 +464,22 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
 
   // compute new histogram
   {
-    glUseProgram(m_histPassProgram);
     glDepthMask(GL_FALSE);
     glDisable(GL_DEPTH_TEST);
     glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 
-    auto numArrayLayersLoc = glGetUniformLocation(m_histPassProgram, "numArrayLayers");
+    // clear old hist
+    glUseProgram(m_clearProgram);
+    auto numArrayLayersLoc = glGetUniformLocation(m_clearProgram, "histSize");
     glUniform1i(numArrayLayersLoc, m_histSize);
-    auto zMaxLoc = glGetUniformLocation(m_histPassProgram, "zMax");
-    auto zMinLoc = glGetUniformLocation(m_histPassProgram, "zMin");
-    glUniform1f(zMaxLoc, 2.0f);
-    glUniform1f(zMinLoc, 0.0f);
+    glBindVertexArray(m_quadVao);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+
+    glUseProgram(m_histPassProgram);
+    numArrayLayersLoc = glGetUniformLocation(m_histPassProgram, "numArrayLayers");
+    glUniform1i(numArrayLayersLoc, m_histSize);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, m_zMinMaxTexture);
 
     glBindVertexArray(m_vao);
     glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);

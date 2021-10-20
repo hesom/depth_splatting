@@ -10,10 +10,11 @@ private:
     GLuint m_zmaxTexture;
     GLuint m_minmaxFbo;
     GLuint m_histTexture;
-    const size_t m_histSize = 64;
+    const size_t m_histSize = 16;
 
     GLuint m_visibilityPassProgram;
     GLuint m_histPassProgram;
+    GLuint m_clearProgram;
     GLuint m_minmaxPassProgram;
     GLuint m_finalPassProgram;
     GLuint m_depthAccTexture;

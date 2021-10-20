@@ -58,6 +58,7 @@ stringify_shaders(
     interpolate.frag
     copy.frag
     clearacctexture.frag
+    clearhist.frag
     finalacc.frag
     mesh.vert
     mesh.frag
@@ -84,6 +85,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/interpolate.frag.h
     ${GENERATED_HEADER_DIR}/copy.frag.h
     ${GENERATED_HEADER_DIR}/clearacctexture.frag.h
+    ${GENERATED_HEADER_DIR}/clearhist.frag.h
     ${GENERATED_HEADER_DIR}/finalacc.frag.h
     ${GENERATED_HEADER_DIR}/mesh.vert.h
     ${GENERATED_HEADER_DIR}/mesh.frag.h
