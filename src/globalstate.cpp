@@ -17,3 +17,4 @@ float g_visCurvatureMin = 0.0f;
 float g_mlsEpsilon = 1e-3;
 
 float g_histDz = 0.02f;
+unsigned int g_histThreshold = 4U;

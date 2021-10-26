@@ -22,13 +22,13 @@
 
 // internal headers
 #include "camera.h"
+#include "histogram_splatting.h"
 #include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
 #include "pointcloudewa.h"
 #include "pointcloudewa_anisotropic.h"
 #include "pointcloudmls.h"
-#include "histogram_splatting.h"
 #include "sphere.h"
 
 #include "simulator.h"
@@ -43,6 +43,7 @@
 const std::string WINDOW_TITLE = "Depth Splatting";
 
 const float CURVATURE_VIS_STEP = 0.01;
+const float DZ_STEP = 0.0005;
 
 bool showDiffImage = false;
 bool switchMethod = false;
@@ -123,7 +124,7 @@ int main(int argc, char **argv) {
   if (!window) {
     glfwTerminate();
     throw std::runtime_error("Failed to create window");
-  }  
+  }
 
   // glfwSetCursorPosCallback(window, [](GLFWwindow *window, double xpos, double ypos) {
   //   Camera *camera = static_cast<Camera *>(glfwGetWindowUserPointer(window));
@@ -211,8 +212,26 @@ int main(int argc, char **argv) {
       g_showNormals = !g_showNormals;
     }
 
+    if (key == GLFW_KEY_F1 && action == GLFW_PRESS) {
+      g_histDz -= DZ_STEP;
+      g_histDz = glm::max(g_histDz, 0.0f);
+      std::cout << "g_histDz: " << g_histDz << std::endl; 
+    }
+
+    if (key == GLFW_KEY_F2 && action == GLFW_PRESS) {
+      g_histDz += DZ_STEP;
+      std::cout << "g_histDz: " << g_histDz << std::endl;
+    }
+
+    if (key == GLFW_KEY_F3 && action == GLFW_PRESS) {
+      if (g_histThreshold != 0)
+        g_histThreshold -= 1;
+      std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
+    }
+
     if (key == GLFW_KEY_F4 && action == GLFW_PRESS) {
-      g_mlsSecondPass = !g_mlsSecondPass;
+      g_histThreshold += 1;
+      std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
     if (key == GLFW_KEY_TAB && action == GLFW_PRESS) {
@@ -272,7 +291,7 @@ int main(int argc, char **argv) {
   }
 #endif
 
-  //glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
   glViewport(0, 0, WIDTH, HEIGHT);
   {
     auto plyPath = path.Get();
@@ -299,11 +318,10 @@ int main(int argc, char **argv) {
       camera = Camera(glm::vec3(0.0, 0.0, -2.0));
     } else {
       mesh = std::make_unique<Mesh>("./models/" + experimentName.Get() + ".obj");
-      camera = Camera(glm::vec3(1.82526,1.02564,-0.975006));
+      camera = Camera(glm::vec3(1.82526, 1.02564, -0.975006));
     }
 
     glfwSetWindowUserPointer(window, &camera);
-
 
     pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT); // init empty
 

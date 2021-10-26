@@ -7,6 +7,7 @@ uniform layout(binding = 0, r32ui) uimage2DArray histTexture;
 
 uniform int histSize;
 uniform float dz;
+uniform uint histThreshold;
 
 layout(location=0) out vec4 binInfo;
 
@@ -40,7 +41,7 @@ void main() {
 
         float diff = sum - num_fragments;
 
-        if(!found && num_fragments > 4){
+        if(!found && num_fragments > histThreshold){
             found = true;
             closestGoodBin = currBinCenter;
         }
