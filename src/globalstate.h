@@ -26,3 +26,5 @@ extern float g_mlsScaleParam;
 
 extern float g_visCurvatureMax;
 extern float g_visCurvatureMin;
+
+extern float g_histDz;

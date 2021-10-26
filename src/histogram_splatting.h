@@ -7,10 +7,11 @@ class HistogramSplatting : public PointCloud {
 private:
 
     GLuint m_zMinMaxTexture;
-    GLuint m_zmaxTexture;
     GLuint m_minmaxFbo;
     GLuint m_histTexture;
-    const size_t m_histSize = 16;
+    GLuint m_histInfoTexture;
+    GLuint m_histInfoFbo;
+    const size_t m_histSize = 32;
 
     GLuint m_visibilityPassProgram;
     GLuint m_histPassProgram;
@@ -18,7 +19,6 @@ private:
     GLuint m_minmaxPassProgram;
     GLuint m_finalPassProgram;
     GLuint m_depthAccTexture;
-    GLuint m_depthBuffer;
     GLuint m_colorAccTexture;
     GLuint m_counterTexture;
     GLuint m_normalTexture;

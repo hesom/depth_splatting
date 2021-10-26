@@ -46,8 +46,10 @@ stringify_shaders(
     acc.frag
     splat_anisotropic.vert
     splatcount_anisotropic.frag
+    splatcount_hist.frag
     histogram_pass.vert
     histogram_pass.frag
+    hist_visibility.frag
     minmax_pass.frag
     minmax_pass.vert
     visibility.vert
@@ -73,12 +75,14 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/acc.frag.h
     ${GENERATED_HEADER_DIR}/splat_anisotropic.vert.h
     ${GENERATED_HEADER_DIR}/splatcount_anisotropic.frag.h
+    ${GENERATED_HEADER_DIR}/splatcount_hist.frag.h
     ${GENERATED_HEADER_DIR}/visibility.vert.h
     ${GENERATED_HEADER_DIR}/visibility.frag.h
     ${GENERATED_HEADER_DIR}/fullscreenquad.vert.h
     ${GENERATED_HEADER_DIR}/final.frag.h
     ${GENERATED_HEADER_DIR}/histogram_pass.frag.h
     ${GENERATED_HEADER_DIR}/histogram_pass.vert.h
+    ${GENERATED_HEADER_DIR}/hist_visibility.frag.h
     ${GENERATED_HEADER_DIR}/minmax_pass.vert.h
     ${GENERATED_HEADER_DIR}/minmax_pass.frag.h
     ${GENERATED_HEADER_DIR}/splatcount.frag.h

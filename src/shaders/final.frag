@@ -24,9 +24,6 @@ float LinearizeDepth(vec2 uv) {
 void main() {
   vec4 color = texture(colorAccTexture, TexCoords);
   float counter = texture(counterTexture, TexCoords).r;
-  if(counter < 0.2){
-    discard;
-  }
   float d = texture(depthAccTexture, TexCoords).r;
   color /= counter;
   d = LinearizeDepth(TexCoords);

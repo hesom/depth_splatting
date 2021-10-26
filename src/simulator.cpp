@@ -209,7 +209,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2) +
                       (0.0001f / glm::sqrt(z)) * (pow(theta, 2) / pow(glm::half_pi<float>() - theta, 2));
 
-      sigma_z = 1.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
+      sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
       sigma_z /= 1000.0;
       //sigma_z = glm::min(sigma_z, 0.1f);
       std::normal_distribution<float> distribution_L(0.0f, sigma_L);
