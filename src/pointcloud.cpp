@@ -63,10 +63,12 @@ PointCloud::~PointCloud() {
   glDeleteBuffers(1, &m_instance_vbo);
   glDeleteBuffers(1, &m_dummVbo);
   glDeleteVertexArrays(1, &m_vao);
+  glDeleteVertexArrays(1, &m_pointVao);
 
   glDeleteFramebuffers(1, &m_saveFbo);
   glDeleteTextures(1, &m_saveDepthTexture);
   glDeleteTextures(1, &m_saveColorTexture);
+  glDeleteTextures(1, &m_cmapTex);
 }
 
 std::vector<Point> PointCloud::readPLY(const std::string &path) {
@@ -308,6 +310,10 @@ void PointCloud::initBuffers() {
   glEnableVertexAttribArray(10);
   glVertexAttribDivisor(10, 1);
 
+  glVertexAttribPointer(11, 4, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void*>(offsetof(Point, cameraPos)));
+  glEnableVertexAttribArray(11);
+  glVertexAttribDivisor(11, 1);
+
   glBindVertexArray(0);
 
   glGenVertexArrays(1, &m_pointVao);
@@ -353,6 +359,9 @@ void PointCloud::initBuffers() {
 
   glVertexAttribPointer(10, 1, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void*>(offsetof(Point, gradSlope)));
   glEnableVertexAttribArray(10);
+
+  glVertexAttribPointer(11, 4, GL_FLOAT, GL_FALSE, sizeof(Point), reinterpret_cast<void*>(offsetof(Point, cameraPos)));
+  glEnableVertexAttribArray(11);
 
   glBindVertexArray(0);
 
@@ -545,6 +554,9 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
     glUniform1i(edgeRemovalLoc, g_edgeRemoval);
     auto edgeThresholdLoc = glGetUniformLocation(program, "edgeThreshold");
     glUniform1f(edgeThresholdLoc, g_edgeThreshold);
+    auto lightLoc = glGetUniformLocation(program, "lightPos");
+    auto L = modelview * glm::vec4(lightPos, 1.0);
+    glUniform3fv(lightLoc, 1, glm::value_ptr(L));
 
     glBindVertexArray(m_vao);
     glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
@@ -606,7 +618,7 @@ void PointCloud::saveDepthToImage(const std::string &filename) {
   for (int j = 0; j < WIDTH * HEIGHT; j++) {
     float d = flipBuffer[j];
 
-    d *= 5000.0f;
+    d *= 1000.0f;
 
     uint16_t bytes = d;
     unsigned char lsb = bytes & 0xff;

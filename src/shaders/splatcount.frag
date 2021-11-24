@@ -10,6 +10,7 @@ in VertexData {
   flat vec3 vE1;
   flat float gradIntensity;
   flat float gradSlope;
+  flat vec4 cameraPos;
 }
 inData;
 

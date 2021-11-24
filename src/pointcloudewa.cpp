@@ -52,6 +52,7 @@ PointCloudEWA::~PointCloudEWA() {
   glDeleteTextures(1, &m_depthAccTexture);
   glDeleteTextures(1, &m_colorAccTexture);
   glDeleteTextures(1, &m_counterTexture);
+  glDeleteTextures(1, &m_normalTexture);
 
   glDeleteRenderbuffers(1, &m_depthBuffer);
   glDeleteFramebuffers(1, &m_fbo);
@@ -311,6 +312,17 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   auto normalLoc = glGetUniformLocation(m_finalPassProgram, "showNormals");
   glUniform1i(normalLoc, g_showNormals);
+  auto colormapLoc = glGetUniformLocation(m_finalPassProgram, "colormapCurvature");
+  glUniform1i(colormapLoc, g_colorcodeCurvature);
+  auto focalLoc = glGetUniformLocation(m_finalPassProgram, "focal");
+  glm::vec2 focal = glm::vec2(FX, FY);
+  glUniform2fv(focalLoc, 1, glm::value_ptr(focal));
+  auto centerLoc = glGetUniformLocation(m_finalPassProgram, "c");
+  glm::vec2 center = glm::vec2(CX, CY);
+  glUniform2fv(centerLoc, 1, glm::value_ptr(center));
+  auto lightLoc = glGetUniformLocation(m_finalPassProgram, "lightPos");
+  auto L = modelview * glm::vec4(lightPos, 1.0);
+  glUniform3fv(lightLoc, 1, glm::value_ptr(L));
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
   glActiveTexture(GL_TEXTURE1);
@@ -353,7 +365,7 @@ void PointCloudEWA::saveDepthToImage(const std::string &filename) {
   for (int j = 0; j < WIDTH * HEIGHT; j++) {
     float d = flipBuffer[j];
 
-    d *= 5000.0f;
+    d *= 1000.0f;
 
     uint16_t bytes = d;
     unsigned char lsb = bytes & 0xff;

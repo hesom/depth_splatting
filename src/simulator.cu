@@ -63,7 +63,7 @@ __global__ void bilateralNormalFilter_kernel(glm::vec3 *vTex, glm::vec3 *nTex, g
 
   const float sigma_space2_inv_half = 0.5f / (sigma_space * sigma_space);
   const float sigma_color2_inv_half = 0.5f / (sigma_color * sigma_color);
-  const int D = 6;
+  const int D = 8;
 
   const int tx = min(x - D / 2 + D, height);
   const int ty = min(y - D / 2 + D, width);

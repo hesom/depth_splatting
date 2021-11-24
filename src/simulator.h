@@ -57,8 +57,12 @@ public:
   std::vector<Point> getPointsFromDirection(const std::unique_ptr<IRenderable> &obj, const glm::mat4 &modelview,
                                             const SimulatorNoiseInfo &noiseInfo = DEFAULT_NOISE_INFO);
   std::vector<Point> getPointsFromDepthFile(const std::string &filePath, const glm::mat4 &extrinsics,
-                                            const glm::mat3 &intrinsics, float scale = 5000.0f, float offset = 0.0f);
+                                            const glm::mat3 &intrinsics, float scale = 5000.0f, const glm::vec3 &flatcolor = glm::vec3(1.0, 0.0, 0.0),
+                                            float offset = 0.0f);
 
+  std::vector<Point> getPointsAndColorFromFile(const std::string &depthPath, const std::string &colorPath, const glm::mat4 &extrinsics,
+                                            const glm::mat3 &intrinsics, float scale = 5000.0f, const glm::vec3 &flatcolor = glm::vec3(1.0, 0.0, 0.0),
+                                            float offset = 0.0f);
   static std::vector<Point> fuseClouds(const std::vector<Point> &pcl1, const std::vector<Point> &pcl2);
 };
 } // namespace splatting

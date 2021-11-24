@@ -11,7 +11,9 @@ private:
     GLuint m_histTexture;
     GLuint m_histInfoTexture;
     GLuint m_histInfoFbo;
-    const size_t m_histSize = 32;
+    GLuint m_histCounterFbo;
+    GLuint m_histCounterTexture;
+    const size_t m_histSize = 64;
 
     GLuint m_visibilityPassProgram;
     GLuint m_histPassProgram;

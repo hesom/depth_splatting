@@ -13,6 +13,7 @@ in VertexData {
   flat float gradSlope;
   flat float minUncertainty;
   flat float maxUncertainty;
+  flat vec4 cameraPos;
 }
 inData;
 

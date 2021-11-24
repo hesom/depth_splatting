@@ -40,6 +40,15 @@
 
 // constants
 
+int WIDTH = 640;
+int HEIGHT = 480;
+float FX = 528.0f;
+float FY = 528.0f;
+float CX = WIDTH / 2.0f;
+float CY = HEIGHT / 2.0f;
+float NEAR = 0.01f;
+float FAR = 8.0f;
+
 const std::string WINDOW_TITLE = "Depth Splatting";
 
 const float CURVATURE_VIS_STEP = 0.01;
@@ -351,9 +360,9 @@ int main(int argc, char **argv) {
     auto rotation = glm::toMat4(glm::quat(0.0799f, 0.7608f, 0.1128f, -0.6342f));
 
     auto cam = translation * rotation;
-    // auto points = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png",
-    //                                          coordinateTransform * glm::inverse(cam), intrinsics);
-
+    //auto points = sim.getPointsFromDepthFile("./models/test.png",
+    //                                         coordinateTransform * glm::inverse(cam), intrinsics);
+    //pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
     // // 1.0958 1.5543 -0.2509 0.6998 0.2427 -0.6692 0.0601
     // translation = glm::translate(glm::vec3(1.0958f, 1.5543f, -0.2509f));
     // rotation = glm::toMat4(glm::quat(0.0601f, 0.6998f, 0.2427f, -0.6692f));

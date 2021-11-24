@@ -23,5 +23,5 @@ void main() {
 
     uint curr = imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
 
-    color = vec4(dz);
+    color = vec4(1.0f);
 }

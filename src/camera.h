@@ -17,13 +17,15 @@ enum Camera_Movement {
   UP,
   DOWN,
   TURN_LEFT,
-  TURN_RIGHT
+  TURN_RIGHT,
+  TILT_UP,
+  TILT_DOWN
 };
 
 // Default camera values
 const float YAW = 90.0f;
 const float PITCH = 0.0f;
-const float SPEED = 1.5f;
+const float SPEED = 1.0f;
 const float SENSITIVITY = 0.1f;
 const float ZOOM = 45.0f;
 
@@ -98,6 +100,10 @@ public:
       Yaw += 50*velocity;
     if (direction == TURN_LEFT)
       Yaw -= 50*velocity;
+    if (direction == TILT_UP)
+      Pitch += 50*velocity;
+    if (direction == TILT_DOWN)
+      Pitch -= 50*velocity;
 
     updateCameraVectors();
   }

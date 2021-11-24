@@ -10,6 +10,8 @@ layout(location = 7) in vec2 curvature;
 layout(location = 8) in vec3 e1;
 layout(location = 9) in float gradIntensity;
 layout(location = 10) in float gradSlope;
+layout(location = 11) in vec4 cameraPos;
+
 
 uniform mat4 modelview;
 uniform mat4 projection;
@@ -27,6 +29,7 @@ out VertexData {
   flat float gradSlope;
   flat float minUncertainty;
   flat float maxUncertainty;
+  flat vec4 cameraPos;
 }
 outData;
 
@@ -72,4 +75,5 @@ void main() {
   outData.gradSlope = gradSlope;
   outData.minUncertainty = covariance1.w;
   outData.maxUncertainty = covariance2.w;
+  outData.cameraPos = modelview * cameraPos;
 }

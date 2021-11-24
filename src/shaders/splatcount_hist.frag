@@ -13,6 +13,7 @@ in VertexData {
   flat float gradSlope;
   flat float minUncertainty;
   flat float maxUncertainty;
+  flat vec4 cameraPos;
 }
 inData;
 
@@ -33,8 +34,9 @@ float gauss(float x /* in [0,1] */)
     return exp(- x * x / (2.0 * sigma * sigma)) / (sigma * sqrt(2.0 * pi));
 }
 
-float wendland(float x){
-  float xx = x / (inData.maxUncertainty);
+float wendland(float x, float max_val){
+  // float xx = x / (inData.maxUncertainty);
+  float xx = x / max_val;
   xx = min(1.0, xx);
   return pow(1.0 - xx, 4)*(4*xx + 1);
 }
@@ -82,12 +84,15 @@ void main() {
 
     vec3 P_s = V + s*dir;
 
+    vec3 s_dir = normalize(inData.viewCenter - P_s);
+
+    float max_val = mahal(s_dir, sigma);
     float dist = mahal(inData.viewCenter- P_s, sigma);
-    float weight = wendland(dist);
+    float weight = wendland(dist, max_val * max_val);
     clamp(weight, 0.0, 1.0);
 
     FragColor = weight*vec4(inData.vColor, 1.0f);
-    counter = weight*vec4(1.0f, 1.0f, 1.0f, 1.0f);
+    counter = weight * vec4(1.0f, 1.0f, 1.0f, 1.0f);
     float d = -P_s.z;
     accDepth = weight*vec4(d, d, d, 1.0);
     fragNormal = vec4(weight*inData.vNormal, 0.0);

@@ -8,6 +8,7 @@ layout(location = 7) in vec2 curvature;
 layout(location = 8) in vec3 e1;
 layout(location = 9) in float gradIntensity;
 layout(location = 10) in float gradSlope;
+layout(location = 11) in vec4 cameraPos;
 
 uniform mat4 modelview;
 uniform mat4 projection;
@@ -22,6 +23,7 @@ out VertexData {
   flat vec3 vE1;
   flat float gradIntensity;
   flat float gradSlope;
+  flat vec4 cameraPos;
 }
 outData;
 
@@ -56,4 +58,5 @@ void main() {
   outData.vE1 = (inverse(transpose(modelview)) * vec4(e1, 0.0)).xyz;
   outData.gradIntensity = gradIntensity;
   outData.gradSlope = gradSlope;
+  outData.cameraPos = modelview * cameraPos;
 }

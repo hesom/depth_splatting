@@ -3,6 +3,7 @@
 smooth in vec2 TexCoords;   // not needed, probably optimized out
 
 layout(location=0) uniform sampler2D zMinMaxTexture;
+layout(location=1) uniform sampler2D histCounterTexture;
 uniform layout(binding = 0, r32ui) uimage2DArray histTexture;
 
 uniform int histSize;
@@ -11,33 +12,43 @@ uniform uint histThreshold;
 
 layout(location=0) out vec4 binInfo;
 
+float sumHistLevel(ivec2 coords, int i){
+    float sum = 0;
+    // unrolling the loop because of performance (maybe)
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(0, 1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(1, 0), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(1, 1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(0, -1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, 0), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, -1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, 1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(1, -1), i)).r;
+
+    return sum / 8.0;
+}
+
 void main() {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
     vec2 zMinMax = texelFetch(zMinMaxTexture, coords, 0).xy;
+    float histCounter = texelFetch(histCounterTexture, coords, 0).x;
+
     const float zMin = -zMinMax.r;
     const float zMax = zMinMax.g;
     
     float currBinCenter = zMin - 0.5*dz;
     float closestGoodBin = currBinCenter;
     bool found = false;
+    float furthestOccupiedBin = currBinCenter;
     // this traverses the histogram from near fragments to far fragments
     for(int i = 0; i < histSize; i++){
         uint num_fragments = imageLoad(histTexture, ivec3(coords, i)).r;
 
-        float sum = 0;
-        {
-            // unrolling the loop because of performance (maybe)
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(0, 1), i)).r;
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(1, 0), i)).r;
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(1, 1), i)).r;
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(0, -1), i)).r;
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, 0), i)).r;
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, -1), i)).r;
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, 1), i)).r;
-            sum += imageLoad(histTexture, ivec3(coords + ivec2(1, -1), i)).r;
+        if(num_fragments > 1){
+            furthestOccupiedBin = currBinCenter;
         }
-        sum /= 8.0;
+
+        float sum = sumHistLevel(coords, i);
 
         float diff = sum - num_fragments;
 
@@ -48,7 +59,9 @@ void main() {
         currBinCenter += dz;
     }
 
-    if(!found){
+    if(!found && histCounter > 0){
+        binInfo = vec4(furthestOccupiedBin - dz, zMin, zMax, dz);
+    }else if(!found){
         uint num_fragments = imageLoad(histTexture, ivec3(coords, 1)).r;
         binInfo = vec4(-1.0);
     }else{
