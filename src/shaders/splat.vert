@@ -6,6 +6,9 @@ layout(location = 3) in vec3 color;
 layout(location = 4) in float radius;
 layout(location = 7) in vec2 curvature;
 layout(location = 8) in vec3 e1;
+layout(location = 9) in float gradIntensity;
+layout(location = 10) in float gradSlope;
+layout(location = 11) in vec4 cameraPos;
 
 uniform mat4 modelview;
 uniform mat4 projection;
@@ -18,6 +21,9 @@ out VertexData {
   flat float R;
   flat vec2 vCurvature;
   flat vec3 vE1;
+  flat float gradIntensity;
+  flat float gradSlope;
+  flat vec4 cameraPos;
 }
 outData;
 
@@ -50,4 +56,7 @@ void main() {
   outData.R = radius;
   outData.vCurvature = curvature;
   outData.vE1 = (inverse(transpose(modelview)) * vec4(e1, 0.0)).xyz;
+  outData.gradIntensity = gradIntensity;
+  outData.gradSlope = gradSlope;
+  outData.cameraPos = modelview * cameraPos;
 }

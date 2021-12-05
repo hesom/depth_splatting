@@ -41,7 +41,7 @@ out vec4 fcolor;
 
 const float PI = 3.1415926535897932384626433832795;
 
-const float EARLY_STOP_DIST = 1e-5;
+const float EARLY_STOP_DIST = 2e-5;
 const uint MAX_ITER = 100;
 const float MAX_SECONDARY_DIST = 0.05;
 
@@ -49,6 +49,10 @@ const mat3 M = mat3(modelview);
 const mat3 Minv = transpose(M);
 
 float trace(mat3 A) { return A[0][0] + A[1][1] + A[2][2]; }
+
+float w_r(float x) { return exp(-pow(x / 0.5, 2)); }
+
+float w_n(float n) { return 0.0f; }
 
 float hit_sphere(vec3 center, float radius, vec3 rayOrig, vec3 rayDir) {
   radius = radius - 1e-6;
@@ -107,12 +111,17 @@ float max3(vec3 v) { return max(max(v.x, v.y), v.z); }
 mat3 currInnerSigma = mat3(1);
 vec3 currInnerCenter;
 
-void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint pointer, vec3 rayDir, out int count) {
+float DTheta(float x, float h) { return -(20 * x * pow(h - x, 3)) / pow(h, 5); }
+
+void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint pointer, vec3 rayDir, out int count,
+         out vec3 G, out vec3 gradTheta) {
 
   W = 0;
   N = vec3(0);
   P = vec3(0);
   count = 0;
+  G = vec3(0);
+  gradTheta = vec3(0);
 
   float minDist = 999999999.9;
 
@@ -150,8 +159,8 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
           currInnerSigma = sigma;
         }
       }
-    }else{
-      if(dist != -1){
+    } else {
+      if (dist != -1) {
         minDist = min(minDist, dist);
       }
     }
@@ -173,6 +182,12 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
     if (w == 0 || isnan(w) || isinf(w))
       continue;
 
+    vec3 dd = (sigma * (x - pos)) / d;
+    float ff = dot(normal, (x - pos));
+
+    G += ff * DTheta(d, R) * dd;
+    gradTheta += DTheta(d, R) * dd;
+
     W += w;
     N += w * normal;
     P += w * pos;
@@ -183,6 +198,8 @@ void WNP(out float W, out vec3 N, out vec3 P, out float distToNext, vec3 x, uint
 
   N /= W;
   P /= W;
+  G /= W;
+  gradTheta /= W;
 
   N = normalize(N);
 }
@@ -264,9 +281,11 @@ void main() {
 
     vec3 n;
     vec3 a;
+    vec3 G;
+    vec3 gradTheta;
 
     int count = 0;
-    WNP(w, n, a, distToNext, x, pointer, ray, count);
+    WNP(w, n, a, distToNext, x, pointer, ray, count, G, gradTheta);
 
     if (w == 0 || count == 1) {
       if (distToNext > 0) {
@@ -320,13 +339,17 @@ void main() {
     vec3 n;
     vec3 a;
     int count;
+    vec3 G;
+    vec3 gradTheta;
 
     float distToNext;
 
-    WNP(w, n, a, distToNext, x, pointer, ray, count);
+    WNP(w, n, a, distToNext, x, pointer, ray, count, G, gradTheta);
+    float F = dot(x - a, n);
 
+    vec3 grad = normalize(n + G + F*gradTheta);
     // n = normalize(cross(dFdx(x), dFdy(x)));
-    fcolor = vec4(0.5 * (n + 1), 0.0f);
+    fcolor = vec4(0.5 * (grad + 1), 0.0f);
   } else {
     fcolor = vec4(-x.z);
   }

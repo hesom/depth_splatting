@@ -164,8 +164,8 @@ FrameBufferDifferenceRenderer::~FrameBufferDifferenceRenderer() {
   cudaGraphicsUnregisterResource(m_cudaTex1);
   cudaGraphicsUnregisterResource(m_cudaTex2);
 
-  cudaFreeArray(m_cudaArray1);
-  cudaFreeArray(m_cudaArray2);
+  //cudaFreeArray(m_cudaArray1);
+  //cudaFreeArray(m_cudaArray2);
   cudaFree(m_deviceBuffer);
   cudaFree(m_deviceMask);
 }

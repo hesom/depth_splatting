@@ -22,10 +22,12 @@
 
 // internal headers
 #include "camera.h"
+#include "histogram_splatting.h"
 #include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
 #include "pointcloudewa.h"
+#include "pointcloudewa_anisotropic.h"
 #include "pointcloudmls.h"
 #include "sphere.h"
 
@@ -38,9 +40,19 @@
 
 // constants
 
+int WIDTH = 640;
+int HEIGHT = 480;
+float FX = 528.0f;
+float FY = 528.0f;
+float CX = WIDTH / 2.0f;
+float CY = HEIGHT / 2.0f;
+float NEAR = 0.01f;
+float FAR = 8.0f;
+
 const std::string WINDOW_TITLE = "Depth Splatting";
 
-const float CURVATURE_VIS_STEP = 0.5;
+const float CURVATURE_VIS_STEP = 0.01;
+const float DZ_STEP = 0.0005;
 
 bool showDiffImage = false;
 bool switchMethod = false;
@@ -112,7 +124,10 @@ int main(int argc, char **argv) {
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+#ifndef NDEBUG
   glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
+#endif
 
   window = glfwCreateWindow(WIDTH, HEIGHT, WINDOW_TITLE.c_str(), nullptr, nullptr);
   if (!window) {
@@ -120,28 +135,25 @@ int main(int argc, char **argv) {
     throw std::runtime_error("Failed to create window");
   }
 
-  Camera camera;
-  glfwSetWindowUserPointer(window, &camera);
+  // glfwSetCursorPosCallback(window, [](GLFWwindow *window, double xpos, double ypos) {
+  //   Camera *camera = static_cast<Camera *>(glfwGetWindowUserPointer(window));
+  //   static bool firstMouse = true;
+  //   static double lastX;
+  //   static double lastY;
+  //   if (firstMouse) {
+  //     lastX = xpos;
+  //     lastY = ypos;
+  //     firstMouse = false;
+  //   }
 
-  glfwSetCursorPosCallback(window, [](GLFWwindow *window, double xpos, double ypos) {
-    Camera *camera = static_cast<Camera *>(glfwGetWindowUserPointer(window));
-    static bool firstMouse = true;
-    static double lastX;
-    static double lastY;
-    if (firstMouse) {
-      lastX = xpos;
-      lastY = ypos;
-      firstMouse = false;
-    }
+  //   double xoffset = xpos - lastX;
+  //   double yoffset = ypos - lastY;
 
-    double xoffset = xpos - lastX;
-    double yoffset = ypos - lastY;
+  //   lastX = xpos;
+  //   lastY = ypos;
 
-    lastX = xpos;
-    lastY = ypos;
-
-    camera->ProcessMouseMovement(xoffset, yoffset);
-  });
+  //   camera->ProcessMouseMovement(xoffset, yoffset);
+  // });
 
   glfwSetKeyCallback(window, [](GLFWwindow *window, int key, int scancode, int action, int mods) {
     if (key == GLFW_KEY_I && action == GLFW_PRESS) {
@@ -189,10 +201,12 @@ int main(int argc, char **argv) {
 
     if (key == GLFW_KEY_PAGE_DOWN && action == GLFW_PRESS) {
       g_visCurvatureMax = std::max(g_visCurvatureMax - CURVATURE_VIS_STEP, 0.0f);
+      std::cout << "g_visCurvatureMax: " << g_visCurvatureMax << std::endl;
     }
 
     if (key == GLFW_KEY_PAGE_UP && action == GLFW_PRESS) {
       g_visCurvatureMax += CURVATURE_VIS_STEP;
+      std::cout << "g_visCurvatureMax: " << g_visCurvatureMax << std::endl;
     }
 
     if (key == GLFW_KEY_UP && action == GLFW_PRESS) {
@@ -207,29 +221,52 @@ int main(int argc, char **argv) {
       g_showNormals = !g_showNormals;
     }
 
+    if (key == GLFW_KEY_F1 && action == GLFW_PRESS) {
+      g_histDz -= DZ_STEP;
+      g_histDz = glm::max(g_histDz, 0.0f);
+      std::cout << "g_histDz: " << g_histDz << std::endl; 
+    }
+
+    if (key == GLFW_KEY_F2 && action == GLFW_PRESS) {
+      g_histDz += DZ_STEP;
+      std::cout << "g_histDz: " << g_histDz << std::endl;
+    }
+
+    if (key == GLFW_KEY_F3 && action == GLFW_PRESS) {
+      if (g_histThreshold != 0)
+        g_histThreshold -= 1;
+      std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
+    }
+
     if (key == GLFW_KEY_F4 && action == GLFW_PRESS) {
-      g_mlsSecondPass = !g_mlsSecondPass;
+      g_histThreshold += 1;
+      std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
     if (key == GLFW_KEY_TAB && action == GLFW_PRESS) {
       glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
     }
 
-    if (key == GLFW_KEY_F5 && action == GLFW_PRESS) {
-      g_mlsEpsilon -= 5e-4;
-      std::cout << "EPS = " << g_mlsEpsilon << std::endl;
+    if (key == GLFW_KEY_F5) {
+      g_edgeThreshold -= 0.001;
+      std::cout << "g_edgeThreshold = " << g_edgeThreshold << std::endl;
     }
 
-    if (key == GLFW_KEY_F6 && action == GLFW_PRESS) {
-      g_mlsEpsilon += 5e-4;
-      std::cout << "EPS = " << g_mlsEpsilon << std::endl;
+    if (key == GLFW_KEY_F6) {
+      g_edgeThreshold += 0.001;
+      std::cout << "g_edgeThreshold = " << g_edgeThreshold << std::endl;
     }
 
-    glfwSetMouseButtonCallback(window, [](GLFWwindow *window, int button, int action, int mods) {
-      if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
-        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-      }
-    });
+    if (key == GLFW_KEY_V && action == GLFW_PRESS) {
+      g_edgeRemoval = !g_edgeRemoval;
+      std::cout << "Edge removal " << (g_edgeRemoval ? "active" : "inactive") << std::endl;
+    }
+
+    // glfwSetMouseButtonCallback(window, [](GLFWwindow *window, int button, int action, int mods) {
+    //   if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
+    //     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    //   }
+    // });
 
     if (key == GLFW_KEY_LEFT && action == GLFW_PRESS) {
       g_mlsScaleParam -= 1.0f;
@@ -250,7 +287,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  // glfwSwapInterval(0);
+  glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -263,7 +300,7 @@ int main(int argc, char **argv) {
   }
 #endif
 
-  glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
   glViewport(0, 0, WIDTH, HEIGHT);
   {
     auto plyPath = path.Get();
@@ -276,19 +313,24 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloudEWA>(plyPath, WIDTH, HEIGHT);
       currMethod = 1;
     } else if (mls) {
-      pcl = std::make_unique<PointCloudMLS>(plyPath, WIDTH, HEIGHT);
+      pcl = std::make_unique<HistogramSplatting>(plyPath, WIDTH, HEIGHT);
       currMethod = 2;
     } else {
       pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT);
     }
 
     std::unique_ptr<IRenderable> mesh;
+    Camera camera;
 
     if (experimentName.Get() == "sphere") {
       mesh = std::make_unique<Sphere>(200, 200);
+      camera = Camera(glm::vec3(0.0, 0.0, -2.0));
     } else {
       mesh = std::make_unique<Mesh>("./models/" + experimentName.Get() + ".obj");
+      camera = Camera(glm::vec3(1.82526, 1.02564, -0.975006));
     }
+
+    glfwSetWindowUserPointer(window, &camera);
 
     pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT); // init empty
 
@@ -318,27 +360,27 @@ int main(int argc, char **argv) {
     auto rotation = glm::toMat4(glm::quat(0.0799f, 0.7608f, 0.1128f, -0.6342f));
 
     auto cam = translation * rotation;
-    auto points = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915309.135735.png",
-                                             coordinateTransform * glm::inverse(cam), intrinsics);
+    //auto points = sim.getPointsFromDepthFile("./models/test.png",
+    //                                         coordinateTransform * glm::inverse(cam), intrinsics);
+    //pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
+    // // 1.0958 1.5543 -0.2509 0.6998 0.2427 -0.6692 0.0601
+    // translation = glm::translate(glm::vec3(1.0958f, 1.5543f, -0.2509f));
+    // rotation = glm::toMat4(glm::quat(0.0601f, 0.6998f, 0.2427f, -0.6692f));
+    // cam = translation * rotation;
 
-    // 1.0958 1.5543 -0.2509 0.6998 0.2427 -0.6692 0.0601
-    translation = glm::translate(glm::vec3(1.0958f, 1.5543f, -0.2509f));
-    rotation = glm::toMat4(glm::quat(0.0601f, 0.6998f, 0.2427f, -0.6692f));
-    cam = translation * rotation;
+    // auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915311.968736.png",
+    //                                           coordinateTransform * glm::inverse(cam), intrinsics);
 
-    auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915311.968736.png",
-                                              coordinateTransform * glm::inverse(cam), intrinsics);
+    // // 0.5729 1.1660 -1.5191 -0.1616 -0.1823 0.9629 -0.1157
+    // translation = glm::translate(glm::vec3(0.5729f, 1.1660f, -1.5191));
+    // rotation = glm::toMat4(glm::quat(-0.1157f, -0.1616f, -0.1823f, 0.9629f));
+    // cam = translation * rotation;
+    // auto points3 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915326.368745.png",
+    //                                           coordinateTransform * glm::inverse(cam), intrinsics);
 
-    // 0.5729 1.1660 -1.5191 -0.1616 -0.1823 0.9629 -0.1157
-    translation = glm::translate(glm::vec3(0.5729f, 1.1660f, -1.5191));
-    rotation = glm::toMat4(glm::quat(-0.1157f, -0.1616f, -0.1823f, 0.9629f));
-    cam = translation * rotation;
-    auto points3 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915326.368745.png",
-                                              coordinateTransform * glm::inverse(cam), intrinsics);
-
-    points.insert(points.end(), std::make_move_iterator(points3.begin()), std::make_move_iterator(points3.end()));
+    // points.insert(points.end(), std::make_move_iterator(points3.begin()), std::make_move_iterator(points3.end()));
     // pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
-    std::cout << pcl->size() << std::endl;
+    // std::cout << pcl->size() << std::endl;
 
     int numSnapShots = 0;
     Camera snapShotPos = Camera(camera);
@@ -399,7 +441,7 @@ int main(int argc, char **argv) {
           pcl = std::make_unique<PointCloudEWA>(snapshot, WIDTH, HEIGHT);
           break;
         case 2:
-          pcl = std::make_unique<PointCloudMLS>(snapshot, WIDTH, HEIGHT);
+          pcl = std::make_unique<HistogramSplatting>(snapshot, WIDTH, HEIGHT);
           break;
         default:
           break;
@@ -445,8 +487,8 @@ int main(int argc, char **argv) {
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<PointCloudMLS>(points, WIDTH, HEIGHT);
-          std::cout << "Using method: MLS" << std::endl;
+          pcl = std::make_unique<HistogramSplatting>(points, WIDTH, HEIGHT);
+          std::cout << "Using method: EWA Anisotropic" << std::endl;
           break;
         default:
           break;
@@ -552,6 +594,10 @@ void processInput(GLFWwindow *window, Camera &camera, double deltaTime) {
     camera.ProcessKeyboard(UP, deltaTime);
   if (glfwGetKey(window, GLFW_KEY_X) == GLFW_PRESS)
     camera.ProcessKeyboard(DOWN, deltaTime);
+  if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+    camera.ProcessKeyboard(TURN_LEFT, deltaTime);
+  if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+    camera.ProcessKeyboard(TURN_RIGHT, deltaTime);
 }
 
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,

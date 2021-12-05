@@ -42,8 +42,17 @@ set(SHADER_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
 stringify_shaders(
     splat.vert
     splat.frag
+    splat_hist.vert
     acc.vert
     acc.frag
+    splat_anisotropic.vert
+    splatcount_anisotropic.frag
+    splatcount_hist.frag
+    histogram_pass.vert
+    histogram_pass.frag
+    hist_visibility.frag
+    minmax_pass.frag
+    minmax_pass.vert
     visibility.vert
     visibility.frag
     fullscreenquad.vert
@@ -52,40 +61,74 @@ stringify_shaders(
     interpolate.frag
     copy.frag
     clearacctexture.frag
+    clearhist.frag
     finalacc.frag
     mesh.vert
     mesh.frag
     diff.frag
     tangentframe.geom
+    texture.frag
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
+    ${GENERATED_HEADER_DIR}/splat_hist.vert.h
     ${GENERATED_HEADER_DIR}/splat.frag.h
     ${GENERATED_HEADER_DIR}/acc.vert.h
     ${GENERATED_HEADER_DIR}/acc.frag.h
+    ${GENERATED_HEADER_DIR}/splat_anisotropic.vert.h
+    ${GENERATED_HEADER_DIR}/splatcount_anisotropic.frag.h
+    ${GENERATED_HEADER_DIR}/splatcount_hist.frag.h
     ${GENERATED_HEADER_DIR}/visibility.vert.h
     ${GENERATED_HEADER_DIR}/visibility.frag.h
     ${GENERATED_HEADER_DIR}/fullscreenquad.vert.h
     ${GENERATED_HEADER_DIR}/final.frag.h
+    ${GENERATED_HEADER_DIR}/histogram_pass.frag.h
+    ${GENERATED_HEADER_DIR}/histogram_pass.vert.h
+    ${GENERATED_HEADER_DIR}/hist_visibility.frag.h
+    ${GENERATED_HEADER_DIR}/minmax_pass.vert.h
+    ${GENERATED_HEADER_DIR}/minmax_pass.frag.h
     ${GENERATED_HEADER_DIR}/splatcount.frag.h
     ${GENERATED_HEADER_DIR}/interpolate.frag.h
     ${GENERATED_HEADER_DIR}/copy.frag.h
     ${GENERATED_HEADER_DIR}/clearacctexture.frag.h
+    ${GENERATED_HEADER_DIR}/clearhist.frag.h
     ${GENERATED_HEADER_DIR}/finalacc.frag.h
     ${GENERATED_HEADER_DIR}/mesh.vert.h
     ${GENERATED_HEADER_DIR}/mesh.frag.h
     ${GENERATED_HEADER_DIR}/diff.frag.h
     ${GENERATED_HEADER_DIR}/tangentframe.geom.h
+    ${GENERATED_HEADER_DIR}/texture.frag.h
 )
 
 add_executable(${targetname}
     ${SRC}
+    main.cpp
+    ${GENERATED_HEADERS}
+)
+
+add_executable(eval_fountain
+    ${SRC}
+    eval_fountain.cpp
     ${GENERATED_HEADERS}
 )
 
 set_target_properties(${targetname} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+set_target_properties(eval_fountain PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
 target_include_directories(${targetname}
+    PRIVATE ${LIB_ROOT_DIR}/glfw/include
+    PRIVATE ${LIB_ROOT_DIR}/tinyply/source
+    PRIVATE ${LIB_ROOT_DIR}/glad
+    PRIVATE ${LIB_ROOT_DIR}/KHR
+    PRIVATE ${LIB_ROOT_DIR}/glm
+    PRIVATE ${LIB_ROOT_DIR}/tinycolormap/include
+    PRIVATE src
+    PRIVATE ${GENERATED_HEADER_DIR}
+    PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
+    PRIVATE ${LIB_ROOT_DIR}/eigen
+)
+
+target_include_directories(eval_fountain
     PRIVATE ${LIB_ROOT_DIR}/glfw/include
     PRIVATE ${LIB_ROOT_DIR}/tinyply/source
     PRIVATE ${LIB_ROOT_DIR}/glad
@@ -101,8 +144,16 @@ target_include_directories(${targetname}
 find_package(OpenGL REQUIRED)
 
 target_compile_definitions(${targetname} PRIVATE GLFW_INCLUDE_NONE)
+target_compile_definitions(eval_fountain PRIVATE GLFW_INCLUDE_NONE)
 
 target_link_libraries(${targetname}
+    PRIVATE ${OPENGL_gl_LIBRARY}
+    PRIVATE glfw
+    PRIVATE tinyply
+    PRIVATE args
+    )
+
+target_link_libraries(eval_fountain
     PRIVATE ${OPENGL_gl_LIBRARY}
     PRIVATE glfw
     PRIVATE tinyply
@@ -114,37 +165,8 @@ target_link_libraries(${targetname}
     PRIVATE stdc++fs
     PRIVATE OpenMP::OpenMP_CXX
 )
+target_link_libraries(eval_fountain
+    PRIVATE stdc++fs
+    PRIVATE OpenMP::OpenMP_CXX
+)
 endif()
-
-# ---------------- UNIT TESTS -----------------------
-set(unit_test_name run_unit_tests)
-add_executable(${unit_test_name}
-    tests/tests.cpp
-    src/pointcloud.cpp
-    src/glad.c
-    src/lodepng.cpp
-    src/globalstate.cpp
-    )
-set_target_properties(${unit_test_name} PROPERTIES
-    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    GTEST_LINKED_AS_SHARED_LIBRARY 1
-)
-target_include_directories(${unit_test_name}
-    PRIVATE ${LIB_ROOT_DIR}/glfw/include
-    PRIVATE ${LIB_ROOT_DIR}/tinyply/source
-    PRIVATE ${LIB_ROOT_DIR}/glad
-    PRIVATE ${LIB_ROOT_DIR}/KHR
-    PRIVATE ${LIB_ROOT_DIR}/glm
-    PRIVATE src
-    PRIVATE ${GENERATED_HEADER_DIR}
-    PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
-    PRIVATE ${LIB_ROOT_DIR}/eigen
-    PRIVATE ${LIB_ROOT_DIR}/tinycolormap/include
-)
-target_compile_definitions(${unit_test_name} PRIVATE GLFW_INCLUDE_NONE)
-target_link_libraries(${unit_test_name}
-    PRIVATE ${OPENGL_gl_LIBRARY}
-    PRIVATE glfw
-    PRIVATE tinyply
-    PRIVATE gtest_main
-)

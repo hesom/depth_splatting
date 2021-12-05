@@ -9,6 +9,10 @@ struct float3 {
 };
 struct float4 {
   float x, y, z, w;
+
+  operator glm::vec4() const {
+    return glm::vec4(x, y, z, w);
+  }
 };
 struct double3 {
   double x, y, z;

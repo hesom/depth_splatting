@@ -13,7 +13,7 @@ uniform int normalDiff;
 
 out vec4 fcolor;
 
-const float scale = 1.0 / (2e-2);
+const float scale = 1.0 / (1.5e-2);
 const float angleScale = 1.0 / 30.0;
 
 void main() {
@@ -34,8 +34,8 @@ void main() {
     float comp = texture(compTex, TexCoords).r;
     nan = any(isnan(comp)) || any(isinf(comp));
     zero = (ref == 0 || comp == 0);
-    float dist = abs(ref - comp);
-    mappedColor = texture(cmapTex, scale * dist);
+    float dist = ref - comp;
+    mappedColor = texture(cmapTex, scale * (dist + 0.5*(2e-2)));
   }
 
   if (pos.x > 0.95) {
