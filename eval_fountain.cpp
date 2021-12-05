@@ -40,7 +40,7 @@
 
 // constants
 
-float DOWNSAMPLE_FACTOR = 1.0f;
+float DOWNSAMPLE_FACTOR = 1.5f;
 
 
 float FX_INP = 525.0;
@@ -349,7 +349,10 @@ int main(int argc, char **argv) {
 
     auto points = std::vector<Point>();
 
-    std::vector<int> key_frame_indices = {0, 5, 9, 15, 19, 25, 29};
+    // std::vector<int> key_frame_indices = {0, 5, 9, 15, 19, 25, 29};
+    // std::vector<int> key_frame_indices = {0, 5, 9, 15};
+    // std::vector<int> key_frame_indices = {19, 25, 29};
+    std::vector<int> key_frame_indices = {0, 9, 15, 19, 25, 29};
     // clang format off
     const auto coordinateTransform =
         glm::mat4(

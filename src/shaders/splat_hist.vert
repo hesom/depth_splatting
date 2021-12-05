@@ -148,13 +148,13 @@ void main() {
   mat3 sigma = extractSigma(covariance1, covariance2);
   sigma = mat3(modelview) * sigma * transpose(mat3(modelview));
 
-  float R = getLargestProjectedEigenvalue(sigma);
-  // float R = 1.5*radius;
+  // float R = getLargestProjectedEigenvalue(sigma);
+  float R = 1.5*radius;
   
   vec3 viewCenter = (modelview * vec4(offset, 1.0)).xyz;
   vec3 dir = normalize(viewCenter.xyz);
-  axis = cross(dir, currOrientation);
-  theta = acos(dot(currOrientation, dir));
+  //axis = cross(dir, currOrientation);
+  //theta = acos(dot(currOrientation, dir));
 
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));

@@ -42,6 +42,7 @@ set(SHADER_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
 stringify_shaders(
     splat.vert
     splat.frag
+    splat_hist.vert
     acc.vert
     acc.frag
     splat_anisotropic.vert
@@ -70,6 +71,7 @@ stringify_shaders(
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
+    ${GENERATED_HEADER_DIR}/splat_hist.vert.h
     ${GENERATED_HEADER_DIR}/splat.frag.h
     ${GENERATED_HEADER_DIR}/acc.vert.h
     ${GENERATED_HEADER_DIR}/acc.frag.h
@@ -100,12 +102,33 @@ set(GENERATED_HEADERS
 
 add_executable(${targetname}
     ${SRC}
+    main.cpp
+    ${GENERATED_HEADERS}
+)
+
+add_executable(eval_fountain
+    ${SRC}
+    eval_fountain.cpp
     ${GENERATED_HEADERS}
 )
 
 set_target_properties(${targetname} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+set_target_properties(eval_fountain PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
 target_include_directories(${targetname}
+    PRIVATE ${LIB_ROOT_DIR}/glfw/include
+    PRIVATE ${LIB_ROOT_DIR}/tinyply/source
+    PRIVATE ${LIB_ROOT_DIR}/glad
+    PRIVATE ${LIB_ROOT_DIR}/KHR
+    PRIVATE ${LIB_ROOT_DIR}/glm
+    PRIVATE ${LIB_ROOT_DIR}/tinycolormap/include
+    PRIVATE src
+    PRIVATE ${GENERATED_HEADER_DIR}
+    PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
+    PRIVATE ${LIB_ROOT_DIR}/eigen
+)
+
+target_include_directories(eval_fountain
     PRIVATE ${LIB_ROOT_DIR}/glfw/include
     PRIVATE ${LIB_ROOT_DIR}/tinyply/source
     PRIVATE ${LIB_ROOT_DIR}/glad
@@ -121,8 +144,16 @@ target_include_directories(${targetname}
 find_package(OpenGL REQUIRED)
 
 target_compile_definitions(${targetname} PRIVATE GLFW_INCLUDE_NONE)
+target_compile_definitions(eval_fountain PRIVATE GLFW_INCLUDE_NONE)
 
 target_link_libraries(${targetname}
+    PRIVATE ${OPENGL_gl_LIBRARY}
+    PRIVATE glfw
+    PRIVATE tinyply
+    PRIVATE args
+    )
+
+target_link_libraries(eval_fountain
     PRIVATE ${OPENGL_gl_LIBRARY}
     PRIVATE glfw
     PRIVATE tinyply
@@ -131,6 +162,10 @@ target_link_libraries(${targetname}
     
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 target_link_libraries(${targetname}
+    PRIVATE stdc++fs
+    PRIVATE OpenMP::OpenMP_CXX
+)
+target_link_libraries(eval_fountain
     PRIVATE stdc++fs
     PRIVATE OpenMP::OpenMP_CXX
 )
