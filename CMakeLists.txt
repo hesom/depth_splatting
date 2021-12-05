@@ -30,7 +30,6 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
 add_subdirectory(${LIB_ROOT_DIR}/glfw)
 add_subdirectory(${LIB_ROOT_DIR}/tinyply)
-add_subdirectory(${LIB_ROOT_DIR}/googletest)
 add_subdirectory(${LIB_ROOT_DIR}/args)
 add_subdirectory(${LIB_ROOT_DIR}/tinycolormap)
 
