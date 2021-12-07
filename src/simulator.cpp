@@ -744,7 +744,7 @@ std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depth
   cudaMalloc(&devSmoothedTexture, sizeof(glm::vec3) * w * h);
 
   checkCudaErrors(cudaMemcpy(devTexture, vPos.data(), sizeof(glm::vec3) * w * h, cudaMemcpyHostToDevice));
-  launchBilateralFilter(devTexture, devSmoothedTexture, w, h, 20.2f, 0.02f);
+  launchBilateralFilter(devTexture, devSmoothedTexture, w, h, 0.111111f, 0.016667f);
   checkCudaErrors(cudaMemcpy(vPosSmooth.data(), devSmoothedTexture, sizeof(glm::vec3) * w * h, cudaMemcpyDeviceToHost));
 
   // normal estimation
@@ -847,7 +847,7 @@ std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depth
       auto length = glm::length(v);
       if (length <= NEAR || length >= FAR)
         continue;
-      auto n = vNormalSmooth.at(i * w + j);
+      auto n = vNormal.at(i * w + j);
       if(n.x == 0 && n.y == 0 && n.z == 0){
         continue;
       }
