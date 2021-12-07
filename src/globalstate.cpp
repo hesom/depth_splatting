@@ -18,3 +18,4 @@ float g_mlsEpsilon = 1e-3;
 
 float g_histDz = 0.02f;
 unsigned int g_histThreshold = 8U;
+bool g_useProbability = 1;

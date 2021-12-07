@@ -1,13 +1,51 @@
 #version 450 core
 
+#extension GL_NV_shader_atomic_float : require
 smooth in vec4 vPos;
+
+in VertexData {
+  vec3 vColor;
+  vec4 vPos;
+  vec3 vNormal;
+  flat vec3 viewCenter;
+  flat float R;
+  flat vec2 vCurvature;
+  flat vec3 vE1;
+  flat mat3 sigma;
+  flat float gradIntensity;
+  flat float gradSlope;
+  flat float minUncertainty;
+  flat float maxUncertainty;
+  flat vec4 cameraPos;
+}
+inData;
 
 layout(location = 0) uniform sampler2D zMinMaxTexture;
 uniform layout(binding = 0, r32ui) restrict uimage2DArray histTexture;
+uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
 uniform int numArrayLayers;
 uniform float dz;
 
 layout(location = 0) out vec4 color;
+
+float gauss(float x /* in [0,1] */)
+{
+    const float pi = 3.14159265358979323846;
+    const float sigma =  1.0/(4.0*inData.R); // chosen so that there is almost no visible cutoff
+    return exp(- x * x / (2.0 * sigma * sigma)) / (sigma * sqrt(2.0 * pi));
+}
+
+float wendland(float x, float max_val){
+  // float xx = x / (inData.maxUncertainty);
+  float xx = x / max_val;
+  xx = min(1.0, xx);
+  return pow(1.0 - xx, 4)*(4*xx + 1);
+}
+
+float mahal(vec3 x, mat3 sigma)
+{
+  return sqrt(dot(x, sigma * x));
+}
 
 void main() {
     ivec2 coords = ivec2(gl_FragCoord.xy);
@@ -17,11 +55,25 @@ void main() {
     float zMax = zMinMax.y;
     // float dz = (zMax - zMin) / float(numArrayLayers);
 
-    float z = -vPos.z;
+    float z = -inData.vPos.z;
     // compute correct bin
     int binIdx = int(clamp((z - zMin) / dz, 0, numArrayLayers));
 
-    uint curr = imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
+    vec3 dir = normalize(inData.vPos.xyz);
+    vec3 V = vec3(dir.x, dir.y, 0.0);
+    V = vec3(0);
+    vec3 P = inData.viewCenter;
+    mat3 sigma = inData.sigma;
+    float s = -(dot(V - P, sigma*dir) / (dot(dir, sigma*dir)));
+    vec3 P_s = V + s*dir;
+
+    vec3 s_dir = normalize(inData.viewCenter - P_s);
+    float max_val = mahal(s_dir, sigma);
+    float dist = mahal(inData.viewCenter- P_s, sigma);
+    float weight = wendland(dist, max_val * max_val);
+
+    uint curr_count = imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
+    float curr_prob = imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
 
     color = vec4(1.0f);
 }

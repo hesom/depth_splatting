@@ -61,6 +61,7 @@ HistogramSplatting::HistogramSplatting(const std::string &filePath, int fbWidth,
 
 HistogramSplatting::~HistogramSplatting() {
   glDeleteTextures(1, &m_histTexture);
+  glDeleteTextures(1, &m_probabilityTexture);
   glDeleteTextures(1, &m_histInfoTexture);
   glDeleteTextures(1, &m_zMinMaxTexture);
 
@@ -117,6 +118,12 @@ void HistogramSplatting::initBuffers() {
   glGenTextures(1, &m_histTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_histTexture);
   glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32UI, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+  glGenTextures(1, &m_probabilityTexture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, m_probabilityTexture);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
@@ -424,10 +431,13 @@ void HistogramSplatting::initShaderProgram() {
 
   glUseProgram(m_histPassProgram);
   glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
   glUseProgram(m_clearProgram);
   glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
   glUseProgram(m_visibilityPassProgram);
   glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
 
 }
 
@@ -536,6 +546,8 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
     glUniform1ui(threshLoc, g_histThreshold);
     auto histSizeLoc = glGetUniformLocation(m_visibilityPassProgram, "histSize");
     glUniform1i(histSizeLoc, m_histSize);
+    auto useProbabilityLoc = glGetUniformLocation(m_visibilityPassProgram, "useProbability");
+    glUniform1i(useProbabilityLoc, (int)g_useProbability);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_zMinMaxTexture);
     glActiveTexture(GL_TEXTURE1);

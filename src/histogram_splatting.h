@@ -9,6 +9,7 @@ private:
     GLuint m_zMinMaxTexture;
     GLuint m_minmaxFbo;
     GLuint m_histTexture;
+    GLuint m_probabilityTexture;
     GLuint m_histInfoTexture;
     GLuint m_histInfoFbo;
     GLuint m_histCounterFbo;

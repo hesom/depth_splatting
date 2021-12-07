@@ -62,6 +62,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
+std::string BASE_DIR = "D:/Large_Datasets/Scenes30/Fountain/";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
@@ -145,7 +146,8 @@ int main(int argc, char **argv) {
     }
 
     if (key == GLFW_KEY_H && action == GLFW_PRESS) {
-      hideMesh = !hideMesh;
+      g_useProbability = !g_useProbability;
+      std::cout << "Use Probability: " << g_useProbability << std::endl;
     }
 
     if (key == GLFW_KEY_T && action == GLFW_PRESS) {
@@ -273,7 +275,7 @@ int main(int argc, char **argv) {
 
     // read file and write each line into a tuple of index and matrix.
     std::vector<glm::mat4> cameraPoses;
-    std::ifstream cameraPosesFile("/home/sommerhoff/projects/datasets/Scene3D/fountain/fountain_key.log");
+    std::ifstream cameraPosesFile(BASE_DIR + "/fountain_key.log");
     
     while(true){
       glm::mat4 pose;
@@ -311,7 +313,7 @@ int main(int argc, char **argv) {
 
     // read each line of /home/sommerhoff/projects/datasets/Scene3D/fountain/depth_vga.match into a pair of strings
     std::vector<std::pair<std::string, std::string>> matches;
-    std::ifstream matchesFile("/home/sommerhoff/projects/datasets/Scene3D/fountain/depth_vga.match");
+    std::ifstream matchesFile(BASE_DIR + "/depth_vga.match");
     while(true){
       std::string line;
       std::getline(matchesFile, line);
@@ -320,14 +322,13 @@ int main(int argc, char **argv) {
       std::istringstream iss(line);
       std::string left, right;
       iss >> left >> right;
-      std::string base_dir = "/home/sommerhoff/projects/datasets/Scene3D/fountain/";
-      matches.push_back(std::make_pair(base_dir + left, base_dir + right));
+      matches.push_back(std::make_pair(BASE_DIR + left, BASE_DIR + right));
     }
     matchesFile.close();
 
     // read each line of /home/sommerhoff/projects/datasets/Scene3D/fountain/key.txt into a vector of ints
     std::vector<int> key;
-    std::ifstream keyFile("/home/sommerhoff/projects/datasets/Scene3D/fountain/key.txt");
+    std::ifstream keyFile(BASE_DIR + "/key.txt");
     while(true){
       std::string line;
       std::getline(keyFile, line);

@@ -5,14 +5,31 @@ smooth in vec2 TexCoords;   // not needed, probably optimized out
 layout(location=0) uniform sampler2D zMinMaxTexture;
 layout(location=1) uniform sampler2D histCounterTexture;
 uniform layout(binding = 0, r32ui) uimage2DArray histTexture;
+uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
 
 uniform int histSize;
 uniform float dz;
 uniform uint histThreshold;
+uniform int useProbability;
 
 layout(location=0) out vec4 binInfo;
 
 float sumHistLevel(ivec2 coords, int i){
+    float sum = 0;
+    // unrolling the loop because of performance (maybe)
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(0, 1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(1, 0), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(1, 1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(0, -1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, 0), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, -1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(-1, 1), i)).r;
+    sum += imageLoad(histTexture, ivec3(coords + ivec2(1, -1), i)).r;
+
+    return sum / 8.0;
+}
+
+float sumProbability(ivec2 coords, int i){
     float sum = 0;
     // unrolling the loop because of performance (maybe)
     sum += imageLoad(histTexture, ivec3(coords + ivec2(0, 1), i)).r;
@@ -43,16 +60,13 @@ void main() {
     // this traverses the histogram from near fragments to far fragments
     for(int i = 0; i < histSize; i++){
         uint num_fragments = imageLoad(histTexture, ivec3(coords, i)).r;
+        float probability = imageLoad(probabilityTexture, ivec3(coords, i)).r;
 
         if(num_fragments > 1){
             furthestOccupiedBin = currBinCenter;
         }
 
-        float sum = sumHistLevel(coords, i);
-
-        float diff = sum - num_fragments;
-
-        if(!found && num_fragments > histThreshold){
+        if(!found && num_fragments > histThreshold && (probability >= 1.0 || useProbability == 0)){
             found = true;
             closestGoodBin = currBinCenter;
         }
