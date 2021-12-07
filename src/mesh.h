@@ -31,7 +31,7 @@ private:
   void initBuffers();
 
 public:
-  Mesh(const std::string &filepath);
+  Mesh(const std::string &filepath, const glm::mat4 coordinateTransform = glm::mat4(1));
   Mesh(const std::vector<glm::vec3> &positions, const std::vector<glm::vec3> &normals, const std::vector<unsigned int> indices);
   Mesh(const std::vector<float> vertices);
 

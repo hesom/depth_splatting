@@ -191,10 +191,6 @@ int main(int argc, char **argv) {
       saveToFile = true;
     }
 
-    if (key == GLFW_KEY_F9 && action == GLFW_PRESS) {
-      fusion = !fusion;
-    }
-
     if (key == GLFW_KEY_C && action == GLFW_PRESS) {
       g_colorcodeCurvature = !g_colorcodeCurvature;
     }

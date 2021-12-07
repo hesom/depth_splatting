@@ -146,6 +146,10 @@ int main(int argc, char **argv) {
     }
 
     if (key == GLFW_KEY_H && action == GLFW_PRESS) {
+      hideMesh = !hideMesh;
+    }
+
+    if (key == GLFW_KEY_J && action == GLFW_PRESS) {
       g_useProbability = !g_useProbability;
       std::cout << "Use Probability: " << g_useProbability << std::endl;
     }
@@ -156,10 +160,6 @@ int main(int argc, char **argv) {
 
     if (key == GLFW_KEY_F12 && action == GLFW_PRESS) {
       saveToFile = true;
-    }
-
-    if (key == GLFW_KEY_F9 && action == GLFW_PRESS) {
-      fusion = !fusion;
     }
 
     if (key == GLFW_KEY_C && action == GLFW_PRESS) {
@@ -272,6 +272,7 @@ int main(int argc, char **argv) {
 
     glm::mat4 T;
     Simulator sim;
+    FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
 
     // read file and write each line into a tuple of index and matrix.
     std::vector<glm::mat4> cameraPoses;
@@ -337,7 +338,7 @@ int main(int argc, char **argv) {
     //clang-format on
 
     auto points = std::vector<Point>();
-    std::vector<int> key_frame_indices = {200, 250, 300, 350, 400, 450};
+    std::vector<int> key_frame_indices = {200, 210, 225, 250, 275};
     // clang format off
     const auto coordinateTransform =
         glm::mat4(
@@ -361,6 +362,8 @@ int main(int argc, char **argv) {
     }
 
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
+
+    auto mesh = std::make_unique<Mesh>(BASE_DIR + "/stonewall.obj", coordinateTransform);
 
     int currMethod = 0;
 
@@ -425,8 +428,32 @@ int main(int argc, char **argv) {
       }
 
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+      
+      if (showDiffImage) {
+        frameBufferDiffRenderer.beginRenderComp();
+        pcl->render(view, projection);
+        frameBufferDiffRenderer.endRenderComp();
+        frameBufferDiffRenderer.beginRenderRef();
+        mesh->render(view, projection);
+        frameBufferDiffRenderer.endRenderRef();
 
-      pcl->render(view, projection);
+        frameBufferDiffRenderer.render();
+
+        if (calcMSE) {
+            auto x = frameBufferDiffRenderer.computeMAE();
+            std::cout << x << std::endl;
+            calcMSE = false;
+        }
+      }
+      else {
+        if (!hideMesh) {
+            mesh->render(view, projection);
+        }else {
+            pcl->render(view, projection);
+        }
+      }
+
+
 
       if(saveToFile){
         saveToFile = false;

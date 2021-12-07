@@ -13,7 +13,7 @@
 #include "lodepng.h"
 
 namespace splatting {
-Mesh::Mesh(const std::string &filepath) {
+Mesh::Mesh(const std::string &filepath, const glm::mat4 coordinateTransform) {
   tinyobj::attrib_t attrib;
   std::vector<tinyobj::shape_t> shapes;
   std::vector<tinyobj::material_t> materials;
@@ -25,9 +25,17 @@ Mesh::Mesh(const std::string &filepath) {
 
   for (const auto &shape : shapes) {
     for (const auto &index : shape.mesh.indices) {
-      m_vertices.push_back(attrib.vertices[3 * index.vertex_index + 0]);
-      m_vertices.push_back(attrib.vertices[3 * index.vertex_index + 1]);
-      m_vertices.push_back(attrib.vertices[3 * index.vertex_index + 2]);
+      glm::vec4 currVertex;
+      currVertex.x = attrib.vertices[3 * index.vertex_index + 0];
+      currVertex.y = attrib.vertices[3 * index.vertex_index + 1];
+      currVertex.z = attrib.vertices[3 * index.vertex_index + 2];
+      currVertex.w = 1;
+
+      currVertex = coordinateTransform * currVertex;
+
+      m_vertices.push_back(currVertex.x);
+      m_vertices.push_back(currVertex.y);
+      m_vertices.push_back(currVertex.z);
     }
   }
 
@@ -216,6 +224,10 @@ void Mesh::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
 
   auto showNormaslLoc = glGetUniformLocation(m_program, "showNormals");
   glUniform1i(showNormaslLoc, g_showNormals);
+
+  auto lightLoc = glGetUniformLocation(m_program, "lightPos");
+  auto L = modelview * glm::vec4(lightPos, 1.0);
+  glUniform3fv(lightLoc, 1, glm::value_ptr(L));
 
   glBindVertexArray(m_vao);
   if (m_indices.size() == 0) {
