@@ -62,7 +62,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-std::string BASE_DIR = "D:/Large_Datasets/Scenes30/Stonewall/";
+std::string BASE_DIR = "D:/Large_Datasets/Scenes30/Totempole/";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
@@ -276,7 +276,7 @@ int main(int argc, char **argv) {
 
     // read file and write each line into a tuple of index and matrix.
     std::vector<glm::mat4> cameraPoses;
-    std::ifstream cameraPosesFile(BASE_DIR + "/stonewall_trajectory.log");
+    std::ifstream cameraPosesFile(BASE_DIR + "/trajectory.log");
     
     while(true){
       glm::mat4 pose;
@@ -363,7 +363,7 @@ int main(int argc, char **argv) {
 
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
 
-    auto mesh = std::make_unique<Mesh>(BASE_DIR + "/stonewall.obj", coordinateTransform);
+    auto mesh = std::make_unique<Mesh>(BASE_DIR + "/mesh.obj", coordinateTransform);
 
     int currMethod = 0;
 
