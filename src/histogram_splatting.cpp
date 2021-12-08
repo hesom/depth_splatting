@@ -543,7 +543,7 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
     auto dzLoc = glGetUniformLocation(m_visibilityPassProgram, "dz");
     glUniform1f(dzLoc, g_histDz);
     auto threshLoc = glGetUniformLocation(m_visibilityPassProgram, "histThreshold");
-    glUniform1ui(threshLoc, g_histThreshold);
+    glUniform1f(threshLoc, g_histThreshold);
     auto histSizeLoc = glGetUniformLocation(m_visibilityPassProgram, "histSize");
     glUniform1i(histSizeLoc, m_histSize);
     auto useProbabilityLoc = glGetUniformLocation(m_visibilityPassProgram, "useProbability");

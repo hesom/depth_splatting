@@ -35,5 +35,5 @@ extern float g_visCurvatureMax;
 extern float g_visCurvatureMin;
 
 extern float g_histDz;
-extern unsigned int g_histThreshold;
+extern float g_histThreshold;
 extern bool g_useProbability;

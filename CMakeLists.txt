@@ -117,13 +117,21 @@ add_executable(eval_wall
     ${GENERATED_HEADERS}
 )
 
+add_executable(eval_iclnuim
+    ${SRC}
+    eval_iclnuim.cpp
+    ${GENERATED_HEADERS}
+)
+
 set_target_properties(${targetname} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 set_target_properties(eval_fountain PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 set_target_properties(eval_wall PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+set_target_properties(eval_iclnuim PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
 set_property(TARGET ${targetname} PROPERTY CUDA_ARCHITECTURES 60 61 70 72 75 80)
 set_property(TARGET eval_fountain PROPERTY CUDA_ARCHITECTURES 60 61 70 72 75 80)
 set_property(TARGET eval_wall PROPERTY CUDA_ARCHITECTURES 60 61 70 72 75 80)
+set_property(TARGET eval_iclnuim PROPERTY CUDA_ARCHITECTURES 60 61 70 72 75 80)
 
 target_include_directories(${targetname}
     PRIVATE ${LIB_ROOT_DIR}/glfw/include
@@ -164,11 +172,25 @@ target_include_directories(eval_wall
     PRIVATE ${LIB_ROOT_DIR}/eigen
 )
 
+target_include_directories(eval_iclnuim
+    PRIVATE ${LIB_ROOT_DIR}/glfw/include
+    PRIVATE ${LIB_ROOT_DIR}/tinyply/source
+    PRIVATE ${LIB_ROOT_DIR}/glad
+    PRIVATE ${LIB_ROOT_DIR}/KHR
+    PRIVATE ${LIB_ROOT_DIR}/glm
+    PRIVATE ${LIB_ROOT_DIR}/tinycolormap/include
+    PRIVATE src
+    PRIVATE ${GENERATED_HEADER_DIR}
+    PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
+    PRIVATE ${LIB_ROOT_DIR}/eigen
+)
+
 find_package(OpenGL REQUIRED)
 
 target_compile_definitions(${targetname} PRIVATE GLFW_INCLUDE_NONE)
 target_compile_definitions(eval_fountain PRIVATE GLFW_INCLUDE_NONE)
 target_compile_definitions(eval_wall PRIVATE GLFW_INCLUDE_NONE)
+target_compile_definitions(eval_iclnuim PRIVATE GLFW_INCLUDE_NONE)
 
 target_link_libraries(${targetname}
     PRIVATE ${OPENGL_gl_LIBRARY}
@@ -184,7 +206,14 @@ target_link_libraries(eval_fountain
     PRIVATE args
 )
 
-    target_link_libraries(eval_wall
+target_link_libraries(eval_wall
+    PRIVATE ${OPENGL_gl_LIBRARY}
+    PRIVATE glfw
+    PRIVATE tinyply
+    PRIVATE args
+)
+
+target_link_libraries(eval_iclnuim
     PRIVATE ${OPENGL_gl_LIBRARY}
     PRIVATE glfw
     PRIVATE tinyply
@@ -201,6 +230,10 @@ target_link_libraries(eval_fountain
     PRIVATE OpenMP::OpenMP_CXX
 )
 target_link_libraries(eval_wall
+    PRIVATE stdc++fs
+    PRIVATE OpenMP::OpenMP_CXX
+)
+target_link_libraries(eval_iclnuim
     PRIVATE stdc++fs
     PRIVATE OpenMP::OpenMP_CXX
 )

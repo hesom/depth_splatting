@@ -9,7 +9,7 @@ uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
 
 uniform int histSize;
 uniform float dz;
-uniform uint histThreshold;
+uniform float histThreshold;
 uniform int useProbability;
 
 layout(location=0) out vec4 binInfo;
@@ -66,7 +66,7 @@ void main() {
             furthestOccupiedBin = currBinCenter;
         }
 
-        if(!found && num_fragments > histThreshold && (probability >= 1.0 || useProbability == 0)){
+        if(!found && (probability >= histThreshold || useProbability == 0)){
             found = true;
             closestGoodBin = currBinCenter;
         }

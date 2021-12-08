@@ -230,12 +230,12 @@ int main(int argc, char **argv) {
 
     if (key == GLFW_KEY_F3 && action == GLFW_PRESS) {
       if (g_histThreshold != 0)
-        g_histThreshold -= 1;
+        g_histThreshold -= DZ_STEP;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
     if (key == GLFW_KEY_F4 && action == GLFW_PRESS) {
-      g_histThreshold += 1;
+      g_histThreshold += DZ_STEP;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
