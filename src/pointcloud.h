@@ -62,7 +62,7 @@ public:
   PointCloud(const std::string &filePath, int fbWidth, int fbHeight);
   virtual ~PointCloud();
 
-  auto getPoints() const { return m_points; }
+  decltype(m_points) getPoints() const { return m_points; }
   size_t size() const { return m_points.size(); }
 
   template <typename Container> void setPoints(const Container &points) {
