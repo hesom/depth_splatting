@@ -392,4 +392,33 @@ void PointCloudMLS::saveDepthToImage(const std::string &filename) {
   delete[] flipBuffer;
   delete[] byteBuffer;
 }
+
+void PointCloudMLS::saveColorToImage(const std::string &filename) {
+  float *buffer = new float[WIDTH * HEIGHT * 3];
+  float *flipBuffer = new float[WIDTH * HEIGHT * 3];
+  unsigned char *byteBuffer = new unsigned char[WIDTH * HEIGHT * 3]; // 3*8 bit
+  glBindTexture(GL_TEXTURE_2D, m_debugTexture);
+  glGetTexImage(GL_TEXTURE_2D, 0, GL_RGB, GL_FLOAT, buffer);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+  glReadBuffer(0);
+
+#pragma omp parallel for
+  for (int row = 0; row < HEIGHT; row++) {
+    memcpy(&flipBuffer[row * WIDTH * 3], &buffer[(HEIGHT - row - 1) * WIDTH * 3], WIDTH * sizeof(float) * 3);
+  }
+
+#pragma omp parallel for
+  for (int j = 0; j < WIDTH * HEIGHT * 3; j++) {
+    float d = flipBuffer[j] * 255.0;
+
+    uint8_t bytes = d;
+    byteBuffer[j] = bytes;
+  }
+
+  lodepng::encode(filename, byteBuffer, WIDTH, HEIGHT, LCT_RGB);
+  delete[] buffer;
+  delete[] flipBuffer;
+  delete[] byteBuffer;
+}
 } // namespace splatting

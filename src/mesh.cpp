@@ -285,4 +285,38 @@ void Mesh::saveDepthToImage(const std::string &filename) {
   delete[] flipBuffer;
   delete[] byteBuffer;
 }
+
+void Mesh::saveColorToImage(const std::string &filename) {
+  glBindFramebuffer(GL_FRAMEBUFFER, m_saveFbo);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
+  this->render(m_lastModelview, m_lastProjection);
+
+  float *buffer = new float[WIDTH * HEIGHT * 3];
+  float *flipBuffer = new float[WIDTH * HEIGHT * 3];
+  unsigned char *byteBuffer = new unsigned char[WIDTH * HEIGHT * 3]; // 3*8 bit
+  glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
+  glGetTexImage(GL_TEXTURE_2D, 0, GL_RGB, GL_FLOAT, buffer);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+  glReadBuffer(0);
+
+#pragma omp parallel for
+  for (int row = 0; row < HEIGHT; row++) {
+    memcpy(&flipBuffer[row * WIDTH], &buffer[(HEIGHT - row - 1) * WIDTH], WIDTH * sizeof(float));
+  }
+
+#pragma omp parallel for
+  for (int j = 0; j < WIDTH * HEIGHT*3; j++) {
+    float d = flipBuffer[j] * 255.0;
+
+    uint16_t bytes = d;
+    byteBuffer[2 * j] = bytes;
+  }
+
+  lodepng::encode(filename, byteBuffer, WIDTH, HEIGHT, LCT_RGB);
+  delete[] buffer;
+  delete[] flipBuffer;
+  delete[] byteBuffer;
+}
 } // namespace splatting

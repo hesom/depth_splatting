@@ -124,4 +124,8 @@ void Sphere::saveDepthToImage(const std::string &filename) {
   delete[] flipBuffer;
   delete[] byteBuffer;
 }
+
+void Sphere::saveColorToImage(const std::string &filename) {
+
+}
 } // namespace splatting
