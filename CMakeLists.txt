@@ -237,4 +237,9 @@ target_link_libraries(eval_iclnuim
     PRIVATE stdc++fs
     PRIVATE OpenMP::OpenMP_CXX
 )
+target_compile_options(${targetname} PRIVATE -w)
+target_compile_options(eval_fountain PRIVATE -w)
+target_compile_options(eval_wall PRIVATE -w)
+target_compile_options(eval_iclnuim PRIVATE -w)
+
 endif()
