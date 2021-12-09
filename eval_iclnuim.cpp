@@ -61,7 +61,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-std::string BASE_DIR = "D:/Large_Datasets/ICL-NUIM/livingroom1/";
+std::string BASE_DIR = "/home/sommerhoff/projects/datasets/ICL-NUIM/livingroom1/";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.01;
@@ -325,6 +325,9 @@ int main(int argc, char **argv) {
 
     assert(rgbFiles.size() == depthFiles.size());
 
+    std::sort(rgbFiles.begin(), rgbFiles.end());
+    std::sort(depthFiles.begin(), depthFiles.end());
+
     // read each line of /home/sommerhoff/projects/datasets/Scene3D/fountain/depth_vga.match into a pair of strings
     std::vector<std::pair<std::string, std::string>> matches;
     for (int i = 0; i < rgbFiles.size(); i++){
@@ -352,8 +355,6 @@ int main(int argc, char **argv) {
              0.0f, 0.0f, 0.0f, 1.0f});
 
     // clang format on
-
-    const auto flipCoords = glm::scale(glm::vec3(-1.0f, -1.0f, 1.0f));
 
     for(int idx : key_frame_indices){
 

@@ -62,7 +62,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-std::string BASE_DIR = "D:/Large_Datasets/Scenes30/Totempole/";
+std::string BASE_DIR = "/home/sommerhoff/projects/datasets/Scene3D/stonewall/";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
@@ -277,6 +277,11 @@ int main(int argc, char **argv) {
     // read file and write each line into a tuple of index and matrix.
     std::vector<glm::mat4> cameraPoses;
     std::ifstream cameraPosesFile(BASE_DIR + "/trajectory.log");
+
+    if(cameraPosesFile.fail()){
+      std::cerr << "Could not open file: " << BASE_DIR << "/trajectory.log" << std::endl;
+      return -1;
+    }
     
     while(true){
       glm::mat4 pose;
@@ -322,7 +327,14 @@ int main(int argc, char **argv) {
       depthFiles.push_back(entry.path().string());
     }
 
-    assert(rgbFiles.size() == depthFiles.size() == cameraPoses.size());
+    std::cout << rgbFiles.size() << " rgb files found" << std::endl;
+    std::cout << depthFiles.size() << " depth files found" << std::endl;
+    std::cout << cameraPoses.size() << " camera poses found" << std::endl;
+
+    std::sort(rgbFiles.begin(), rgbFiles.end());
+    std::sort(depthFiles.begin(), depthFiles.end());
+
+    assert(rgbFiles.size() == depthFiles.size());
 
     // read each line of /home/sommerhoff/projects/datasets/Scene3D/fountain/depth_vga.match into a pair of strings
     std::vector<std::pair<std::string, std::string>> matches;
