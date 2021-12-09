@@ -457,8 +457,10 @@ int main(int argc, char **argv) {
         if (!fs::exists(folderName)) {
           fs::create_directory(folderName);
         }
-        std::string fileName = folderName + "/" + "depth.png";
-        pcl->saveDepthToImage(fileName);
+        std::string fileNameDepth = folderName + "/" + "depth.png";
+        std::string fileNameColor = folderName + "/" + "color.png";
+        pcl->saveDepthToImage(fileNameDepth);
+        pcl->saveColorToImage(fileNameColor);
       }
 
       glfwSwapBuffers(window);
