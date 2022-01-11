@@ -350,7 +350,7 @@ int main(int argc, char **argv) {
     //clang-format on
 
     auto points = std::vector<Point>();
-    std::vector<int> key_frame_indices = {200, 210, 225, 250, 275};
+    std::vector<int> key_frame_indices = {795, 825, 895, 925};
     // clang format off
     const auto coordinateTransform =
         glm::mat4(
