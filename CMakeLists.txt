@@ -241,5 +241,34 @@ target_compile_options(${targetname} PRIVATE -w)
 target_compile_options(eval_fountain PRIVATE -w)
 target_compile_options(eval_wall PRIVATE -w)
 target_compile_options(eval_iclnuim PRIVATE -w)
+endif()
 
+if(WIN32 OR MSVC)
+    set(WIN_DATASET_DIR "D:/Large_Datasets/")
+    target_compile_definitions(${targetname}
+        PRIVATE DATA_DIR="${WIN_DATASET_DIR}"
+    )
+    target_compile_definitions(eval_fountain
+        PRIVATE DATA_DIR="${WIN_DATASET_DIR}"
+    )
+    target_compile_definitions(eval_wall
+        PRIVATE DATA_DIR="${WIN_DATASET_DIR}"
+    )
+    target_compile_definitions(eval_iclnuim
+        PRIVATE DATA_DIR="${WIN_DATASET_DIR}"
+    )
+elseif(UNIX)
+    set(LINUX_DATASET_DIR "/home/sommerhoff/projects/datasets/")
+    target_compile_definitions(${targetname}
+        PRIVATE DATA_DIR="${LINUX_DATASET_DIR}"
+    )
+    target_compile_definitions(eval_fountain
+        PRIVATE DATA_DIR="${LINUX_DATASET_DIR}"
+    )
+    target_compile_definitions(eval_wall
+        PRIVATE DATA_DIR="${LINUX_DATASET_DIR}"
+    )
+    target_compile_definitions(eval_iclnuim
+        PRIVATE DATA_DIR="${LINUX_DATASET_DIR}"
+    )
 endif()

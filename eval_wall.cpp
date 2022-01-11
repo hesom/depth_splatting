@@ -62,7 +62,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-std::string BASE_DIR = "/home/sommerhoff/projects/datasets/Scene3D/stonewall/";
+std::string BASE_DIR = std::string(DATA_DIR) + std::string("/Scene3D/stonewall/");
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
