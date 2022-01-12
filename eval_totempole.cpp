@@ -477,8 +477,18 @@ int main(int argc, char **argv) {
         }
         std::string fileNameDepth = folderName + "/" + methodString + ".depth.png";
         std::string fileNameColor = folderName + "/" + methodString + ".color.png";
+        std::string fileNameMesh = folderName + "/" + "mesh.depth.png";
+
+        g_colorcodeCurvature = false;
+        pcl->render(view, projection);
         pcl->saveDepthToImage(fileNameDepth);
+        g_colorcodeCurvature = true;
+        pcl->render(view, projection);
         pcl->saveColorToImage(fileNameColor);
+        g_colorcodeCurvature = false;
+        mesh->render(view, projection);
+        mesh->saveDepthToImage(fileNameMesh);
+        g_colorcodeCurvature = true;
       }
 
       glfwSwapBuffers(window);

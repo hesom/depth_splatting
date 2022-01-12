@@ -271,7 +271,7 @@ void Mesh::saveDepthToImage(const std::string &filename) {
   for (int j = 0; j < WIDTH * HEIGHT; j++) {
     float d = flipBuffer[j];
 
-    d *= 5000.0f;
+    d *= 1000.0f;
 
     uint16_t bytes = d;
     unsigned char lsb = bytes & 0xff;

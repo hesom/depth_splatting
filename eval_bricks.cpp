@@ -360,6 +360,11 @@ int main(int argc, char **argv) {
 
     //clang-format on
 
+    // rauschlevel
+    // Reale Bilder für RGB
+    // Flying pixel
+    // Video (Holoportation)
+
     auto points = std::vector<Point>();
     std::vector<int> key_frame_indices = {250, 275, 300, 410, 500};
     // clang format off
@@ -487,8 +492,21 @@ int main(int argc, char **argv) {
         }
         std::string fileNameDepth = folderName + "/" + methodString + ".depth.png";
         std::string fileNameColor = folderName + "/" + methodString + ".color.png";
+        std::string fileNameMesh = folderName + "/" + "mesh.depth.png";
+
+        g_colorcodeCurvature = false;
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        pcl->render(view, projection);
         pcl->saveDepthToImage(fileNameDepth);
+        g_colorcodeCurvature = true;
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        pcl->render(view, projection);
         pcl->saveColorToImage(fileNameColor);
+        g_colorcodeCurvature = false;
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        mesh->render(view, projection);
+        mesh->saveDepthToImage(fileNameMesh);
+        g_colorcodeCurvature = true;
       }
 
       glfwSwapBuffers(window);

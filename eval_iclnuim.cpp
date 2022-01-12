@@ -460,7 +460,11 @@ int main(int argc, char **argv) {
         }
         std::string fileNameDepth = folderName + "/" + methodString + ".depth.png";
         std::string fileNameColor = folderName + "/" + methodString + ".color.png";
+        g_colorcodeCurvature = false;
+        pcl->render(view, projection);
         pcl->saveDepthToImage(fileNameDepth);
+        g_colorcodeCurvature = true;
+        pcl->render(view, projection);
         pcl->saveColorToImage(fileNameColor);
       }
 
