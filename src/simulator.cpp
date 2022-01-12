@@ -688,7 +688,7 @@ std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depth
       float meanFocal = (fx + fy) / 2.0f;
       float radius = glm::root_two<float>() * (abs(v.z) / meanFocal);
 
-      float sigma_L = radius; //* (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
+      float sigma_L = 1.2f*radius; //* (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
       float sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0);
       sigma_z /= 1000.0;
 
