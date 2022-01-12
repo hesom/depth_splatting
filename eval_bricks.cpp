@@ -86,6 +86,8 @@ int main(int argc, char **argv) {
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
 
+  g_histDz = 0.01f;
+
   std::cout << fs::current_path() << std::endl;
 
   args::ArgumentParser parser("Splatting research program");
