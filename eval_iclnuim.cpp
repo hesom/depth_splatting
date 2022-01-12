@@ -61,7 +61,8 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-std::string BASE_DIR = std::string(DATA_DIR) + std::string("/ICL-NUIM/livingroom1/");
+const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/ICL-NUIM/livingroom1/");
+const std::string EXPERIMENT_NAME = "livingroom1";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.01;
@@ -448,18 +449,17 @@ int main(int argc, char **argv) {
 
       pcl->render(view, projection);
 
-
       if(saveToFile){
         saveToFile = false;
 
         // create folder named "results" with subfolder called method name if doesn't exist and save depth image in it
         std::string methodString = currMethod == 0 ? "Basic" : (currMethod == 1 ? "EWA" : "Anisotropic");
-        std::string folderName = BASE_DIR + "/results/" + methodString;
+        std::string folderName = "./results/" + EXPERIMENT_NAME + "/";
         if (!fs::exists(folderName)) {
-          fs::create_directory(folderName);
+          fs::create_directories(folderName);
         }
-        std::string fileNameDepth = folderName + "/" + "depth.png";
-        std::string fileNameColor = folderName + "/" + "color.png";
+        std::string fileNameDepth = folderName + "/" + methodString + ".depth.png";
+        std::string fileNameColor = folderName + "/" + methodString + ".color.png";
         pcl->saveDepthToImage(fileNameDepth);
         pcl->saveColorToImage(fileNameColor);
       }

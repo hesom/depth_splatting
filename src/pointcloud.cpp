@@ -373,7 +373,7 @@ void PointCloud::initBuffers() {
 
   glGenTextures(1, &m_saveColorTexture);
   glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, WIDTH, HEIGHT);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, WIDTH, HEIGHT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 

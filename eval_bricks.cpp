@@ -62,7 +62,8 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-std::string BASE_DIR = std::string(DATA_DIR) + std::string("/Scene3D/Intrinsic3D/bricks/");
+const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/Scene3D/Intrinsic3D/bricks/");
+const std::string EXPERIMENT_NAME = "bricks";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
@@ -160,7 +161,7 @@ int main(int argc, char **argv) {
       resetCameraToSnapShot = true;
     }
 
-    if (key == GLFW_KEY_F12 && action == GLFW_PRESS) {
+    if (key == GLFW_KEY_F11 && action == GLFW_PRESS) {
       saveToFile = true;
     }
 
@@ -475,19 +476,19 @@ int main(int argc, char **argv) {
         }
       }
 
-
-
       if(saveToFile){
         saveToFile = false;
 
         // create folder named "results" with subfolder called method name if doesn't exist and save depth image in it
         std::string methodString = currMethod == 0 ? "Basic" : (currMethod == 1 ? "EWA" : "Anisotropic");
-        std::string folderName = "results/" + methodString;
+        std::string folderName = "./results/" + EXPERIMENT_NAME + "/";
         if (!fs::exists(folderName)) {
-          fs::create_directory(folderName);
+          fs::create_directories(folderName);
         }
-        std::string fileName = folderName + "/" + "depth.png";
-        pcl->saveDepthToImage(fileName);
+        std::string fileNameDepth = folderName + "/" + methodString + ".depth.png";
+        std::string fileNameColor = folderName + "/" + methodString + ".color.png";
+        pcl->saveDepthToImage(fileNameDepth);
+        pcl->saveColorToImage(fileNameColor);
       }
 
       glfwSwapBuffers(window);

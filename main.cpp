@@ -50,6 +50,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
+const std::string EXPERIMENT_NAME = "simulated";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
