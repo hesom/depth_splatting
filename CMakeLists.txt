@@ -4,7 +4,6 @@ project(depth_splatting LANGUAGES CUDA CXX C)
 include(cmake/StringifyShaders.cmake)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(targetname depth_splatting)
 
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -100,12 +99,6 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/texture.frag.h
 )
 
-add_executable(${targetname}
-    ${SRC}
-    main.cpp
-    ${GENERATED_HEADERS}
-)
-
 macro(add_eval_script arg)
     add_executable(${arg}
         ${SRC}
@@ -159,56 +152,10 @@ macro(add_eval_script arg)
     endif()
 endmacro()
 
-set_target_properties(${targetname} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
-
-set_property(TARGET ${targetname} PROPERTY CUDA_ARCHITECTURES 60 61 70 72 75 80)
-
-target_include_directories(${targetname}
-    PRIVATE ${LIB_ROOT_DIR}/glfw/include
-    PRIVATE ${LIB_ROOT_DIR}/tinyply/source
-    PRIVATE ${LIB_ROOT_DIR}/glad
-    PRIVATE ${LIB_ROOT_DIR}/KHR
-    PRIVATE ${LIB_ROOT_DIR}/glm
-    PRIVATE ${LIB_ROOT_DIR}/tinycolormap/include
-    PRIVATE src
-    PRIVATE ${GENERATED_HEADER_DIR}
-    PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
-    PRIVATE ${LIB_ROOT_DIR}/eigen
-)
-
-target_compile_definitions(${targetname} PRIVATE GLFW_INCLUDE_NONE)
-
-target_link_libraries(${targetname}
-    PRIVATE ${OPENGL_gl_LIBRARY}
-    PRIVATE glfw
-    PRIVATE tinyply
-    PRIVATE args
-)
-    
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-target_link_libraries(${targetname}
-    PRIVATE stdc++fs
-    PRIVATE OpenMP::OpenMP_CXX
-)
-
-target_compile_options(${targetname} PRIVATE -w)
-endif()
-
-if(WIN32 OR MSVC)
-    set(WIN_DATASET_DIR "D:/Large_Datasets/")
-    target_compile_definitions(${targetname}
-        PRIVATE DATA_DIR="${WIN_DATASET_DIR}"
-    )
-elseif(UNIX)
-    set(LINUX_DATASET_DIR "/home/sommerhoff/projects/datasets/")
-    target_compile_definitions(${targetname}
-        PRIVATE DATA_DIR="${LINUX_DATASET_DIR}"
-    )
-endif()
-
 add_eval_script(eval_fountain)
 add_eval_script(eval_iclnuim)
 add_eval_script(eval_wall)
 add_eval_script(eval_totempole)
 add_eval_script(eval_bricks)
 add_eval_script(eval_tomb)
+add_eval_script(depth_splatting)
