@@ -54,7 +54,7 @@ private:
 public:
   Simulator();
   ~Simulator();
-  std::vector<Point> getPointsFromDirection(const std::unique_ptr<IRenderable> &obj, const glm::mat4 &modelview,
+  std::vector<Point> getPointsFromDirection(const std::unique_ptr<IRenderable> &obj, const glm::mat4 &modelview, const float noiseMultiplicator = 1.0f,
                                             const SimulatorNoiseInfo &noiseInfo = DEFAULT_NOISE_INFO);
   std::vector<Point> getPointsFromDepthFile(const std::string &filePath, const glm::mat4 &extrinsics,
                                             const glm::mat3 &intrinsics, float scale = 5000.0f, const glm::vec3 &flatcolor = glm::vec3(1.0, 0.0, 0.0),

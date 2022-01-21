@@ -73,7 +73,7 @@ Simulator::~Simulator() {
 }
 
 std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRenderable> &obj,
-                                                     const glm::mat4 &modelview, const SimulatorNoiseInfo &noiseInfo) {
+                                                     const glm::mat4 &modelview, const float noiseMultiplicator, const SimulatorNoiseInfo &noiseInfo) {
 
 // build realistic projection matrix based on camera parameters
 #pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
@@ -209,11 +209,12 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       //radius = std::min(2.0f * radius, radius_n);
 
       float sigma_L = radius; //* (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
-      float sigma_z = 0.0012f + 0.0019f * pow(abs(z) - 0.4f, 2) +
-                      (0.0001f / glm::sqrt(z)) * (pow(theta, 2) / pow(glm::half_pi<float>() - theta, 2));
 
-      sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
+      // float sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
+      float sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
       sigma_z /= 1000.0;
+
+      sigma_z *= noiseMultiplicator;
       //sigma_z = glm::min(sigma_z, 0.1f);
       std::normal_distribution<float> distribution_L(0.0f, sigma_L);
       std::normal_distribution<float> distribution_z(0.0f, sigma_z);
