@@ -418,8 +418,27 @@ int main(int argc, char **argv) {
       glfwSetWindowTitle(window, newTitle.c_str());
       processInput(window, camera, deltaTime);
 
+      static bool firstsnapShot = true;
       if (takeSnapShot) {
         // auto snapshot = sim.getPointsFromDirection(mesh, view, SimulatorNoiseInfo{true, 0.002, 0.0001});
+
+        std::ofstream snapshotFile;
+        if(firstsnapShot){
+          snapshotFile.open("snapshots.txt", std::ofstream::out | std::ofstream::trunc);
+          snapshotFile.close();
+          firstsnapShot = false;
+        }
+
+        snapshotFile.open("snapshots.txt", std::ofstream::app);
+        for(int i = 0; i < 4; i++){
+          for(int j = 0; j < 4; j++){
+            snapshotFile << view[i][j];
+            if(j < 3)
+              snapshotFile << " ";
+          }
+          snapshotFile << std::endl;
+        }
+        snapshotFile.close();
         auto snapshot = sim.getPointsFromDirection(mesh, view);
         auto oldPoints = pcl->getPoints();
 
@@ -461,6 +480,7 @@ int main(int argc, char **argv) {
           csvResult << "Method,Frame,MAE,RMSE\n";
         }
         resetNextFrame = false;
+        firstsnapShot = false;
       }
 
       if (resetCameraToSnapShot) {

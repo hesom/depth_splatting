@@ -58,15 +58,15 @@ void main() {
     bool found = false;
     float furthestOccupiedBin = currBinCenter;
     // this traverses the histogram from near fragments to far fragments
-    for(int i = 0; i < histSize; i++){
-        uint num_fragments = imageLoad(histTexture, ivec3(coords, i)).r;
-        float probability = imageLoad(probabilityTexture, ivec3(coords, i)).r;
+    for(int i = 0; i < histSize-1; i++){
+        uint num_fragments = imageLoad(histTexture, ivec3(coords, i)).r + imageLoad(histTexture, ivec3(coords, i+1)).r;
+        float probability = imageLoad(probabilityTexture, ivec3(coords, i)).r + imageLoad(probabilityTexture, ivec3(coords, i+1)).r;
 
         if(num_fragments > 1){
             furthestOccupiedBin = currBinCenter;
         }
 
-        if(!found && (probability >= histThreshold || useProbability == 0)){
+        if(!found && (num_fragments > 1 && (probability >= histThreshold || useProbability == 0))){
             found = true;
             closestGoodBin = currBinCenter;
         }
@@ -74,11 +74,11 @@ void main() {
     }
 
     if(!found && histCounter > 0){
-        binInfo = vec4(furthestOccupiedBin - dz, zMin, zMax, dz);
+        binInfo = vec4(furthestOccupiedBin - dz, zMin, zMax, 2*dz);
     }else if(!found){
         uint num_fragments = imageLoad(histTexture, ivec3(coords, 1)).r;
         binInfo = vec4(-1.0);
     }else{
-        binInfo = vec4(closestGoodBin, zMin, zMax, dz);
+        binInfo = vec4(closestGoodBin, zMin, zMax, 2*dz);
     }
 }

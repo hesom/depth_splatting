@@ -489,12 +489,14 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Clear");
     // clear old hist
-    glUseProgram(m_clearProgram);
-    auto numArrayLayersLoc = glGetUniformLocation(m_clearProgram, "histSize");
-    glUniform1i(numArrayLayersLoc, m_histSize);
-    glBindVertexArray(m_quadVao);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glPopDebugGroup();
+    // glUseProgram(m_clearProgram);
+    // auto numArrayLayersLoc = glGetUniformLocation(m_clearProgram, "histSize");
+    // glUniform1i(numArrayLayersLoc, m_histSize);
+    // glBindVertexArray(m_quadVao);
+    // glDrawArrays(GL_TRIANGLES, 0, 6);
+    // glPopDebugGroup();
+    glClearTexSubImage(m_histTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_UNSIGNED_INT, 0);
+    glClearTexSubImage(m_probabilityTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_FLOAT, 0);
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Compute");
     glBindFramebuffer(GL_FRAMEBUFFER, m_histCounterFbo);
     glUseProgram(m_histPassProgram);
@@ -510,7 +512,7 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
     glUniform1i(zMinMaxLoc, 0);
     auto dzLoc = glGetUniformLocation(m_histPassProgram, "dz");
     glUniform1f(dzLoc, g_histDz);
-    numArrayLayersLoc = glGetUniformLocation(m_histPassProgram, "numArrayLayers");
+    auto numArrayLayersLoc = glGetUniformLocation(m_histPassProgram, "numArrayLayers");
     glUniform1i(numArrayLayersLoc, m_histSize);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_zMinMaxTexture);

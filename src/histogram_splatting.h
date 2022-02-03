@@ -14,7 +14,13 @@ private:
     GLuint m_histInfoFbo;
     GLuint m_histCounterFbo;
     GLuint m_histCounterTexture;
-    const size_t m_histSize = 64;
+    const size_t m_histSize = 256;
+
+    // [12, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 4, 1]
+    // [1,                      0,                  0,                     1]
+    // [1                                                                  1]
+    
+    // vec4(z, links, rechts, x)
 
     GLuint m_visibilityPassProgram;
     GLuint m_histPassProgram;
