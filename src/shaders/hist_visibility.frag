@@ -36,7 +36,6 @@ void main() {
     float closestGoodBin = currBinCenter;
     bool found = false;
     bool anyPoints = false;
-    float furthestOccupiedBin = currBinCenter;
     int furthestOccupiedBinIndex = 0;
 
     vec4 closestGoodColor = vec4(0.0f);
@@ -54,7 +53,6 @@ void main() {
         anyPoints = num_fragments > 0;
 
         if(num_fragments > 1){
-            furthestOccupiedBin = currBinCenter;
             furthestOccupiedBinIndex = i;
         }
 
@@ -66,7 +64,6 @@ void main() {
             closestGoodNormal = (imageLoad(normalTexture, ivec3(coords, i)).rgba + imageLoad(normalTexture, ivec3(coords, i+1)).rgba) / probability;
             break;
         }
-        currBinCenter += dz;
     }
 
     furthestOccupiedDepth = imageLoad(depthTexture, ivec3(coords, furthestOccupiedBinIndex)).r;

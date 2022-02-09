@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
   namespace fs = std::experimental::filesystem;
 
   g_histDz = 0.02f;
-  g_histThreshold = 0.5f;
+  g_histThreshold = 1.0f;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -379,7 +379,7 @@ int main(int argc, char **argv) {
     // Video (Holoportation)
 
     auto points = std::vector<Point>();
-    std::vector<int> key_frame_indices = {1, 5, 10, 25, 50};
+    std::vector<int> key_frame_indices = {1, 2, 3, 4, 5, 10, 25, 50};
     // clang format off
     const auto coordinateTransform =
         glm::mat4(

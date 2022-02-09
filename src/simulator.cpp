@@ -1305,6 +1305,7 @@ std::vector<Point> Simulator::getPointsFromDepthFile(const std::string &filePath
 
       sigma = glm::mat3(glm::inverse(extrinsics)) * sigma * glm::mat3(extrinsics);
       auto eigs = eigenvalues(sigma); // ordered by magnitude
+      // sigma = glm::mat3(1);
       cov1.x = sigma[0][0];
       cov1.y = sigma[1][1];
       cov1.z = sigma[2][2];
