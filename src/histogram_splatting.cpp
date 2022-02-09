@@ -64,8 +64,6 @@ HistogramSplatting::~HistogramSplatting() {
   glDeleteTextures(1, &m_probabilityTexture);
   glDeleteTextures(1, &m_zMinMaxTexture);
 
-  glDeleteTextures(1, &m_counterTexture);
-  glDeleteTextures(1, &m_histCounterTexture);
   glDeleteTextures(1, &m_histColorTexture);
   glDeleteTextures(1, &m_histNormalTexture);
   glDeleteTextures(1, &m_histDepthTexture);
@@ -94,13 +92,6 @@ void HistogramSplatting::initBuffers() {
   glTexStorage2D(GL_TEXTURE_2D, 1, GL_RG16F, m_frameBufferWidth, m_frameBufferHeight);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-  glGenTextures(1, &m_histCounterTexture);
-  glBindTexture(GL_TEXTURE_2D, m_histCounterTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glObjectLabel(GL_TEXTURE, m_histCounterTexture, -1, "Hist Counter Texture");
 
   glBindTexture(GL_TEXTURE_2D, 0);
 
@@ -136,27 +127,12 @@ void HistogramSplatting::initBuffers() {
 
   glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
 
-  glGenTextures(1, &m_counterTexture);
-  glBindTexture(GL_TEXTURE_2D, m_counterTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glObjectLabel(GL_TEXTURE, m_counterTexture, -1, "Counter Texture");
-
   glBindTexture(GL_TEXTURE_2D, 0);
 
   glGenFramebuffers(1, &m_minmaxFbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_minmaxFbo);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_zMinMaxTexture, 0);
   auto complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-  if (complete != GL_FRAMEBUFFER_COMPLETE) {
-    throw std::runtime_error("Framebuffer not complete!");
-  }
-
-  glGenFramebuffers(1, &m_histCounterFbo);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_histCounterFbo);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_histCounterTexture, 0);
-  complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
   if (complete != GL_FRAMEBUFFER_COMPLETE) {
     throw std::runtime_error("Framebuffer not complete!");
   }
@@ -405,12 +381,7 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
     glPopDebugGroup();
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Compute");
-    glBindFramebuffer(GL_FRAMEBUFFER, m_histCounterFbo);
     glUseProgram(m_histPassProgram);
-    glClear(GL_COLOR_BUFFER_BIT);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE, GL_ONE);
-    glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
     auto modelviewLoc = glGetUniformLocation(m_histPassProgram, "modelview");
     glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
     auto projectionLoc = glGetUniformLocation(m_histPassProgram, "projection");
@@ -475,8 +446,6 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
     
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_zMinMaxTexture);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, m_histCounterTexture);
 
     glBindVertexArray(m_quadVao);
     glDrawArrays(GL_TRIANGLES, 0, 6);

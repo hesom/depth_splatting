@@ -10,12 +10,10 @@ private:
     GLuint m_minmaxFbo;
     GLuint m_histTexture;
     GLuint m_probabilityTexture;
-    GLuint m_histCounterFbo;
-    GLuint m_histCounterTexture;
     GLuint m_histColorTexture;
     GLuint m_histNormalTexture;
     GLuint m_histDepthTexture;
-    const size_t m_histSize = 64;
+    const size_t m_histSize = 128;
 
     // [12, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 4, 1]
     // [1,                      0,                  0,                     1]

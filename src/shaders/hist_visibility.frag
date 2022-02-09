@@ -3,7 +3,6 @@
 smooth in vec2 TexCoords;   // not needed, probably optimized out
 
 layout(location=0) uniform sampler2D zMinMaxTexture;
-layout(location=1) uniform sampler2D histCounterTexture;
 uniform layout(binding = 0, r32ui) uimage2DArray histTexture;
 uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
 uniform layout(binding = 2, rgba16f) restrict image2DArray colorTexture;
@@ -29,7 +28,6 @@ void main() {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
     vec2 zMinMax = texelFetch(zMinMaxTexture, coords, 0).xy;
-    float histCounter = texelFetch(histCounterTexture, coords, 0).x;
 
     const float zMin = -zMinMax.r;
     const float zMax = zMinMax.g;
@@ -37,6 +35,7 @@ void main() {
     float currBinCenter = zMin - 0.5*dz;
     float closestGoodBin = currBinCenter;
     bool found = false;
+    bool anyPoints = false;
     float furthestOccupiedBin = currBinCenter;
     int furthestOccupiedBinIndex = 0;
 
@@ -52,6 +51,7 @@ void main() {
     for(int i = 0; i < histSize-1; i++){
         uint num_fragments = imageLoad(histTexture, ivec3(coords, i)).r + imageLoad(histTexture, ivec3(coords, i+1)).r;
         float probability = imageLoad(probabilityTexture, ivec3(coords, i)).r + imageLoad(probabilityTexture, ivec3(coords, i+1)).r;
+        anyPoints = num_fragments > 0;
 
         if(num_fragments > 1){
             furthestOccupiedBin = currBinCenter;
@@ -74,14 +74,14 @@ void main() {
     vec4 color = vec4(0);
     vec3 normal = vec3(0);
     float d = 0;
-    if(!found && histCounter > 0){
+    if(!found && anyPoints){
         color = furthestOccupiedColor;
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;
     }else if(!found){
-        color = vec4(-1);
-        normal = vec3(-1);
-        d = -1;
+        color = vec4(0);
+        normal = vec3(0);
+        d = 0;
     }else{
         color = closestGoodColor;
         normal = closestGoodNormal.xyz;
