@@ -13,13 +13,7 @@ private:
     GLuint m_histColorTexture;
     GLuint m_histNormalTexture;
     GLuint m_histDepthTexture;
-    const size_t m_histSize = 128;
-
-    // [12, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 4, 1]
-    // [1,                      0,                  0,                     1]
-    // [1                                                                  1]
-    
-    // vec4(z, links, rechts, x)
+    const size_t m_histSize = 256;
 
     GLuint m_visibilityPassProgram;
     GLuint m_histPassProgram;

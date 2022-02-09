@@ -64,6 +64,7 @@ void main() {
             closestGoodDepth = (imageLoad(depthTexture, ivec3(coords, i)).r + imageLoad(depthTexture, ivec3(coords, i+1)).r) / probability;
             closestGoodColor = (imageLoad(colorTexture, ivec3(coords, i)).rgba + imageLoad(colorTexture, ivec3(coords, i+1)).rgba) / probability;
             closestGoodNormal = (imageLoad(normalTexture, ivec3(coords, i)).rgba + imageLoad(normalTexture, ivec3(coords, i+1)).rgba) / probability;
+            break;
         }
         currBinCenter += dz;
     }
