@@ -10,11 +10,12 @@ private:
     GLuint m_minmaxFbo;
     GLuint m_histTexture;
     GLuint m_probabilityTexture;
-    GLuint m_histInfoTexture;
-    GLuint m_histInfoFbo;
     GLuint m_histCounterFbo;
     GLuint m_histCounterTexture;
-    const size_t m_histSize = 256;
+    GLuint m_histColorTexture;
+    GLuint m_histNormalTexture;
+    GLuint m_histDepthTexture;
+    const size_t m_histSize = 64;
 
     // [12, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 4, 1]
     // [1,                      0,                  0,                     1]
@@ -24,14 +25,8 @@ private:
 
     GLuint m_visibilityPassProgram;
     GLuint m_histPassProgram;
-    GLuint m_clearProgram;
     GLuint m_minmaxPassProgram;
-    GLuint m_finalPassProgram;
-    GLuint m_depthAccTexture;
-    GLuint m_colorAccTexture;
     GLuint m_counterTexture;
-    GLuint m_normalTexture;
-    GLuint m_fbo;
     GLuint m_quadVao;
     GLuint m_quadVbo;
 

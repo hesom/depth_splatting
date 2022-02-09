@@ -663,7 +663,7 @@ std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depth
         float r = colorImg[(i * w + j) * 3 + 0] / 255.0f;
         float g = colorImg[(i * w + j) * 3 + 1] / 255.0f;
         float b = colorImg[(i * w + j) * 3 + 2] / 255.0f;
-        float a = bpp == 4 ? colorImg[(i * w + j) * 4 + 3] / 255.0f : 1.0f;
+        float a = 1.0f;
 
         colors.at(i * w + j) = float4{r, g, b, a};
 

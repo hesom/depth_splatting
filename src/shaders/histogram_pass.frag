@@ -1,6 +1,8 @@
 #version 450 core
 
 #extension GL_NV_shader_atomic_float : require
+#extension GL_NV_shader_atomic_fp16_vector : require
+#extension GL_NV_gpu_shader5: require
 smooth in vec4 vPos;
 
 in VertexData {
@@ -23,6 +25,10 @@ inData;
 layout(location = 0) uniform sampler2D zMinMaxTexture;
 uniform layout(binding = 0, r32ui) restrict uimage2DArray histTexture;
 uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
+uniform layout(binding = 2, rgba16f) restrict image2DArray colorTexture;
+uniform layout(binding = 3, rgba16f) restrict image2DArray normalTexture;
+uniform layout(binding = 4, r32f) restrict image2DArray depthTexture;
+
 uniform int numArrayLayers;
 uniform float dz;
 
@@ -71,9 +77,20 @@ void main() {
     float max_val = mahal(s_dir, sigma);
     float dist = mahal(inData.viewCenter- P_s, sigma);
     float weight = wendland(dist, max_val * max_val);
+    clamp(weight, 0.0, 1.0);
 
-    uint curr_count = imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
-    float curr_prob = imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
+    // packed and without weight multiplied
+    vec4 fragColor = weight * vec4(inData.vColor, 1.0f);
+    vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
+    float d = -weight * P_s.z;
+
+    imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
+    imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
+
+    imageAtomicAdd(colorTexture, ivec3(coords, binIdx), f16vec4(fragColor));
+    imageAtomicAdd(normalTexture, ivec3(coords, binIdx), f16vec4(fragNormal));
+
+    imageAtomicAdd(depthTexture, ivec3(coords, binIdx), d);
 
     color = vec4(1.0f);
 }

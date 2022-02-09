@@ -62,26 +62,21 @@ HistogramSplatting::HistogramSplatting(const std::string &filePath, int fbWidth,
 HistogramSplatting::~HistogramSplatting() {
   glDeleteTextures(1, &m_histTexture);
   glDeleteTextures(1, &m_probabilityTexture);
-  glDeleteTextures(1, &m_histInfoTexture);
   glDeleteTextures(1, &m_zMinMaxTexture);
 
-  glDeleteTextures(1, &m_depthAccTexture);
-  glDeleteTextures(1, &m_colorAccTexture);
   glDeleteTextures(1, &m_counterTexture);
   glDeleteTextures(1, &m_histCounterTexture);
-  glDeleteTextures(1, &m_normalTexture);
+  glDeleteTextures(1, &m_histColorTexture);
+  glDeleteTextures(1, &m_histNormalTexture);
+  glDeleteTextures(1, &m_histDepthTexture);
 
-  glDeleteFramebuffers(1, &m_fbo);
-  glDeleteFramebuffers(1, &m_histInfoFbo);
   glDeleteFramebuffers(1, &m_minmaxFbo);
 
   glDeleteBuffers(1, &m_quadVbo);
   glDeleteVertexArrays(1, &m_quadVao);
 
   glDeleteProgram(m_visibilityPassProgram);
-  glDeleteProgram(m_clearProgram);
   glDeleteProgram(m_histPassProgram);
-  glDeleteProgram(m_finalPassProgram);
   glDeleteProgram(m_copyProgram);
   glDeleteProgram(m_minmaxPassProgram);
 
@@ -107,12 +102,6 @@ void HistogramSplatting::initBuffers() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glObjectLabel(GL_TEXTURE, m_histCounterTexture, -1, "Hist Counter Texture");
 
-  glGenTextures(1, &m_histInfoTexture);
-  glBindTexture(GL_TEXTURE_2D, m_histInfoTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA16F, m_frameBufferWidth, m_frameBufferHeight);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
   glBindTexture(GL_TEXTURE_2D, 0);
 
   glGenTextures(1, &m_histTexture);
@@ -127,21 +116,25 @@ void HistogramSplatting::initBuffers() {
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
+  glGenTextures(1, &m_histColorTexture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, m_histColorTexture);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA16F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+  glGenTextures(1, &m_histNormalTexture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, m_histNormalTexture);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA16F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+  glGenTextures(1, &m_histDepthTexture);
+  glBindTexture(GL_TEXTURE_2D_ARRAY, m_histDepthTexture);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
   glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
-
-  glGenTextures(1, &m_depthAccTexture);
-  glBindTexture(GL_TEXTURE_2D, m_depthAccTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glObjectLabel(GL_TEXTURE, m_depthAccTexture, -1, "Depth Acc Texture");
-
-  glGenTextures(1, &m_colorAccTexture);
-  glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glObjectLabel(GL_TEXTURE, m_colorAccTexture, -1, "Color Acc Texture");
 
   glGenTextures(1, &m_counterTexture);
   glBindTexture(GL_TEXTURE_2D, m_counterTexture);
@@ -149,23 +142,8 @@ void HistogramSplatting::initBuffers() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glObjectLabel(GL_TEXTURE, m_counterTexture, -1, "Counter Texture");
-  
-
-  glGenTextures(1, &m_normalTexture);
-  glBindTexture(GL_TEXTURE_2D, m_normalTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, m_frameBufferWidth, m_frameBufferHeight);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glObjectLabel(GL_TEXTURE, m_normalTexture, -1, "Normal Texture");
 
   glBindTexture(GL_TEXTURE_2D, 0);
-
-  glGenFramebuffers(1, &m_fbo);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_colorAccTexture, 0);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_counterTexture, 0);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, m_depthAccTexture, 0);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT3, GL_TEXTURE_2D, m_normalTexture, 0);
 
   glGenFramebuffers(1, &m_minmaxFbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_minmaxFbo);
@@ -175,13 +153,6 @@ void HistogramSplatting::initBuffers() {
     throw std::runtime_error("Framebuffer not complete!");
   }
 
-  glGenFramebuffers(1, &m_histInfoFbo);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_histInfoFbo);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_histInfoTexture, 0);
-  complete = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-  if (complete != GL_FRAMEBUFFER_COMPLETE) {
-    throw std::runtime_error("Framebuffer not complete!");
-  }
   glGenFramebuffers(1, &m_histCounterFbo);
   glBindFramebuffer(GL_FRAMEBUFFER, m_histCounterFbo);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_histCounterTexture, 0);
@@ -257,41 +228,6 @@ void HistogramSplatting::initShaderProgram() {
 
   glDetachShader(m_visibilityPassProgram, vertexShader);
   glDetachShader(m_visibilityPassProgram, fragmentShader);
-  glDeleteShader(vertexShader);
-  glDeleteShader(fragmentShader);
-
-  // final pass
-
-  vertexShader = glCreateShader(GL_VERTEX_SHADER);
-  vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
-  vertexSource = vertexSourceStr.c_str();
-  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
-  glCompileShader(vertexShader);
-  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
-    throw std::runtime_error("Vertex shader compilation failed");
-  }
-
-  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  fragmentSourceStr = std::string(FINAL_FRAG_STR);
-  fragmentSource = fragmentSourceStr.c_str();
-  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
-  glCompileShader(fragmentShader);
-  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
-    throw std::runtime_error("Fragment shader compilation failed");
-  }
-
-  m_finalPassProgram = glCreateProgram();
-  glAttachShader(m_finalPassProgram, vertexShader);
-  glAttachShader(m_finalPassProgram, fragmentShader);
-
-  glLinkProgram(m_finalPassProgram);
-
-  if (!checkProgram(m_finalPassProgram)) {
-    throw std::runtime_error("Shader program linking failed");
-  }
-
-  glDetachShader(m_finalPassProgram, vertexShader);
-  glDetachShader(m_finalPassProgram, fragmentShader);
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
 
@@ -395,49 +331,21 @@ void HistogramSplatting::initShaderProgram() {
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
 
-  // Clear Pass Program
-  vertexShader = glCreateShader(GL_VERTEX_SHADER);
-  vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
-  vertexSource = vertexSourceStr.c_str();
-  glShaderSource(vertexShader, 1, &vertexSource, nullptr);
-  glCompileShader(vertexShader);
-  if (!checkShader(vertexShader, GL_VERTEX_SHADER)) {
-    throw std::runtime_error("Vertex shader compilation failed");
-  }
-
-  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  fragmentSourceStr = std::string(CLEARHIST_FRAG_STR);
-  fragmentSource = fragmentSourceStr.c_str();
-  glShaderSource(fragmentShader, 1, &fragmentSource, nullptr);
-  glCompileShader(fragmentShader);
-  if (!checkShader(fragmentShader, GL_FRAGMENT_SHADER)) {
-    throw std::runtime_error("Fragment shader compilation failed");
-  }
-
-  m_clearProgram = glCreateProgram();
-  glAttachShader(m_clearProgram, vertexShader);
-  glAttachShader(m_clearProgram, fragmentShader);
-
-  glLinkProgram(m_clearProgram);
-
-  if (!checkProgram(m_clearProgram)) {
-    throw std::runtime_error("Shader program linking failed");
-  }
-
-  glDetachShader(m_clearProgram, vertexShader);
-  glDetachShader(m_clearProgram, fragmentShader);
-  glDeleteShader(vertexShader);
-  glDeleteShader(fragmentShader);
+  // Set up image textures (fixed)
 
   glUseProgram(m_histPassProgram);
   glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
   glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-  glUseProgram(m_clearProgram);
-  glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-  glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+  glBindImageTexture(2, m_histColorTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(3, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(4, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+
   glUseProgram(m_visibilityPassProgram);
   glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
   glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+  glBindImageTexture(2, m_histColorTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(3, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(4, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
 
 }
 
@@ -489,14 +397,13 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Clear");
     // clear old hist
-    // glUseProgram(m_clearProgram);
-    // auto numArrayLayersLoc = glGetUniformLocation(m_clearProgram, "histSize");
-    // glUniform1i(numArrayLayersLoc, m_histSize);
-    // glBindVertexArray(m_quadVao);
-    // glDrawArrays(GL_TRIANGLES, 0, 6);
-    // glPopDebugGroup();
     glClearTexSubImage(m_histTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_UNSIGNED_INT, 0);
     glClearTexSubImage(m_probabilityTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_FLOAT, 0);
+    glClearTexSubImage(m_histDepthTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_FLOAT, 0);
+    glClearTexSubImage(m_histColorTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RGBA, GL_HALF_FLOAT, 0);
+    glClearTexSubImage(m_histNormalTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RGBA, GL_HALF_FLOAT, 0);
+    glPopDebugGroup();
+
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Compute");
     glBindFramebuffer(GL_FRAMEBUFFER, m_histCounterFbo);
     glUseProgram(m_histPassProgram);
@@ -531,8 +438,10 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
   // Visibility pass
   glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Visibility Pass");
   {
-    glBindFramebuffer(GL_FRAMEBUFFER, m_histInfoFbo);
-    glClear(GL_COLOR_BUFFER_BIT);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_CULL_FACE);
+
     glUseProgram(m_visibilityPassProgram);
     auto modelviewLoc = glGetUniformLocation(m_visibilityPassProgram, "modelview");
     glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
@@ -550,79 +459,24 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
     glUniform1i(histSizeLoc, m_histSize);
     auto useProbabilityLoc = glGetUniformLocation(m_visibilityPassProgram, "useProbability");
     glUniform1i(useProbabilityLoc, (int)g_useProbability);
+    auto colormapLoc = glGetUniformLocation(m_visibilityPassProgram, "colormapCurvature");
+    glUniform1i(colormapLoc, g_colorcodeCurvature);
+    auto showNormalLoc = glGetUniformLocation(m_visibilityPassProgram, "showNormals");
+    glUniform1i(showNormalLoc, g_showNormals);
+    auto focalLoc = glGetUniformLocation(m_visibilityPassProgram, "focal");
+    glm::vec2 focal = glm::vec2(FX, FY);
+    glUniform2fv(focalLoc, 1, glm::value_ptr(focal));
+    auto centerLoc = glGetUniformLocation(m_visibilityPassProgram, "c");
+    glm::vec2 center = glm::vec2(CX, CY);
+    glUniform2fv(centerLoc, 1, glm::value_ptr(center));
+    auto lightLoc = glGetUniformLocation(m_visibilityPassProgram, "lightPos");
+    auto L = modelview * glm::vec4(lightPos, 1.0);
+    glUniform3fv(lightLoc, 1, glm::value_ptr(L));
+    
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_zMinMaxTexture);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, m_histCounterTexture);
-
-    glBindVertexArray(m_quadVao);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-  }
-  glPopDebugGroup();
-
-  // Accumulation Pass
-  glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Accumulation Pass");
-  {
-    glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
-    glClear(GL_COLOR_BUFFER_BIT);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glEnable(GL_BLEND);
-    glBlendEquationSeparate(GL_FUNC_ADD, GL_MIN);
-    glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
-    GLenum drawBuffers[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
-    glDrawBuffers(4, drawBuffers);
-    glUseProgram(m_program);
-    auto edgeRemovalLoc = glGetUniformLocation(m_program, "edgeRemoval");
-    glUniform1i(edgeRemovalLoc, g_edgeRemoval);
-    auto edgeThresholdLoc = glGetUniformLocation(m_program, "edgeThreshold");
-    glUniform1f(edgeThresholdLoc, g_edgeThreshold);
-    auto binInfoTexture = glGetUniformLocation(m_program, "histInfoTexture");
-    glUniform1i(binInfoTexture, 0);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, m_histInfoTexture);
-    glBindVertexArray(m_vao);
-    glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
-    glDisable(GL_BLEND);
-  }
-  glPopDebugGroup();
-
-  // Normalization pass
-  glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Normalization Pass");
-  {
-    glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_CULL_FACE);
-
-    glUseProgram(m_finalPassProgram);
-    auto colorLoc = glGetUniformLocation(m_finalPassProgram, "colorAccTexture");
-    glUniform1i(colorLoc, 0);
-    auto depthLoc = glGetUniformLocation(m_finalPassProgram, "depthAccTexture");
-    glUniform1i(depthLoc, 1);
-    auto counterLoc = glGetUniformLocation(m_finalPassProgram, "counterTexture");
-    glUniform1i(counterLoc, 2);
-    auto normalLoc = glGetUniformLocation(m_finalPassProgram, "normalTexture");
-    glUniform1i(normalLoc, 3);
-    auto colormapLoc = glGetUniformLocation(m_finalPassProgram, "colormapCurvature");
-    glUniform1i(colormapLoc, g_colorcodeCurvature);
-    auto showNormalLoc = glGetUniformLocation(m_finalPassProgram, "showNormals");
-    glUniform1i(showNormalLoc, g_showNormals);
-    auto focalLoc = glGetUniformLocation(m_finalPassProgram, "focal");
-    glm::vec2 focal = glm::vec2(FX, FY);
-    glUniform2fv(focalLoc, 1, glm::value_ptr(focal));
-    auto centerLoc = glGetUniformLocation(m_finalPassProgram, "c");
-    glm::vec2 center = glm::vec2(CX, CY);
-    glUniform2fv(centerLoc, 1, glm::value_ptr(center));
-    auto lightLoc = glGetUniformLocation(m_finalPassProgram, "lightPos");
-    auto L = modelview * glm::vec4(lightPos, 1.0);
-    glUniform3fv(lightLoc, 1, glm::value_ptr(L));
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, m_depthAccTexture);
-    glActiveTexture(GL_TEXTURE2);
-    glBindTexture(GL_TEXTURE_2D, m_counterTexture);
-    glActiveTexture(GL_TEXTURE3);
-    glBindTexture(GL_TEXTURE_2D, m_normalTexture);
 
     glBindVertexArray(m_quadVao);
     glDrawArrays(GL_TRIANGLES, 0, 6);
