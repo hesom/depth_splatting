@@ -8,6 +8,8 @@ private:
 
     GLuint m_zMinMaxTexture;
     GLuint m_minmaxFbo;
+    GLuint m_binIdxFbo;
+    GLuint m_binIdxTexture;
     GLuint m_histTexture;
     GLuint m_probabilityTexture;
     GLuint m_histColorTexture;

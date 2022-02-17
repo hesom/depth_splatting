@@ -3,6 +3,9 @@
 #extension GL_NV_shader_atomic_float : require
 #extension GL_NV_shader_atomic_fp16_vector : require
 #extension GL_NV_gpu_shader5: require
+#extension GL_ARB_fragment_shader_interlock : require
+
+// layout(pixel_interlock_unordered) in;
 smooth in vec4 vPos;
 
 in VertexData {
@@ -31,8 +34,10 @@ uniform layout(binding = 4, r32f) restrict image2DArray depthTexture;
 
 uniform int numArrayLayers;
 uniform float dz;
+uniform float histThreshold;
+uniform int useProbability;
 
-layout(location = 0) out vec4 color;
+layout(location = 0) out vec3 color;
 
 float gauss(float x /* in [0,1] */)
 {
@@ -69,18 +74,32 @@ void main() {
     float weight = wendland(dist, inData.R);
     clamp(weight, 0.0, 1.0);
 
-    // packed and without weight multiplied
     vec4 fragColor = weight * vec4(inData.vColor, 1.0f);
     vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
     float d = z;
 
-    imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
-    imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
+    // beginInvocationInterlockARB();
+    uint prevCount = imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
+    float prevProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
+    // uint prevCount2 = imageAtomicAdd(histTexture, ivec3(coords, binIdx+1), 1);
+    // float prevProbability2 = imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx+1), weight);
 
     imageAtomicAdd(colorTexture, ivec3(coords, binIdx), f16vec4(fragColor));
     imageAtomicAdd(normalTexture, ivec3(coords, binIdx), f16vec4(fragNormal));
+    // imageAtomicAdd(colorTexture, ivec3(coords, binIdx+1), f16vec4(fragColor));
+    // imageAtomicAdd(normalTexture, ivec3(coords, binIdx+1), f16vec4(fragNormal));
 
     imageAtomicAdd(depthTexture, ivec3(coords, binIdx), d);
+    // imageAtomicAdd(depthTexture, ivec3(coords, binIdx+1), d);
 
-    color = vec4(1.0f);
+    if(weight > 0 && prevCount > 1 && (((prevProbability+weight) >= histThreshold) || useProbability == 0)){
+      color = vec3(binIdx, -binIdx, -1.0); // first component: closest good bin, second component max bin with stuff inside, third component: marker
+    }
+    // else if(weight > 0 && prevCount2 > 0  && (((prevProbability2+weight) >= 1.5*histThreshold) || useProbability == 0)){
+    //   color = vec3(binIdx+1, -(binIdx+1), -1.0);
+    // }
+    else{
+      color = vec3(9999999.0, -binIdx, -1.0); // max float value
+    }
+    // endInvocationInterlockARB();
 }
