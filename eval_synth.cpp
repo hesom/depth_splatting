@@ -63,7 +63,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/Synthetic");
+const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/Synthetic_no_noise");
 const std::string EXPERIMENT_NAME = "synth2";
 
 const float CURVATURE_VIS_STEP = 0.01;
@@ -383,7 +383,7 @@ int main(int argc, char **argv) {
     // clang format off
     const auto coordinateTransform =
         glm::mat4(
-            {1.0f, 0.0f, 0.0f, 0.0f,
+            {-1.0f, 0.0f, 0.0f, 0.0f,
              0.0f, 1.0f, 0.0f, 0.0f,
              0.0f, 0.0f, -1.0f, 0.0f,
              0.0f, 0.0f, 0.0f, 1.0f});
