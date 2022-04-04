@@ -2,8 +2,8 @@
 
 smooth in vec2 TexCoords;   // not needed, probably optimized out
 
-layout(location=0) uniform sampler2D zMinMaxTexture;
-uniform layout(binding = 0, r32ui) uimage2DArray histTexture;
+layout(location=0) uniform sampler2D binIdxTexture;
+uniform layout(binding = 0, r32ui) restrict uimage2DArray histTexture;
 uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
 uniform layout(binding = 2, rgba16f) restrict image2DArray colorTexture;
 uniform layout(binding = 3, rgba16f) restrict image2DArray normalTexture;
@@ -27,17 +27,11 @@ layout(location=0) out vec4 FragColor;
 void main() {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
-    vec2 zMinMax = texelFetch(zMinMaxTexture, coords, 0).xy;
-
-    const float zMin = -zMinMax.r;
-    const float zMax = zMinMax.g;
+    ivec3 binIdxData = ivec3(texelFetch(binIdxTexture, coords, 0).xyz);
+    int binIdx = binIdxData.x;
+    int furthestOccupiedBinIndex = -binIdxData.y;
+    bool anyPoints = binIdxData.z != 0;
     
-    float currBinCenter = zMin - 0.5*dz;
-    float closestGoodBin = currBinCenter;
-    bool found = false;
-    bool anyPoints = false;
-    int furthestOccupiedBinIndex = 0;
-
     vec4 closestGoodColor = vec4(0.0f);
     vec4 closestGoodNormal = vec4(0.0f);
     float closestGoodDepth = 0.0f;
@@ -46,41 +40,52 @@ void main() {
     vec4 furthestOccupiedNormal = vec4(0.0f);
     float furthestOccupiedDepth = 0.0f;
 
-    // this traverses the histogram from near fragments to far fragments
-    for(int i = 0; i < histSize-1; i++){
-        uint num_fragments = imageLoad(histTexture, ivec3(coords, i)).r + imageLoad(histTexture, ivec3(coords, i+1)).r;
-        float probability = imageLoad(probabilityTexture, ivec3(coords, i)).r + imageLoad(probabilityTexture, ivec3(coords, i+1)).r;
-        anyPoints = num_fragments > 0;
-
-        if(num_fragments > 1){
-            furthestOccupiedBinIndex = i;
-        }
-
-        if(!found && (num_fragments > 1 && (probability >= histThreshold || useProbability == 0))){
-            found = true;
-            closestGoodBin = currBinCenter;
-            closestGoodDepth = (imageLoad(depthTexture, ivec3(coords, i)).r + imageLoad(depthTexture, ivec3(coords, i+1)).r) / probability;
-            closestGoodColor = (imageLoad(colorTexture, ivec3(coords, i)).rgba + imageLoad(colorTexture, ivec3(coords, i+1)).rgba) / probability;
-            closestGoodNormal = (imageLoad(normalTexture, ivec3(coords, i)).rgba + imageLoad(normalTexture, ivec3(coords, i+1)).rgba) / probability;
-            break;
-        }
+    bool found = false;
+    if(binIdx < histSize && anyPoints){
+        found = true;
     }
 
+    float probability = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r + imageLoad(probabilityTexture, ivec3(coords, binIdx+1)).r;
+    closestGoodDepth = (imageLoad(depthTexture, ivec3(coords, binIdx)).r + imageLoad(depthTexture, ivec3(coords, binIdx+1)).r);
+    closestGoodColor = (imageLoad(colorTexture, ivec3(coords, binIdx)).rgba + imageLoad(colorTexture, ivec3(coords, binIdx+1)).rgba);
+    closestGoodNormal = (imageLoad(normalTexture, ivec3(coords, binIdx)).rgba + imageLoad(normalTexture, ivec3(coords, binIdx+1)).rgba);
+
+    if(binIdx > 0){
+        probability += imageLoad(probabilityTexture, ivec3(coords, binIdx-1)).r;
+        closestGoodDepth += imageLoad(depthTexture, ivec3(coords, binIdx-1)).r;
+        closestGoodColor += imageLoad(colorTexture, ivec3(coords, binIdx-1)).rgba;
+        closestGoodNormal += imageLoad(normalTexture, ivec3(coords, binIdx-1)).rgba;
+    }
+
+    closestGoodDepth /= probability;
+    closestGoodColor /= probability;
+    closestGoodNormal /= probability;
+
+    float furthestProbability = imageLoad(probabilityTexture, ivec3(coords, furthestOccupiedBinIndex)).r;
     furthestOccupiedDepth = imageLoad(depthTexture, ivec3(coords, furthestOccupiedBinIndex)).r;
     furthestOccupiedColor = imageLoad(colorTexture, ivec3(coords, furthestOccupiedBinIndex)).rgba;
     furthestOccupiedNormal = imageLoad(normalTexture, ivec3(coords, furthestOccupiedBinIndex)).rgba;
+
+    furthestOccupiedDepth /= furthestProbability;
+    furthestOccupiedColor /= furthestProbability;
+    furthestOccupiedNormal /= furthestProbability;
+
     vec4 color = vec4(0);
     vec3 normal = vec3(0);
     float d = 0;
+
     if(!found && anyPoints){
         color = furthestOccupiedColor;
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;
-    }else if(!found){
+    }
+    else if(!found){
         color = vec4(0);
         normal = vec3(0);
         d = 0;
-    }else{
+        discard;
+    }
+    else{
         color = closestGoodColor;
         normal = closestGoodNormal.xyz;
         d = closestGoodDepth;

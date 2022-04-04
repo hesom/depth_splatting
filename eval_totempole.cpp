@@ -66,7 +66,7 @@ const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/Scene3D/totem
 const std::string EXPERIMENT_NAME = "totempole";
 
 const float CURVATURE_VIS_STEP = 0.01;
-const float DZ_STEP = 0.0005;
+const float DZ_STEP = 0.01;
 
 bool showDiffImage = false;
 bool switchMethod = false;

@@ -3,6 +3,7 @@
 #extension GL_NV_shader_atomic_float : require
 #extension GL_NV_shader_atomic_fp16_vector : require
 #extension GL_NV_gpu_shader5: require
+
 smooth in vec4 vPos;
 
 in VertexData {
@@ -31,13 +32,15 @@ uniform layout(binding = 4, r32f) restrict image2DArray depthTexture;
 
 uniform int numArrayLayers;
 uniform float dz;
+uniform float histThreshold;
+uniform int useProbability;
 
-layout(location = 0) out vec4 color;
+layout(location = 0) out vec3 color;
 
 float gauss(float x /* in [0,1] */)
 {
     const float pi = 3.14159265358979323846;
-    const float sigma =  1.0/(4.0*inData.R); // chosen so that there is almost no visible cutoff
+    const float sigma =  inData.R/4.0; // chosen so that there is almost no visible cutoff
     return exp(- x * x / (2.0 * sigma * sigma)) / (sigma * sqrt(2.0 * pi));
 }
 
@@ -59,38 +62,30 @@ void main() {
     vec2 zMinMax = texelFetch(zMinMaxTexture, coords, 0).xy;
     float zMin = -zMinMax.x;
     float zMax = zMinMax.y;
-    // float dz = (zMax - zMin) / float(numArrayLayers);
 
     float z = -inData.vPos.z;
     // compute correct bin
     int binIdx = int(clamp((z - zMin) / dz, 0, numArrayLayers));
 
-    vec3 dir = normalize(inData.vPos.xyz);
-    vec3 V = vec3(dir.x, dir.y, 0.0);
-    V = vec3(0);
-    vec3 P = inData.viewCenter;
-    mat3 sigma = inData.sigma;
-    float s = -(dot(V - P, sigma*dir) / (dot(dir, sigma*dir)));
-    vec3 P_s = V + s*dir;
-
-    vec3 s_dir = normalize(inData.viewCenter - P_s);
-    float max_val = mahal(s_dir, sigma);
-    float dist = mahal(inData.viewCenter- P_s, sigma);
-    float weight = wendland(dist, max_val * max_val);
+    float dist = length(inData.viewCenter - inData.vPos.xyz);
+    float weight = wendland(dist, inData.R);
     clamp(weight, 0.0, 1.0);
 
-    // packed and without weight multiplied
     vec4 fragColor = weight * vec4(inData.vColor, 1.0f);
     vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
-    float d = -weight * P_s.z;
+    float d = weight*z;
 
-    imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
-    imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
+    uint prevCount = imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
+    float prevProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
 
     imageAtomicAdd(colorTexture, ivec3(coords, binIdx), f16vec4(fragColor));
     imageAtomicAdd(normalTexture, ivec3(coords, binIdx), f16vec4(fragNormal));
 
     imageAtomicAdd(depthTexture, ivec3(coords, binIdx), d);
 
-    color = vec4(1.0f);
+    if(weight > 0 && prevCount > 1 && (((prevProbability+weight) >= histThreshold) || useProbability == 0)){
+      color = vec3(binIdx, -binIdx, -1.0); // first component: closest good bin, second component max bin with stuff inside, third component: marker
+    }else{
+      color = vec3(9999999.0, -binIdx, -1.0); // max float value
+    }
 }
