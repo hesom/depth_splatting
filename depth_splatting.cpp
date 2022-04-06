@@ -38,6 +38,8 @@
 
 #include "framebufferdiff.h"
 
+#include "frustum.h"
+
 // constants
 
 int WIDTH = 640;
@@ -357,30 +359,10 @@ int main(int argc, char **argv) {
     auto rotation = glm::toMat4(glm::quat(0.0799f, 0.7608f, 0.1128f, -0.6342f));
 
     auto cam = translation * rotation;
-    //auto points = sim.getPointsFromDepthFile("./models/test.png",
-    //                                         coordinateTransform * glm::inverse(cam), intrinsics);
-    //pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
-    // // 1.0958 1.5543 -0.2509 0.6998 0.2427 -0.6692 0.0601
-    // translation = glm::translate(glm::vec3(1.0958f, 1.5543f, -0.2509f));
-    // rotation = glm::toMat4(glm::quat(0.0601f, 0.6998f, 0.2427f, -0.6692f));
-    // cam = translation * rotation;
-
-    // auto points2 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915311.968736.png",
-    //                                           coordinateTransform * glm::inverse(cam), intrinsics);
-
-    // // 0.5729 1.1660 -1.5191 -0.1616 -0.1823 0.9629 -0.1157
-    // translation = glm::translate(glm::vec3(0.5729f, 1.1660f, -1.5191));
-    // rotation = glm::toMat4(glm::quat(-0.1157f, -0.1616f, -0.1823f, 0.9629f));
-    // cam = translation * rotation;
-    // auto points3 = sim.getPointsFromDepthFile("./models/D1_raw/depth/1432915326.368745.png",
-    //                                           coordinateTransform * glm::inverse(cam), intrinsics);
-
-    // points.insert(points.end(), std::make_move_iterator(points3.begin()), std::make_move_iterator(points3.end()));
-    // pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
-    // std::cout << pcl->size() << std::endl;
 
     int numSnapShots = 0;
     Camera snapShotPos = Camera(camera);
+    std::vector<std::shared_ptr<Frustum>> frustums;
 
     double lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window)) {
@@ -465,6 +447,9 @@ int main(int argc, char **argv) {
         if (numSnapShots == 0) {
           snapShotPos = Camera(camera);
         }
+
+        auto frustum = std::make_shared<Frustum>(projection, view);
+        frustums.push_back(frustum);
         numSnapShots++;
         takeSnapShot = false;
       }
@@ -479,6 +464,8 @@ int main(int argc, char **argv) {
         if (csvResult.is_open()) {
           csvResult << "Method,Frame,MAE,RMSE\n";
         }
+
+        frustums.clear();
         resetNextFrame = false;
         firstsnapShot = false;
       }
@@ -535,6 +522,10 @@ int main(int argc, char **argv) {
         } else {
           pcl->render(view, projection);
         }
+      }
+
+      for(const auto& frustum : frustums){
+        frustum->render(view, projection);
       }
 
       if (saveToFile) {

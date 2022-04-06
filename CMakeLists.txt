@@ -67,6 +67,8 @@ stringify_shaders(
     diff.frag
     tangentframe.geom
     texture.frag
+    frustum.vert
+    frustum.frag
 )
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
@@ -97,6 +99,8 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/diff.frag.h
     ${GENERATED_HEADER_DIR}/tangentframe.geom.h
     ${GENERATED_HEADER_DIR}/texture.frag.h
+    ${GENERATED_HEADER_DIR}/frustum.vert.h
+    ${GENERATED_HEADER_DIR}/frustum.frag.h
 )
 
 macro(add_eval_script arg)
