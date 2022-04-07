@@ -38,6 +38,8 @@
 
 #include "framebufferdiff.h"
 
+#include "frustum.h"
+
 // constants
 
 float DOWNSAMPLE_FACTOR = 1.5f;
@@ -369,8 +371,38 @@ int main(int argc, char **argv) {
              0.0f, -1.0f, 0.0f, 0.0f,
              0.0f, 0.0f, 1.0f, 0.0f,
              0.0f, 0.0f, 0.0f, 1.0f});
-
+    const auto Q =
+        glm::mat4(
+            {1.0f, 0.0f, 0.0f, 0.0f,
+             0.0f, -1.0f, 0.0f, 0.0f,
+             0.0f, 0.0f, -1.0f, 0.0f,
+             0.0f, 0.0f, 0.0f, 1.0f});
+    const auto flipCoords = glm::scale(glm::vec3(-1.0f, 1.0f, -1.0f));
     // clang format on
+
+    std::vector<std::shared_ptr<Frustum>> frustums;
+    glm::mat4 m(0.0f);
+    m[0][0] = 2.0f * FX / WIDTH;
+    m[0][1] = 0.0f;
+    m[0][2] = 0.0f;
+    m[0][3] = 0.0f;
+
+    m[1][0] = 0.0f;
+    m[1][1] = 2.0f * FY / HEIGHT;
+    m[1][2] = 0.0f;
+    m[1][3] = 0.0f;
+
+    m[2][0] = 1.0f - 2.0f * CX / WIDTH;
+    m[2][1] = 2.0f * CY / HEIGHT - 1.0f;
+    m[2][2] = (FAR + NEAR) / (NEAR - FAR);
+    m[2][3] = -1.0f;
+
+    m[3][0] = 0.0f;
+    m[3][1] = 0.0f;
+    m[3][2] = 2.0f * FAR * NEAR / (NEAR - FAR);
+    m[3][3] = 0.0f;
+
+    const auto projection = m;
     for(int idx : key_frame_indices){
 
       auto extrinsics = cameraPoses.at(idx);
@@ -382,6 +414,10 @@ int main(int argc, char **argv) {
       auto points_frame = sim.getPointsAndColorFromFile(depth_path, rgb_path, extrinsics, intrinsics, 1000.0f);
       points.insert(points.end(), std::make_move_iterator(points_frame.begin()),
                     std::make_move_iterator(points_frame.end()));
+
+      auto view = Q * glm::inverse(glm::inverse(cameraPoses.at(0)) * cameraPoses.at(idx)) * Q * flipCoords;
+      auto frustum = std::make_shared<Frustum>(projection, view); 
+      frustums.push_back(frustum);
     }
 
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
@@ -393,28 +429,7 @@ int main(int argc, char **argv) {
     double lastFrame = 0.0f;
     while (!glfwWindowShouldClose(window)) {
       // const auto projection = glm::perspective(glm::radians(60.0f), (float)WIDTH / (float)HEIGHT, NEAR, FAR);
-      glm::mat4 m(0.0f);
-      m[0][0] = 2.0f * FX / WIDTH;
-      m[0][1] = 0.0f;
-      m[0][2] = 0.0f;
-      m[0][3] = 0.0f;
-
-      m[1][0] = 0.0f;
-      m[1][1] = 2.0f * FY / HEIGHT;
-      m[1][2] = 0.0f;
-      m[1][3] = 0.0f;
-
-      m[2][0] = 1.0f - 2.0f * CX / WIDTH;
-      m[2][1] = 2.0f * CY / HEIGHT - 1.0f;
-      m[2][2] = (FAR + NEAR) / (NEAR - FAR);
-      m[2][3] = -1.0f;
-
-      m[3][0] = 0.0f;
-      m[3][1] = 0.0f;
-      m[3][2] = 2.0f * FAR * NEAR / (NEAR - FAR);
-      m[3][3] = 0.0f;
-
-      const auto projection = m;
+      
 
       const auto view = camera.GetViewMatrix();
       double currentFrame = glfwGetTime();
@@ -474,6 +489,10 @@ int main(int argc, char **argv) {
         }else {
             pcl->render(view, projection);
         }
+      }
+
+      for(const auto& frustum : frustums){
+        frustum->render(view, projection);
       }
 
       if(saveToFile){
