@@ -600,7 +600,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
 }
 
 std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depthPath, const std::string &colorPath, const glm::mat4 &extrinsics,
-                                                     const glm::mat3 &intrinsics, float scale, const glm::vec3 &flatcolor, float offset) {
+                                                     const glm::mat3 &intrinsics, float scale, const glm::vec3 &flatcolor, float offset, float depth_cutoff) {
 #pragma omp declare reduction (merge : std::vector<std::pair<Point, Point>> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge2 : std::vector<Point> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
 #pragma omp declare reduction (merge3 : std::vector<glm::vec3> : omp_out.insert(omp_out.end(), omp_in.begin(), omp_in.end()))
@@ -651,6 +651,8 @@ std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depth
       const float x = w - static_cast<float>(j) + 0.5f;
       const float y = h - static_cast<float>(i) + 0.5f;
       const float d = depthImg[i * w + j];
+
+      if(d >  depth_cutoff) continue;
 
       glm::vec3 p;
       p.z = d;
@@ -783,8 +785,8 @@ std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depth
           n = -n;
         }
 
-        if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 75.0f)
-          continue;
+        // if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 89.0f)
+        //   continue;
 
         // if (glm::degrees(abs(glm::acos(glm::dot(-glm::normalize(v11), n)))) > 70.0f)
         //   continue;

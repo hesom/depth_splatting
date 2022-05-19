@@ -50,6 +50,7 @@ void main() {
     vec3 p;
     p.z = d;
     p.xy = (d*(coords - c)) / focal;
+    p.z = -p.z;
     normal /= counter;
     normal = normalize(normal);
 

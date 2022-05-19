@@ -42,7 +42,7 @@
 
 // constants
 
-float DOWNSAMPLE_FACTOR = 1.5f;
+float DOWNSAMPLE_FACTOR = 2.0f;
 
 
 float FX_INP = 256.0;
@@ -64,7 +64,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/Synthetic_no_noise");
+const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/SyntheticV2");
 const std::string EXPERIMENT_NAME = "synth2";
 
 const float CURVATURE_VIS_STEP = 0.01;
@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
 
-  g_histDz = 0.02f;
+  g_histDz = 0.01f;
   g_histThreshold = 1.0f;
 
   std::cout << fs::current_path() << std::endl;
@@ -430,7 +430,7 @@ int main(int argc, char **argv) {
 
       extrinsics = coordinateTransform * glm::inverse(extrinsics) * coordinateTransform;
 
-      auto points_frame = sim.getPointsAndColorFromFile(depth_path, rgb_path, extrinsics, intrinsics, 1000.0f);
+      auto points_frame = sim.getPointsAndColorFromFile(depth_path, rgb_path, extrinsics, intrinsics, 1000.0f, glm::vec3(1.0), 0.0f, 1.0f);
       points.insert(points.end(), std::make_move_iterator(points_frame.begin()),
                     std::make_move_iterator(points_frame.end()));
 

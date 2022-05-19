@@ -50,7 +50,7 @@ FrameBufferDifferenceRenderer::FrameBufferDifferenceRenderer(int fbWidth, int fb
   const int numSamples = 1000;
   for (int i = 0; i < numSamples; i++) {
     auto color =
-        tinycolormap::GetColor(double(i) / double(numSamples), tinycolormap::ColormapType::Parula).ConvertToGLM();
+        tinycolormap::GetColor(double(i) / double(numSamples), tinycolormap::ColormapType::Viridis).ConvertToGLM();
     cmap.push_back(color.r);
     cmap.push_back(color.g);
     cmap.push_back(color.b);

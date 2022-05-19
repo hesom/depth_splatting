@@ -2,6 +2,8 @@
 
 smooth in vec2 TexCoords;   // not needed, probably optimized out
 
+layout(pixel_center_integer) in vec4 gl_FragCoord;
+
 layout(location=0) uniform sampler2D binIdxTexture;
 uniform layout(binding = 0, r32ui) restrict uimage2DArray histTexture;
 uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
@@ -75,6 +77,8 @@ void main() {
     float d = 0;
 
     if(!found && anyPoints){
+        // discard;
+        // return;
         color = furthestOccupiedColor;
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;
@@ -97,10 +101,11 @@ void main() {
         p.z = d;
         p.xy = (d*(coords - c)) / focal;
         normal = normalize(normal);
+        p.z = -p.z;
 
         vec3 lightDir = normalize(lightPos - p);
         if(dot(normal, lightDir) < 0){
-        normal = -normal;
+            normal = -normal;
         }
         float diff = max(dot(normal, lightDir), 0.0);
         vec3 diffuse = diff * lightColor;
@@ -109,8 +114,9 @@ void main() {
         vec3 reflectDir = reflect(-lightDir, normal);
         float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
         vec3 specular = 0.5 * spec * lightColor;
-        //FragColor = vec4((1.0 + normal) / 2.0, 1.0);
         FragColor = vec4(spec + diffuse, 1.0);
+        //FragColor = vec4(0.5 * (normal + 1), 1.0);
+        //FragColor = vec4(normalize(-p), 1.0);
     }else if(colormapCurvature != 0){
         FragColor = color;
     }else{

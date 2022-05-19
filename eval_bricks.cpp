@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
 
-  g_histDz = 0.01f;
+  g_histDz = 0.02f;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -251,7 +251,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  //glfwSwapInterval(0);
+  glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;

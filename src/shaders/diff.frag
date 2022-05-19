@@ -34,8 +34,8 @@ void main() {
     float comp = texture(compTex, TexCoords).r;
     nan = any(isnan(comp)) || any(isinf(comp));
     zero = (ref == 0 || comp == 0);
-    float dist = ref - comp;
-    mappedColor = texture(cmapTex, scale * (dist + 0.5*(2.0e-2)));
+    float dist = abs(ref - comp);
+    mappedColor = texture(cmapTex, scale * (dist)); // + 0.5*(2.0e-2)));
   }
 
   if (pos.x > 0.95) {
