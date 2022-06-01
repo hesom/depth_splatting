@@ -47,17 +47,22 @@ void main() {
         found = true;
     }
 
-    float probability = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r + imageLoad(probabilityTexture, ivec3(coords, binIdx+1)).r;
-    closestGoodDepth = (imageLoad(depthTexture, ivec3(coords, binIdx)).r + imageLoad(depthTexture, ivec3(coords, binIdx+1)).r);
-    closestGoodColor = (imageLoad(colorTexture, ivec3(coords, binIdx)).rgba + imageLoad(colorTexture, ivec3(coords, binIdx+1)).rgba);
-    closestGoodNormal = (imageLoad(normalTexture, ivec3(coords, binIdx)).rgba + imageLoad(normalTexture, ivec3(coords, binIdx+1)).rgba);
+    // float probability = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r + imageLoad(probabilityTexture, ivec3(coords, binIdx+1)).r;
+    // closestGoodDepth = (imageLoad(depthTexture, ivec3(coords, binIdx)).r + imageLoad(depthTexture, ivec3(coords, binIdx+1)).r);
+    // closestGoodColor = (imageLoad(colorTexture, ivec3(coords, binIdx)).rgba + imageLoad(colorTexture, ivec3(coords, binIdx+1)).rgba);
+    // closestGoodNormal = (imageLoad(normalTexture, ivec3(coords, binIdx)).rgba + imageLoad(normalTexture, ivec3(coords, binIdx+1)).rgba);
 
-    if(binIdx > 0){
-        probability += imageLoad(probabilityTexture, ivec3(coords, binIdx-1)).r;
-        closestGoodDepth += imageLoad(depthTexture, ivec3(coords, binIdx-1)).r;
-        closestGoodColor += imageLoad(colorTexture, ivec3(coords, binIdx-1)).rgba;
-        closestGoodNormal += imageLoad(normalTexture, ivec3(coords, binIdx-1)).rgba;
-    }
+    // if(binIdx > 0){
+    //     probability += imageLoad(probabilityTexture, ivec3(coords, binIdx-1)).r;
+    //     closestGoodDepth += imageLoad(depthTexture, ivec3(coords, binIdx-1)).r;
+    //     closestGoodColor += imageLoad(colorTexture, ivec3(coords, binIdx-1)).rgba;
+    //     closestGoodNormal += imageLoad(normalTexture, ivec3(coords, binIdx-1)).rgba;
+    // }
+
+    float probability = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r;
+    closestGoodDepth = imageLoad(depthTexture, ivec3(coords, binIdx)).r;
+    closestGoodColor = imageLoad(colorTexture, ivec3(coords, binIdx)).rgba;
+    closestGoodNormal = imageLoad(normalTexture, ivec3(coords, binIdx)).rgba;
 
     closestGoodDepth /= probability;
     closestGoodColor /= probability;
@@ -77,8 +82,8 @@ void main() {
     float d = 0;
 
     if(!found && anyPoints){
-        // discard;
-        // return;
+        discard;
+        return;
         color = furthestOccupiedColor;
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;

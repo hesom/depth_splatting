@@ -1,0 +1,99 @@
+#version 450 core
+
+#extension GL_NV_shader_atomic_float : require
+#extension GL_NV_shader_atomic_fp16_vector : require
+#extension GL_NV_gpu_shader5: require
+
+smooth in vec4 vPos;
+
+in VertexData {
+  vec3 vColor;
+  vec4 vPos;
+  vec3 vNormal;
+  flat vec3 viewCenter;
+  flat float R;
+  flat vec2 vCurvature;
+  flat vec3 vE1;
+  flat mat3 sigma;
+  flat float gradIntensity;
+  flat float gradSlope;
+  flat float minUncertainty;
+  flat float maxUncertainty;
+  flat vec4 cameraPos;
+}
+inData;
+
+layout(location = 0) uniform sampler2D zMinMaxTexture;
+uniform layout(binding = 0, r32ui) restrict uimage2DArray histTexture;
+uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
+uniform layout(binding = 2, rgba16f) restrict image2DArray colorTexture;
+uniform layout(binding = 3, rgba16f) restrict image2DArray normalTexture;
+uniform layout(binding = 4, r32f) restrict image2DArray depthTexture;
+uniform layout(binding = 5, r32ui) restrict uimage2DArray hashTableTexture;
+
+uniform int numArrayLayers;
+uniform float dz;
+uniform float histThreshold;
+uniform int useProbability;
+
+layout(location = 0) out vec3 color;
+
+float gauss(float x /* in [0,1] */)
+{
+    const float pi = 3.14159265358979323846;
+    const float sigma =  inData.R/4.0; // chosen so that there is almost no visible cutoff
+    return exp(- x * x / (2.0 * sigma * sigma)) / (sigma * sqrt(2.0 * pi));
+}
+
+uint hash(uint z){
+  uint p = 73856093;
+  return (z*p) % uint(numArrayLayers);
+}
+
+float wendland(float x, float max_val){
+  // float xx = x / (inData.maxUncertainty);
+  float xx = x / max_val;
+  xx = min(1.0, xx);
+  return pow(1.0 - xx, 4)*(4*xx + 1);
+}
+
+float mahal(vec3 x, mat3 sigma)
+{
+  return sqrt(dot(x, sigma * x));
+}
+
+void main() {
+    ivec2 coords = ivec2(gl_FragCoord.xy);
+
+    vec2 zMinMax = texelFetch(zMinMaxTexture, coords, 0).xy;
+    float zMin = -zMinMax.x;
+    float zMax = zMinMax.y;
+
+    float z = -inData.vPos.z;
+    // compute correct bin
+    int z_binned = int((z - zMin) / dz);
+    
+    uint binIdx = hash(z_binned + 1);
+
+    float dist = length(inData.viewCenter - inData.vPos.xyz);
+    float weight = wendland(dist, inData.R);
+    clamp(weight, 0.0, 1.0);
+
+    vec4 fragColor = weight * vec4(inData.vColor, 1.0f);
+    vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
+    float d = weight*z;
+
+    uint prevCount = imageAtomicAdd(histTexture, ivec3(coords, binIdx), 1);
+    float prevProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, binIdx), weight);
+
+    imageAtomicAdd(colorTexture, ivec3(coords, binIdx), f16vec4(fragColor));
+    imageAtomicAdd(normalTexture, ivec3(coords, binIdx), f16vec4(fragNormal));
+
+    imageAtomicAdd(depthTexture, ivec3(coords, binIdx), d);
+
+    if(weight > 0 /*&& prevCount != 0*/ && (((prevProbability+weight) >= histThreshold) || useProbability == 0)){
+      color = vec3(z_binned, -z_binned, -1.0); // first component: closest good bin, second component max bin with stuff inside, third component: marker
+    }else{
+      color = vec3(9999999.0, -z_binned, -1.0); // max float value
+    }
+}

@@ -42,14 +42,19 @@ stringify_shaders(
     splat.vert
     splat.frag
     splat_hist.vert
+    splat_hash.vert
     acc.vert
     acc.frag
     splat_anisotropic.vert
     splatcount_anisotropic.frag
     splatcount_hist.frag
+    splatcount_hash.frag
     histogram_pass.vert
     histogram_pass.frag
+    hash_pass.vert
+    hash_pass.frag
     hist_visibility.frag
+    hash_visibility.frag
     minmax_pass.frag
     minmax_pass.vert
     visibility.vert
@@ -61,6 +66,7 @@ stringify_shaders(
     copy.frag
     clearacctexture.frag
     clearhist.frag
+    clearhash.frag
     finalacc.frag
     mesh.vert
     mesh.frag
@@ -73,19 +79,24 @@ stringify_shaders(
 set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/splat.vert.h
     ${GENERATED_HEADER_DIR}/splat_hist.vert.h
+    ${GENERATED_HEADER_DIR}/splat_hash.vert.h
     ${GENERATED_HEADER_DIR}/splat.frag.h
     ${GENERATED_HEADER_DIR}/acc.vert.h
     ${GENERATED_HEADER_DIR}/acc.frag.h
     ${GENERATED_HEADER_DIR}/splat_anisotropic.vert.h
     ${GENERATED_HEADER_DIR}/splatcount_anisotropic.frag.h
     ${GENERATED_HEADER_DIR}/splatcount_hist.frag.h
+    ${GENERATED_HEADER_DIR}/splatcount_hash.frag.h
     ${GENERATED_HEADER_DIR}/visibility.vert.h
     ${GENERATED_HEADER_DIR}/visibility.frag.h
     ${GENERATED_HEADER_DIR}/fullscreenquad.vert.h
     ${GENERATED_HEADER_DIR}/final.frag.h
     ${GENERATED_HEADER_DIR}/histogram_pass.frag.h
+    ${GENERATED_HEADER_DIR}/hash_pass.frag.h
+    ${GENERATED_HEADER_DIR}/hash_pass.vert.h
     ${GENERATED_HEADER_DIR}/histogram_pass.vert.h
     ${GENERATED_HEADER_DIR}/hist_visibility.frag.h
+    ${GENERATED_HEADER_DIR}/hash_visibility.frag.h
     ${GENERATED_HEADER_DIR}/minmax_pass.vert.h
     ${GENERATED_HEADER_DIR}/minmax_pass.frag.h
     ${GENERATED_HEADER_DIR}/splatcount.frag.h
@@ -93,6 +104,7 @@ set(GENERATED_HEADERS
     ${GENERATED_HEADER_DIR}/copy.frag.h
     ${GENERATED_HEADER_DIR}/clearacctexture.frag.h
     ${GENERATED_HEADER_DIR}/clearhist.frag.h
+    ${GENERATED_HEADER_DIR}/clearhash.frag.h
     ${GENERATED_HEADER_DIR}/finalacc.frag.h
     ${GENERATED_HEADER_DIR}/mesh.vert.h
     ${GENERATED_HEADER_DIR}/mesh.frag.h

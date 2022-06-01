@@ -83,7 +83,7 @@ void main() {
 
     imageAtomicAdd(depthTexture, ivec3(coords, binIdx), d);
 
-    if(weight > 0 && prevCount > 1 && (((prevProbability+weight) >= histThreshold) || useProbability == 0)){
+    if(weight > 0 /*&& prevCount != 0*/ && (((prevProbability+weight) >= histThreshold) || useProbability == 0)){
       color = vec3(binIdx, -binIdx, -1.0); // first component: closest good bin, second component max bin with stuff inside, third component: marker
     }else{
       color = vec3(9999999.0, -binIdx, -1.0); // max float value
