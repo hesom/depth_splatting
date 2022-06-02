@@ -5,19 +5,17 @@ smooth in vec2 TexCoords;   // not needed, probably optimized out
 layout(pixel_center_integer) in vec4 gl_FragCoord;
 
 layout(location=0) uniform sampler2D binIdxTexture;
-uniform layout(binding = 0, r32ui) restrict uimage2DArray histTexture;
-uniform layout(binding = 1, r32f) restrict image2DArray probabilityTexture;
-uniform layout(binding = 2, rgba16f) restrict image2DArray colorTexture;
-uniform layout(binding = 3, rgba16f) restrict image2DArray normalTexture;
-uniform layout(binding = 4, r32f) restrict image2DArray depthTexture;
-uniform layout(binding = 5, r32ui) restrict uimage2DArray hashTableTexture;
+uniform layout(binding = 0, r32f) restrict image2DArray probabilityTexture;
+uniform layout(binding = 1, rgba16f) restrict image2DArray colorTexture;
+uniform layout(binding = 2, rgba16f) restrict image2DArray normalTexture;
+uniform layout(binding = 3, r32f) restrict image2DArray depthTexture;
+uniform layout(binding = 4, r32ui) restrict readonly uimage2DArray hashTableTexture;
 
-uniform int histSize;
 uniform float dz;
 uniform float histThreshold;
 uniform int useProbability;
 
-uniform int numArrayLayers;
+uniform uint hashBits;
 uniform vec3 lightPos;
 uniform int showNormals;
 uniform int colormapCurvature;
@@ -29,16 +27,30 @@ const vec3 lightColor = vec3(0.5f);
 layout(location=0) out vec4 FragColor;
 
 uint hash(uint z){
-  uint p = 73856093;
-  return (z*p) % uint(numArrayLayers);
+  uint p = 2654435769;
+  return (z*p) >> (32 - hashBits);
 }
 
 void main() {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
     ivec3 binIdxData = ivec3(texelFetch(binIdxTexture, coords, 0).xyz);
-    uint binIdx = hash(binIdxData.x + 1);
-    uint furthestOccupiedBinIndex = hash(uint(-binIdxData.y)+1);
+    uint binIdx = hash(binIdxData.x);
+    for(int i = 0; i < pow(2, hashBits); i++){
+        uint currIdx = uint(binIdx + i) % uint(pow(2, hashBits));
+        if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == binIdxData.x){
+            binIdx = currIdx;
+            break;
+        }
+    }
+    uint furthestOccupiedBinIndex = hash(uint(-binIdxData.y));
+    for(int i = 0; i < pow(2, hashBits); i++){
+        int currIdx = int(furthestOccupiedBinIndex + i) % int(pow(2, hashBits));
+        if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == -binIdxData.y){
+            furthestOccupiedBinIndex = currIdx;
+            break;
+        }
+    }
     bool anyPoints = binIdxData.z != 0;
     
     vec4 closestGoodColor = vec4(0.0f);
@@ -132,7 +144,7 @@ void main() {
     }else if(colormapCurvature != 0){
         FragColor = color;
     }else{
-        FragColor = vec4(vec3(d), 1.0);
+        FragColor = vec4(vec3(d), binIdx);
     }
 
 }

@@ -60,10 +60,9 @@ HashSplatting::HashSplatting(const std::string &filePath, int fbWidth, int fbHei
 }
 
 HashSplatting::~HashSplatting() {
-  glDeleteTextures(1, &m_histTexture);
-  glDeleteTextures(1, &m_hashTableTexture);
   glDeleteTextures(1, &m_probabilityTexture);
   glDeleteTextures(1, &m_zMinMaxTexture);
+  glDeleteTextures(1, &m_hashTableTexture);
 
   glDeleteTextures(1, &m_histColorTexture);
   glDeleteTextures(1, &m_histNormalTexture);
@@ -105,39 +104,33 @@ void HashSplatting::initBuffers() {
 
   glBindTexture(GL_TEXTURE_2D, 0);
 
-  glGenTextures(1, &m_histTexture);
-  glBindTexture(GL_TEXTURE_2D_ARRAY, m_histTexture);
-  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32UI, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
   glGenTextures(1, &m_probabilityTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_probabilityTexture);
-  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits));
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
   glGenTextures(1, &m_hashTableTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_hashTableTexture);
-  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32UI, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32UI, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits));
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
   glGenTextures(1, &m_histColorTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_histColorTexture);
-  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA16F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA16F, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits));
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
   glGenTextures(1, &m_histNormalTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_histNormalTexture);
-  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA16F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA16F, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits));
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
   glGenTextures(1, &m_histDepthTexture);
   glBindTexture(GL_TEXTURE_2D_ARRAY, m_histDepthTexture);
-  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight, m_histSize);
+  glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_R32F, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits));
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
@@ -198,7 +191,6 @@ void HashSplatting::initShaderProgram() {
   PointCloud::initShaderProgram();
 
   // visibility pass
-  std::cout << "Visibility shader" << std::endl;
   auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
   auto vertexSourceStr = std::string(FULLSCREENQUAD_VERT_STR);
   const char *vertexSource = vertexSourceStr.c_str();
@@ -265,7 +257,6 @@ void HashSplatting::initShaderProgram() {
   glDeleteShader(vertexShader);
   glDeleteShader(fragmentShader);
 
-    std::cout << "Hash Pass shader" << std::endl;
   vertexShader = glCreateShader(GL_VERTEX_SHADER);
   vertexSourceStr = std::string(HASH_PASS_VERT_STR);
   vertexSource = vertexSourceStr.c_str();
@@ -300,7 +291,6 @@ void HashSplatting::initShaderProgram() {
   glDeleteShader(fragmentShader);
 
   // MinMax Pass Program
-  std::cout << "Minmax shader" << std::endl;
   vertexShader = glCreateShader(GL_VERTEX_SHADER);
   vertexSourceStr = std::string(MINMAX_PASS_VERT_STR);
   vertexSource = vertexSourceStr.c_str();
@@ -337,21 +327,18 @@ void HashSplatting::initShaderProgram() {
   // Set up image textures (fixed)
 
   glUseProgram(m_histPassProgram);
-  glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-  glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-  glBindImageTexture(2, m_histColorTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
-  glBindImageTexture(3, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
-  glBindImageTexture(4, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-  glBindImageTexture(5, m_hashTableTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-
+  glBindImageTexture(0, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+  glBindImageTexture(1, m_histColorTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(2, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(3, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+  glBindImageTexture(4, m_hashTableTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
 
   glUseProgram(m_visibilityPassProgram);
-  glBindImageTexture(0, m_histTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
-  glBindImageTexture(1, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-  glBindImageTexture(2, m_histColorTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
-  glBindImageTexture(3, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
-  glBindImageTexture(4, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-  glBindImageTexture(5, m_hashTableTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glBindImageTexture(0, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+  glBindImageTexture(1, m_histColorTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(2, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
+  glBindImageTexture(3, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
+  glBindImageTexture(4, m_hashTableTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
 
 }
 
@@ -403,12 +390,11 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Clear");
     // clear old hist
-    glClearTexSubImage(m_histTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_UNSIGNED_INT, 0);
-    glClearTexSubImage(m_probabilityTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_FLOAT, 0);
-    glClearTexSubImage(m_histDepthTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_FLOAT, 0);
-    glClearTexSubImage(m_histColorTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RGBA, GL_HALF_FLOAT, 0);
-    glClearTexSubImage(m_histNormalTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RGBA, GL_HALF_FLOAT, 0);
-    glClearTexSubImage(m_hashTableTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, m_histSize, GL_RED, GL_UNSIGNED_INT, 0);
+    glClearTexSubImage(m_probabilityTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RED, GL_FLOAT, 0);
+    glClearTexSubImage(m_histDepthTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RED, GL_FLOAT, 0);
+    glClearTexSubImage(m_histColorTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RGBA, GL_HALF_FLOAT, 0);
+    glClearTexSubImage(m_histNormalTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RGBA, GL_HALF_FLOAT, 0);
+    glClearTexSubImage(m_hashTableTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RED_INTEGER, GL_UNSIGNED_INT, 0);
     glPopDebugGroup();
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Compute");
@@ -426,8 +412,8 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     glUniform1i(zMinMaxLoc, 0);
     auto dzLoc = glGetUniformLocation(m_histPassProgram, "dz");
     glUniform1f(dzLoc, g_histDz);
-    auto numArrayLayersLoc = glGetUniformLocation(m_histPassProgram, "numArrayLayers");
-    glUniform1i(numArrayLayersLoc, m_histSize);
+    auto numArrayLayersLoc = glGetUniformLocation(m_histPassProgram, "hashBits");
+    glUniform1ui(numArrayLayersLoc, uint32_t(m_histBits));
     auto threshLoc = glGetUniformLocation(m_histPassProgram, "histThreshold");
     glUniform1f(threshLoc, g_histThreshold);
     auto useProbabilityLoc = glGetUniformLocation(m_histPassProgram, "useProbability");
@@ -465,16 +451,14 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     glUniform1f(dzLoc, g_histDz);
     auto threshLoc = glGetUniformLocation(m_visibilityPassProgram, "histThreshold");
     glUniform1f(threshLoc, g_histThreshold);
-    auto histSizeLoc = glGetUniformLocation(m_visibilityPassProgram, "histSize");
-    glUniform1i(histSizeLoc, m_histSize);
     auto useProbabilityLoc = glGetUniformLocation(m_visibilityPassProgram, "useProbability");
     glUniform1i(useProbabilityLoc, (int)g_useProbability);
     auto colormapLoc = glGetUniformLocation(m_visibilityPassProgram, "colormapCurvature");
     glUniform1i(colormapLoc, g_colorcodeCurvature);
     auto showNormalLoc = glGetUniformLocation(m_visibilityPassProgram, "showNormals");
     glUniform1i(showNormalLoc, g_showNormals);
-    auto numArrayLayersLoc = glGetUniformLocation(m_visibilityPassProgram, "numArrayLayers");
-    glUniform1i(numArrayLayersLoc, m_histSize);
+    auto numArrayLayersLoc = glGetUniformLocation(m_visibilityPassProgram, "hashBits");
+    glUniform1ui(numArrayLayersLoc, uint32_t(m_histBits));
     auto focalLoc = glGetUniformLocation(m_visibilityPassProgram, "focal");
     glm::vec2 focal = glm::vec2(FX, FY);
     glUniform2fv(focalLoc, 1, glm::value_ptr(focal));

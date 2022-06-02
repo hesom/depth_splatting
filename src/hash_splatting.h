@@ -10,13 +10,12 @@ private:
     GLuint m_minmaxFbo;
     GLuint m_binIdxFbo;
     GLuint m_binIdxTexture;
-    GLuint m_histTexture;
     GLuint m_probabilityTexture;
     GLuint m_histColorTexture;
     GLuint m_histNormalTexture;
     GLuint m_histDepthTexture;
     GLuint m_hashTableTexture;
-    const size_t m_histSize = 16;
+    const size_t m_histBits = 4;
 
     GLuint m_visibilityPassProgram;
     GLuint m_histPassProgram;
