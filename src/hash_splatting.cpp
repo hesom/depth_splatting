@@ -394,7 +394,9 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     glClearTexSubImage(m_histDepthTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RED, GL_FLOAT, 0);
     glClearTexSubImage(m_histColorTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RGBA, GL_HALF_FLOAT, 0);
     glClearTexSubImage(m_histNormalTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RGBA, GL_HALF_FLOAT, 0);
-    glClearTexSubImage(m_hashTableTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RED_INTEGER, GL_UNSIGNED_INT, 0);
+
+    uint32_t emptyCell = uint32_t(pow(2, m_histBits));
+    glClearTexSubImage(m_hashTableTexture, 0, 0, 0, 0, m_frameBufferWidth, m_frameBufferHeight, pow(2, m_histBits), GL_RED_INTEGER, GL_UNSIGNED_INT, &emptyCell);
     glPopDebugGroup();
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Compute");

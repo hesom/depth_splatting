@@ -61,6 +61,9 @@ float mahal(vec3 x, mat3 sigma)
   return sqrt(dot(x, sigma * x));
 }
 
+const uint hashSize = uint(pow(2, hashBits));
+const uint emptyCell = hashSize;  // convention
+
 void main() {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
@@ -82,12 +85,12 @@ void main() {
     vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
     float d = weight*z;
 
-    for(int i = 0; i < pow(2, hashBits); i++){
-      int currIdx = int(binIdx + i) % int(pow(2, hashBits));
-      uint prev = imageAtomicCompSwap(hashTableTexture, ivec3(coords, currIdx), 0, z_binned);
+    for(int i = 0; i < hashSize; i++){
+      uint currIdx = int(binIdx + i) % uint(hashSize);
+      uint prev = imageAtomicCompSwap(hashTableTexture, ivec3(coords, currIdx), emptyCell, z_binned);
       // prev is 0 if the cell is empty, z_binned if it is occupied by values of the same surface and something else if it is a new surface, i.e. a collision
       // nothing else is to be done in that case for this fragment
-      if(prev == 0 || prev == z_binned){
+      if(prev == emptyCell || prev == z_binned){
         float prevProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, currIdx), weight);
         imageAtomicAdd(colorTexture, ivec3(coords, currIdx), f16vec4(fragColor));
         imageAtomicAdd(normalTexture, ivec3(coords, currIdx), f16vec4(fragNormal));

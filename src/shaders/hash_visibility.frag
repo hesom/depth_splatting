@@ -26,6 +26,9 @@ const vec3 lightColor = vec3(0.5f);
 
 layout(location=0) out vec4 FragColor;
 
+const uint hashSize = uint(pow(2, hashBits));
+const uint emptyCell = hashSize;  // convention
+
 uint hash(uint z){
   uint p = 2654435769;
   return (z*p) >> (32 - hashBits);
@@ -36,16 +39,16 @@ void main() {
 
     ivec3 binIdxData = ivec3(texelFetch(binIdxTexture, coords, 0).xyz);
     uint binIdx = hash(binIdxData.x);
-    for(int i = 0; i < pow(2, hashBits); i++){
-        uint currIdx = uint(binIdx + i) % uint(pow(2, hashBits));
+    for(int i = 0; i < hashSize; i++){
+        uint currIdx = uint(binIdx + i) % uint(hashSize);
         if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == binIdxData.x){
             binIdx = currIdx;
             break;
         }
     }
     uint furthestOccupiedBinIndex = hash(uint(-binIdxData.y));
-    for(int i = 0; i < pow(2, hashBits); i++){
-        int currIdx = int(furthestOccupiedBinIndex + i) % int(pow(2, hashBits));
+    for(int i = 0; i < hashSize; i++){
+        int currIdx = int(furthestOccupiedBinIndex + i) % int(hashSize);
         if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == -binIdxData.y){
             furthestOccupiedBinIndex = currIdx;
             break;
