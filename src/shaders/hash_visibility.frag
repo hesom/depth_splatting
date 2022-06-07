@@ -5,11 +5,11 @@ smooth in vec2 TexCoords;   // not needed, probably optimized out
 layout(pixel_center_integer) in vec4 gl_FragCoord;
 
 layout(location=0) uniform sampler2D binIdxTexture;
-uniform layout(binding = 0, r32f) restrict image2DArray probabilityTexture;
-uniform layout(binding = 1, rgba16f) restrict image2DArray colorTexture;
-uniform layout(binding = 2, rgba16f) restrict image2DArray normalTexture;
-uniform layout(binding = 3, r32f) restrict image2DArray depthTexture;
-uniform layout(binding = 4, r32ui) restrict readonly uimage2DArray hashTableTexture;
+uniform layout(binding = 0, r32f) readonly restrict image2DArray probabilityTexture;
+uniform layout(binding = 1, rgba16f) readonly restrict image2DArray colorTexture;
+uniform layout(binding = 2, rgba16f) readonly restrict image2DArray normalTexture;
+uniform layout(binding = 3, r32f) readonly restrict image2DArray depthTexture;
+uniform layout(binding = 4, r32ui) readonly restrict uimage2DArray hashTableTexture;
 
 uniform float dz;
 uniform float histThreshold;

@@ -435,6 +435,8 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   }
   glPopDebugGroup();
 
+  glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+
   // Visibility pass
   glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Visibility Pass");
   {
