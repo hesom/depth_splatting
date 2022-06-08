@@ -19,3 +19,6 @@ float g_mlsEpsilon = 1e-3;
 float g_histDz = 0.01f;
 float g_histThreshold = 0.2f;
 bool g_useProbability = 1;
+
+bool g_overlappingBins = false;
+bool g_useZmin = true;

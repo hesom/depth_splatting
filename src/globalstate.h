@@ -37,3 +37,6 @@ extern float g_visCurvatureMin;
 extern float g_histDz;
 extern float g_histThreshold;
 extern bool g_useProbability;
+
+extern bool g_overlappingBins;
+extern bool g_useZmin;

@@ -21,6 +21,7 @@ uniform int showNormals;
 uniform int colormapCurvature;
 uniform vec2 focal;
 uniform vec2 c;
+uniform int overlappingBins;
 
 const vec3 lightColor = vec3(0.5f);
 
@@ -38,7 +39,15 @@ void main() {
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
     ivec3 binIdxData = ivec3(texelFetch(binIdxTexture, coords, 0).xyz);
-    uint binIdx = hash(binIdxData.x);
+    int closestBin = binIdxData.x;
+
+    if(overlappingBins != 0){
+        if(binIdxData.z < binIdxData.x){
+            closestBin = binIdxData.z;
+        }
+    }
+
+    uint binIdx = hash(closestBin);
     for(int i = 0; i < hashSize; i++){
         uint currIdx = uint(binIdx + i) % uint(hashSize);
         if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == binIdxData.x){
@@ -46,6 +55,7 @@ void main() {
             break;
         }
     }
+
     uint furthestOccupiedBinIndex = hash(uint(-binIdxData.y));
     for(int i = 0; i < hashSize; i++){
         int currIdx = int(furthestOccupiedBinIndex + i) % int(hashSize);
@@ -65,7 +75,7 @@ void main() {
     float furthestOccupiedDepth = 0.0f;
 
     bool found = false;
-    if(binIdxData.x < 9999999 && anyPoints){
+    if(binIdxData.x < 9999999){
         found = true;
     }
 

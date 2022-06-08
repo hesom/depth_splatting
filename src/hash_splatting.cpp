@@ -355,33 +355,36 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
   setUniformVariables(modelview, projection);
   // minmax pass
-  glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Minmax Pass");
-  {
-    glBindFramebuffer(GL_FRAMEBUFFER, m_minmaxFbo);
-    // set min component to infinity so we can use max blending on a single target texture
-    glClearColor(-std::numeric_limits<float>::max(), 0.0f, 0.0f, 0.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
 
-    glDepthMask(GL_FALSE);
-    glDisable(GL_DEPTH_TEST);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  if(g_useZmin){
+    glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Minmax Pass");
+    {
+      glBindFramebuffer(GL_FRAMEBUFFER, m_minmaxFbo);
+      // set min component to infinity so we can use max blending on a single target texture
+      glClearColor(-std::numeric_limits<float>::max(), 0.0f, 0.0f, 0.0f);
+      glClear(GL_COLOR_BUFFER_BIT);
 
-    glUseProgram(m_minmaxPassProgram);
-    auto modelviewLoc = glGetUniformLocation(m_minmaxPassProgram, "modelview");
-    glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
-    auto projectionLoc = glGetUniformLocation(m_minmaxPassProgram, "projection");
-    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-    glEnable(GL_BLEND);
-    glBlendEquation(GL_MAX);
+      glDepthMask(GL_FALSE);
+      glDisable(GL_DEPTH_TEST);
+      glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
-    glBindVertexArray(m_vao);
-    glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
-    glDisable(GL_BLEND);
+      glUseProgram(m_minmaxPassProgram);
+      auto modelviewLoc = glGetUniformLocation(m_minmaxPassProgram, "modelview");
+      glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
+      auto projectionLoc = glGetUniformLocation(m_minmaxPassProgram, "projection");
+      glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+      glEnable(GL_BLEND);
+      glBlendEquation(GL_MAX);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
-    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+      glBindVertexArray(m_vao);
+      glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+      glDisable(GL_BLEND);
+
+      glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
+      glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    glPopDebugGroup();
   }
-  glPopDebugGroup();
 
   // compute new histogram
   glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Hist Pass");
@@ -401,7 +404,7 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Compute");
     glBindFramebuffer(GL_FRAMEBUFFER, m_binIdxFbo);
-    glClearColor(std::numeric_limits<float>::max(), 0.0f, 0.0f, 0.0f);
+    glClearColor(std::numeric_limits<float>::max(), 0.0f, std::numeric_limits<float>::max(), 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     glEnable(GL_BLEND);
     glBlendEquation(GL_MIN);
@@ -420,6 +423,10 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     glUniform1f(threshLoc, g_histThreshold);
     auto useProbabilityLoc = glGetUniformLocation(m_histPassProgram, "useProbability");
     glUniform1i(useProbabilityLoc, (int)g_useProbability);
+    auto useZminLoc = glGetUniformLocation(m_histPassProgram, "useZmin");
+    glUniform1i(useZminLoc, (int)g_useZmin);
+    auto overlappingBinsLoc = glGetUniformLocation(m_histPassProgram, "overlappingBins");
+    glUniform1i(overlappingBinsLoc, (int)g_overlappingBins);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_zMinMaxTexture);
 
@@ -467,6 +474,8 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     glm::vec2 focal = glm::vec2(FX, FY);
     glUniform2fv(focalLoc, 1, glm::value_ptr(focal));
     auto centerLoc = glGetUniformLocation(m_visibilityPassProgram, "c");
+    auto overlappingBinsLoc = glGetUniformLocation(m_visibilityPassProgram, "overlappingBins");
+    glUniform1i(overlappingBinsLoc, (int)g_overlappingBins);
     glm::vec2 center = glm::vec2(CX, CY);
     glUniform2fv(centerLoc, 1, glm::value_ptr(center));
     auto lightLoc = glGetUniformLocation(m_visibilityPassProgram, "lightPos");

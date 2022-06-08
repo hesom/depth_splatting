@@ -3,6 +3,9 @@
 #extension GL_NV_shader_atomic_float : require
 #extension GL_NV_shader_atomic_fp16_vector : require
 #extension GL_NV_gpu_shader5: require
+#extension GL_ARB_fragment_shader_interlock: require
+
+layout(pixel_interlock_unordered) in;
 
 smooth in vec4 vPos;
 
@@ -34,6 +37,8 @@ uniform uint hashBits;
 uniform float dz;
 uniform float histThreshold;
 uniform int useProbability;
+uniform int overlappingBins;
+uniform int useZmin;
 
 layout(location = 0) out vec3 color;
 
@@ -73,8 +78,19 @@ void main() {
 
     float z = -inData.vPos.z;
     // compute correct bin
-    int z_binned = int((z - zMin) / dz);
-    
+    int z_binned = 0;
+    float bin_border = 0.0;
+    bool is_in_first_half = false;
+
+    if(useZmin != 0){
+      z_binned = int((z - zMin) / dz);
+      is_in_first_half = z < (zMin + dz * float(z_binned)) + dz / 2.0;
+    }else{
+      z_binned = int(z / dz);
+      is_in_first_half = z < (dz * float(z_binned)) + dz / 2.0;
+    }
+
+    is_in_first_half = is_in_first_half && (overlappingBins != 0);
     uint binIdx = hash(z_binned);
 
     float dist = length(inData.viewCenter - inData.vPos.xyz);
@@ -85,25 +101,67 @@ void main() {
     vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
     float d = weight*z;
 
-    for(int i = 0; i < hashSize; i++){
-      uint currIdx = int(binIdx + i) % uint(hashSize);
-      uint prev = imageAtomicCompSwap(hashTableTexture, ivec3(coords, currIdx), emptyCell, z_binned);
-      // prev is 0 if the cell is empty, z_binned if it is occupied by values of the same surface and something else if it is a new surface, i.e. a collision
-      // nothing else is to be done in that case for this fragment
-      if(prev == emptyCell || prev == z_binned){
-        float prevProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, currIdx), weight);
-        imageAtomicAdd(colorTexture, ivec3(coords, currIdx), f16vec4(fragColor));
-        imageAtomicAdd(normalTexture, ivec3(coords, currIdx), f16vec4(fragNormal));
-        imageAtomicAdd(depthTexture, ivec3(coords, currIdx), d);
-        if(weight > 0 /*&& prevCount != 0*/ && (((prevProbability+weight) >= histThreshold) || useProbability == 0)){
-          color = vec3(z_binned, -z_binned, -1.0); // first component: closest good bin, second component max bin with stuff inside, third component: marker
-        }else{
-          color = vec3(9999999.0, -z_binned, -1.0); // max float value
+    if(is_in_first_half){
+      float prevProbability = 0.0f;
+      float prevBinProbability = 0.0f;
+      for(int i = 0; i < hashSize; i++){
+        uint currIdx = int(binIdx + i) % uint(hashSize);
+        uint prev = imageAtomicCompSwap(hashTableTexture, ivec3(coords, currIdx), emptyCell, z_binned);
+        // prev is 0 if the cell is empty, z_binned if it is occupied by values of the same surface and something else if it is a new surface, i.e. a collision
+        // nothing else is to be done in that case for this fragment
+        if(prev == emptyCell || prev == z_binned){
+          prevProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, currIdx), weight);
+          imageAtomicAdd(colorTexture, ivec3(coords, currIdx), f16vec4(fragColor));
+          imageAtomicAdd(normalTexture, ivec3(coords, currIdx), f16vec4(fragNormal));
+          imageAtomicAdd(depthTexture, ivec3(coords, currIdx), d);
+
+          break;
         }
-        return;
+      }
+
+      uint prevBinIndex = hash(z_binned - 1);
+      for(int i = 0; i < hashSize; i++){
+        uint currIdx = int(prevBinIndex + i) % uint(hashSize);
+        uint prev = imageAtomicCompSwap(hashTableTexture, ivec3(coords, currIdx), emptyCell, z_binned - 1);
+        if(prev == emptyCell || prev == (z_binned - 1)){
+          prevBinProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, currIdx), weight);
+          imageAtomicAdd(colorTexture, ivec3(coords, currIdx), f16vec4(fragColor));
+          imageAtomicAdd(normalTexture, ivec3(coords, currIdx), f16vec4(fragNormal));
+          imageAtomicAdd(depthTexture, ivec3(coords, currIdx), d);
+
+          break;
+        }
+      }
+
+      color = vec3(9999999.0, -z_binned, 9999999.0);
+
+      if(weight > 0 && (((prevProbability+weight) >= histThreshold))){
+        color.x = z_binned;
+      }
+      if(weight > 0 && (((prevBinProbability+weight) >= histThreshold))){
+        color.z = z_binned - 1;
+      }
+      
+    }else{
+      for(int i = 0; i < hashSize; i++){
+        uint currIdx = int(binIdx + i) % uint(hashSize);
+        uint prev = imageAtomicCompSwap(hashTableTexture, ivec3(coords, currIdx), emptyCell, z_binned);
+        // prev is 0 if the cell is empty, z_binned if it is occupied by values of the same surface and something else if it is a new surface, i.e. a collision
+        // nothing else is to be done in that case for this fragment
+        if(prev == emptyCell || prev == z_binned){
+          float prevProbability = imageAtomicAdd(probabilityTexture, ivec3(coords, currIdx), weight);
+          imageAtomicAdd(colorTexture, ivec3(coords, currIdx), f16vec4(fragColor));
+          imageAtomicAdd(normalTexture, ivec3(coords, currIdx), f16vec4(fragNormal));
+          imageAtomicAdd(depthTexture, ivec3(coords, currIdx), d);
+
+          if(weight > 0 && (((prevProbability+weight) >= histThreshold))){
+            color = vec3(z_binned, -z_binned, 9999999.0); // first component: closest good bin, second component max bin with stuff inside, third component: marker
+          }else{
+            color = vec3(9999999.0, -z_binned, 9999999.0); // max float value
+          }
+          break;
+        }
       }
     }
-
     // This point can only be reached if no empty or fitting bin could be found
-    color = vec3(9999999.0, -9999998.0, 0);
 }
