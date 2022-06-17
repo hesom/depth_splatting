@@ -32,6 +32,12 @@ out vec4 FragColor;
 const float scale = 1.0/(curvatureMax - curvatureMin);
 
 void main() {
+
+  if(length(inData.vPos.xyz - inData.viewCenter) > inData.R){
+    discard;
+    return;
+  }
+
   if(edgeRemoval != 0 && inData.gradIntensity > edgeThreshold){
     discard;
     return;

@@ -35,6 +35,11 @@ float wendland(float x){
 }
 
 void main() {
+  if(length(inData.vPos.xyz - inData.viewCenter) > inData.R){
+    discard;
+    return;
+  }
+  
   if(edgeRemoval != 0 && inData.gradIntensity > edgeThreshold){
     discard;
     return;

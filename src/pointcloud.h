@@ -38,7 +38,7 @@ protected:
   GLuint m_vbo{};
   GLuint m_dummVbo{};
   GLuint m_instance_vbo{}; // vbo with vertices of single point
-  const int m_fans = 20;
+  const int m_fans = 10;
   const float radius = 1.0f;
   GLuint m_vao{};
   GLuint m_pointVao{};

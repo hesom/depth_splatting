@@ -11,6 +11,8 @@ uniform mat4 modelview;
 uniform mat4 projection;
 
 smooth out vec4 vPos;
+flat out vec3 vCenter;
+flat out float R;
 
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
@@ -32,12 +34,15 @@ void main() {
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));
   vec4 viewPos = modelview * vec4(rot * (radius * aPos) + offset, 1.0);
+  vCenter = (modelview * vec4(offset, 1.0)).xyz;
 
   // move slightly in viewing direction
 //   vec3 direction = normalize(viewPos.xyz);
 //   viewPos += vec4(epsilon * direction, 0);
 
   vPos = viewPos;
+
+  R = radius;
 
   gl_Position = projection * viewPos;
 }

@@ -10,11 +10,13 @@ layout(location = 10) in float gradSlope;
 uniform mat4 modelview;
 uniform mat4 projection;
 
-const float epsilon = 0.05;
+uniform float epsilon;
 
 out vec3 vColor;
+out vec4 vPos;
+flat out vec3 vCenter;
 flat out float vGradIntensity;
-flat out float vGradSlope;
+flat out float R;
 
 mat4 rotationMatrix(vec3 axis, float angle) {
   axis = normalize(axis);
@@ -35,15 +37,18 @@ void main() {
 
   // rotate each point such that the currOrientation and the target orientation (normal) align
   mat3 rot = mat3(rotationMatrix(axis, theta));
+  vCenter = (modelview * vec4(offset, 1.0)).xyz;
   vec4 viewPos = modelview * vec4(rot * (radius * aPos) + offset, 1.0);
 
   // move slightly in viewing direction
-  vec3 direction = normalize(viewPos.xyz);
+  vec3   direction = normalize(viewPos.xyz);
+  vPos = viewPos;
   viewPos += vec4(epsilon * direction, 0);
+
+  R = radius;
 
   gl_Position = projection * viewPos;
 
   vColor = color;
   vGradIntensity = gradIntensity;
-  vGradSlope = gradSlope; 
 }

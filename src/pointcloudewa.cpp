@@ -254,9 +254,9 @@ void PointCloudEWA::setUniformVariables(const glm::mat4 &modelview, const glm::m
   PointCloud::setUniformVariables(modelview, projection);
 
   glUseProgram(m_visibilityPassProgram);
-  auto modelviewLoc = glGetUniformLocation(m_program, "modelview");
+  auto modelviewLoc = glGetUniformLocation(m_visibilityPassProgram, "modelview");
   glUniformMatrix4fv(modelviewLoc, 1, GL_FALSE, glm::value_ptr(modelview));
-  auto projectionLoc = glGetUniformLocation(m_program, "projection");
+  auto projectionLoc = glGetUniformLocation(m_visibilityPassProgram, "projection");
   glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
 
   glUseProgram(m_finalPassProgram);
@@ -282,11 +282,13 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glUniform1i(edgeRemovalLoc, g_edgeRemoval);
   auto edgeThresholdLoc = glGetUniformLocation(m_visibilityPassProgram, "edgeThreshold");
   glUniform1f(edgeThresholdLoc, g_edgeThreshold);
+  auto epsLoc = glGetUniformLocation(m_visibilityPassProgram, "epsilon");
+  glUniform1f(epsLoc, g_histDz);
   glDrawBuffer(GL_COLOR_ATTACHMENT0);
 
   glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
   glBindVertexArray(m_vao);
-  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+  glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
 
   glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
   glDepthMask(GL_FALSE);
@@ -300,7 +302,7 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glUniform1i(edgeRemovalLoc, g_edgeRemoval);
   edgeThresholdLoc = glGetUniformLocation(m_program, "edgeThreshold");
   glUniform1f(edgeThresholdLoc, g_edgeThreshold);
-  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+  glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
   glDepthMask(GL_TRUE);
   glDisable(GL_BLEND);
   glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);

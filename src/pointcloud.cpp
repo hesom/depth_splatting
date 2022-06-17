@@ -241,15 +241,24 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
 
 void PointCloud::initBuffers() {
   // build circle
-  std::vector<float> vertices{0.0f, 0.0f, 0.0f};
-  for (int i = 0; i <= m_fans; i++) {
-    float x = radius * static_cast<float>(cos((static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
-    float y = radius * static_cast<float>(sin((static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
+  // std::vector<float> vertices{0.0f, 0.0f, 0.0f};
+  // for (int i = 0; i <= m_fans; i++) {
+  //   float x = radius * static_cast<float>(cos((static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
+  //   float y = radius * static_cast<float>(sin((static_cast<float>(i) / static_cast<float>(m_fans)) * 2.0 * M_PI));
 
-    vertices.push_back(x);
-    vertices.push_back(y);
-    vertices.push_back(0.0f);
-  }
+  //   vertices.push_back(x);
+  //   vertices.push_back(y);
+  //   vertices.push_back(0.0f);
+  // }
+
+  std::vector<float> vertices{
+    -1.0, 1.0, 0.0,
+    1.0, -1.0, 0.0,
+    1.0, 1.0, 0.0,
+    -1.0, 1.0, 0.0,
+    -1.0, -1.0, 0.0,
+    1.0, -1.0, 0.0,
+  };
 
   glGenVertexArrays(1, &m_vao);
   glBindVertexArray(m_vao);
@@ -559,7 +568,7 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
     glUniform3fv(lightLoc, 1, glm::value_ptr(L));
 
     glBindVertexArray(m_vao);
-    glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
   }
 
   // {

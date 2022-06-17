@@ -375,7 +375,7 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
     glBlendEquation(GL_MAX);
 
     glBindVertexArray(m_vao);
-    glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
     glDisable(GL_BLEND);
 
     glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);
@@ -423,7 +423,7 @@ void HistogramSplatting::render(const glm::mat4 &modelview, const glm::mat4 &pro
 
     glBindVertexArray(m_vao);
     glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-    glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, (m_fans + 1) * 3, m_points.size());
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
     glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 
     glBindFramebuffer(GL_FRAMEBUFFER, g_renderTarget);

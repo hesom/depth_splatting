@@ -70,6 +70,10 @@ const uint hashSize = uint(pow(2, hashBits));
 const uint emptyCell = hashSize;  // convention
 
 void main() {
+    if(length(inData.vPos.xyz - inData.viewCenter) > inData.R){
+      discard;
+      return;
+    }
     ivec2 coords = ivec2(gl_FragCoord.xy);
 
     vec2 zMinMax = texelFetch(zMinMaxTexture, coords, 0).xy;
