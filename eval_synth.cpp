@@ -24,6 +24,7 @@
 // internal headers
 #include "camera.h"
 #include "histogram_splatting.h"
+#include "hash_splatting.h"
 #include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
@@ -89,8 +90,7 @@ int main(int argc, char **argv) {
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
 
-  g_histDz = 0.01f;
-  g_histThreshold = 1.0f;
+  g_histDz = 0.02f;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -144,7 +144,8 @@ int main(int argc, char **argv) {
     }
 
     if (key == GLFW_KEY_O && action == GLFW_PRESS) {
-      g_anisotropic = !g_anisotropic;
+      g_overlappingBins = !g_overlappingBins;
+      std::cout << "Use overlapping bins: " << g_overlappingBins << std::endl;
     }
 
     if (key == GLFW_KEY_Y && action == GLFW_PRESS) {
@@ -156,8 +157,8 @@ int main(int argc, char **argv) {
     }
 
     if (key == GLFW_KEY_J && action == GLFW_PRESS) {
-      g_useProbability = !g_useProbability;
-      std::cout << "Use Probability: " << g_useProbability << std::endl;
+      g_useZmin = !g_useZmin;
+      std::cout << "Use z_Min: " << g_useZmin << std::endl;
     }
 
     if (key == GLFW_KEY_T && action == GLFW_PRESS) {
@@ -207,12 +208,12 @@ int main(int argc, char **argv) {
 
     if (key == GLFW_KEY_F3 && action == GLFW_PRESS) {
       if (g_histThreshold != 0)
-        g_histThreshold -= DZ_STEP;
+        g_histThreshold -= 0.1;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
     if (key == GLFW_KEY_F4 && action == GLFW_PRESS) {
-      g_histThreshold += DZ_STEP;
+      g_histThreshold += 0.1;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
@@ -254,7 +255,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  //glfwSwapInterval(0);
+  glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -439,6 +440,7 @@ int main(int argc, char **argv) {
     }
 
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
+    std::cout << "Rendering " << points.size() << " Points";
 
     auto mesh = std::make_unique<Mesh>(BASE_DIR + "/mesh.obj", coordinateTransform);
 
@@ -474,7 +476,7 @@ int main(int argc, char **argv) {
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<HistogramSplatting>(points, WIDTH, HEIGHT);
+          pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
           std::cout << "Using method: EWA Anisotropic" << std::endl;
           break;
         default:
