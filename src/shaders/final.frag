@@ -14,6 +14,8 @@ uniform int showNormals;
 uniform int colormapCurvature;
 uniform vec2 focal;
 uniform vec2 c;
+uniform int outlierRemoval;
+uniform float threshold;
 
 const vec3 lightColor = vec3(0.5f);
 
@@ -30,6 +32,10 @@ float LinearizeDepth(vec2 uv) {
 void main() {
   vec4 color = texture(colorAccTexture, TexCoords);
   float counter = texture(counterTexture, TexCoords).r;
+  if(outlierRemoval != 0 && counter < threshold){
+    discard;
+    return;
+  }
   float counter_rgb = texture(counterTexture, TexCoords).g;
   float d = texture(depthAccTexture, TexCoords).r;
   color /= counter_rgb;
@@ -65,6 +71,8 @@ void main() {
     vec3 reflectDir = reflect(-lightDir, normal);
     float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
     vec3 specular = 0.5 * spec * lightColor;
+
+    vec3 ambient = vec3(0.2);
     //FragColor = vec4((1.0 + normal) / 2.0, 1.0);
     FragColor = vec4(spec + diffuse, 1.0);
   } else if(colormapCurvature != 0){

@@ -29,8 +29,10 @@ float gauss(float x /* in [0,1] */)
     return exp(- x * x / (2.0 * sigma * sigma)) / (sigma * sqrt(2.0 * pi));
 }
 
-float wendland(float x){
-  float xx = x / inData.R;
+float wendland(float x, float max_val){
+  // float xx = x / (inData.maxUncertainty);
+  float xx = x / max_val;
+  xx = min(1.0, xx);
   return pow(1.0 - xx, 4)*(4*xx + 1);
 }
 
@@ -46,7 +48,8 @@ void main() {
   }
 
   float dist = length(inData.viewCenter - inData.vPos.xyz);
-  float weight = gauss(dist);
+  float weight = wendland(dist, inData.R);
+  weight = clamp(weight, 0.0, 1.0);
 
   FragColor = weight*vec4(inData.vColor, 1.0f);
   counter = weight*vec4(1.0f, 1.0f, 1.0f, 1.0f);

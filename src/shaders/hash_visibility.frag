@@ -50,7 +50,7 @@ void main() {
     uint binIdx = hash(closestBin);
     for(int i = 0; i < hashSize; i++){
         uint currIdx = uint(binIdx + i) % uint(hashSize);
-        if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == binIdxData.x){
+        if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == closestBin){
             binIdx = currIdx;
             break;
         }
@@ -59,7 +59,7 @@ void main() {
     uint furthestOccupiedBinIndex = hash(uint(-binIdxData.y));
     for(int i = 0; i < hashSize; i++){
         int currIdx = int(furthestOccupiedBinIndex + i) % int(hashSize);
-        if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == -binIdxData.y){
+        if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == furthestOccupiedBinIndex){
             furthestOccupiedBinIndex = currIdx;
             break;
         }
@@ -75,7 +75,7 @@ void main() {
     float furthestOccupiedDepth = 0.0f;
 
     bool found = false;
-    if(binIdxData.x < 9999999){
+    if(binIdxData.x < 9999999 || binIdxData.z < 9999999){
         found = true;
     }
 

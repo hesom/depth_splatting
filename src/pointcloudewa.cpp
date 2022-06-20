@@ -325,6 +325,10 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   auto lightLoc = glGetUniformLocation(m_finalPassProgram, "lightPos");
   auto L = modelview * glm::vec4(lightPos, 1.0);
   glUniform3fv(lightLoc, 1, glm::value_ptr(L));
+  auto outlierLoc = glGetUniformLocation(m_finalPassProgram, "outlierRemoval");
+  glUniform1i(outlierLoc, g_overlappingBins);
+  auto thresholdLoc = glGetUniformLocation(m_finalPassProgram, "threshold");
+  glUniform1f(thresholdLoc, g_histThreshold);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, m_colorAccTexture);
   glActiveTexture(GL_TEXTURE1);

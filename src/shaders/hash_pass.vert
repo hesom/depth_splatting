@@ -15,8 +15,6 @@ layout(location = 11) in vec4 cameraPos;
 uniform mat4 modelview;
 uniform mat4 projection;
 
-smooth out vec4 vPos;
-
 out VertexData {
   vec3 vColor;
   vec4 vPos;

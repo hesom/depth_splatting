@@ -351,7 +351,7 @@ void HashSplatting::setUniformVariables(const glm::mat4 &modelview, const glm::m
 }
 
 void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projection) {
-  //glEnable(GL_CULL_FACE);
+  glEnable(GL_CULL_FACE);
 
   setUniformVariables(modelview, projection);
   // minmax pass

@@ -12,7 +12,7 @@ void main() {
     if(length(vPos.xyz - vCenter) > R){
         discard;
     }
-    float z = -vPos.z;
+    float z = length(vPos.xyz);
     
     zMinMax = vec2(-z, z);
 }
