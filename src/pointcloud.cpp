@@ -87,30 +87,35 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   PlyFile file;
   file.parse_header(*file_stream);
 
-  // std::cout << "\t[ply_header] Type: " << (file.is_binary_file() ? "binary" : "ascii") << std::endl;
-  // for (const auto &c : file.get_comments())
-  //   std::cout << "\t[ply_header] Comment: " << c << std::endl;
-  // for (const auto &c : file.get_info())
-  //   std::cout << "\t[ply_header] Info: " << c << std::endl;
+  std::cout << "\t[ply_header] Type: " << (file.is_binary_file() ? "binary" : "ascii") << std::endl;
+  for (const auto &c : file.get_comments())
+    std::cout << "\t[ply_header] Comment: " << c << std::endl;
+  for (const auto &c : file.get_info())
+    std::cout << "\t[ply_header] Info: " << c << std::endl;
 
-  // for (const auto &e : file.get_elements()) {
-  //   std::cout << "\t[ply_header] element: " << e.name << " (" << e.size << ")" << std::endl;
-  //   for (const auto &p : e.properties) {
-  //     std::cout << "\t[ply_header] \tproperty: " << p.name << " (type=" << tinyply::PropertyTable[p.propertyType].str
-  //               << ")";
-  //     if (p.isList)
-  //       std::cout << " (list_type=" << tinyply::PropertyTable[p.listType].str << ")";
-  //     std::cout << std::endl;
-  //   }
-  // }
+  for (const auto &e : file.get_elements()) {
+    std::cout << "\t[ply_header] element: " << e.name << " (" << e.size << ")" << std::endl;
+    for (const auto &p : e.properties) {
+      std::cout << "\t[ply_header] \tproperty: " << p.name << " (type=" << tinyply::PropertyTable[p.propertyType].str
+                << ")";
+      if (p.isList)
+        std::cout << " (list_type=" << tinyply::PropertyTable[p.listType].str << ")";
+      std::cout << std::endl;
+    }
+  }
 
   std::shared_ptr<PlyData> position, normal, color, confidence, radius;
 
-  position = file.request_properties_from_element("vertex", {"x", "y", "z"});
-  normal = file.request_properties_from_element("vertex", {"nx", "ny", "nz"});
+  try{
+    position = file.request_properties_from_element("vertex", {"x", "y", "z"});
+    normal = file.request_properties_from_element("vertex", {"nx", "ny", "nz"});
 
-  color = file.request_properties_from_element("vertex", {"red", "green", "blue"});
-  radius = file.request_properties_from_element("vertex", {"radius"});
+    color = file.request_properties_from_element("vertex", {"red", "green", "blue"});
+    radius = file.request_properties_from_element("vertex", {"radius"});
+  }catch(std::exception e){
+
+  }
+
 
   manual_timer read_timer;
 
@@ -118,9 +123,9 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   file.read(*file_stream);
   read_timer.stop();
 
-  // const double parsing_time = read_timer.get() / 1000.f;
-  // std::cout << "\tparsing " << size_mb << "mb in " << parsing_time << " seconds [" << (size_mb / parsing_time)
-  //           << " MBps]" << std::endl;
+  const double parsing_time = read_timer.get() / 1000.f;
+  std::cout << "\tparsing " << size_mb << "mb in " << parsing_time << " seconds [" << (size_mb / parsing_time)
+             << " MBps]" << std::endl;
 
   if (!position) {
     throw std::runtime_error("No point position in PLY file");
@@ -130,9 +135,6 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   }
   if (!color) {
     throw std::runtime_error("No point color in PLY file");
-  }
-  if (!radius) {
-    throw std::runtime_error("No point radius in PLY file");
   }
 
   std::vector<Point> points;
@@ -148,7 +150,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   normals.resize(normal->count);
   colors.resize(color->count);
   // confidences.resize(confidence->count);
-  radii.resize(radius->count);
+  radii.resize(position->count);
 
   auto t1 = std::async(std::launch::async, [&]() {
     size_t numVerticesBytes = position->buffer.size_bytes();
@@ -176,19 +178,25 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
   //   std::memcpy(confidences.data(), confidence->buffer.get(), numVerticesBytes);
   // });
 
-  auto t5 = std::async(std::launch::async, [&]() {
-    size_t numVerticesBytes = radius->buffer.size_bytes();
-    std::memcpy(radii.data(), radius->buffer.get(), numVerticesBytes);
-  });
+  if(!radius){
+    std::fill(radii.begin(), radii.end(), 0.01);
+  }else{
+    auto t5 = std::async(std::launch::async, [&]() {
+      size_t numVerticesBytes = radius->buffer.size_bytes();
+      std::memcpy(radii.data(), radius->buffer.get(), numVerticesBytes);
+    });
+    t5.get();
+  }
 
   t1.get();
   t2.get();
   t3.get();
   // t4.get();
-  t5.get();
 
   std::default_random_engine generator;
   generator.seed(1);
+
+  float maxX, maxY, maxZ, maxR;
 
   for (size_t i = 0; i < position->count; i++) {
     glm::vec3 pos = glm::vec3(positions[i].x, positions[i].y, positions[i].z);
@@ -201,7 +209,7 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     std::normal_distribution<float> distribution_L(0.0f, sigma_L);
     std::normal_distribution<float> distribution_z(0.0f, sigma_z);
 
-    glm::mat3 sigma = glm::mat3(sigma_L, 0, 0, 0, sigma_L, 0, 0, 0, sigma_z);
+    glm::mat3 sigma = glm::mat3(1, 0, 0, 0, 1, 0, 0, 0, 1);
     glm::mat3 V = glm::mat3(glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f), pos, glm::vec3(0.0f, 0.0f, 1.0f)));
 
     sigma = sigma * sigma;
@@ -228,14 +236,21 @@ std::vector<Point> PointCloud::readPLY(const std::string &path) {
     float ny = distribution_L(generator);
     float nz = distribution_z(generator);
 
+    maxX = std::max(std::abs(positions[i].x), maxX);
+    maxY = std::max(std::abs(positions[i].y), maxY);
+    maxZ = std::max(std::abs(positions[i].z), maxZ);
+    maxR = std::max(radii[i], maxR);
+
     float4 p_ =
         float4{positions[i].x + viewdir.x * nx, positions[i].y + viewdir.y * ny, positions[i].z + viewdir.z * nz, 1.0f};
     // float4 p_ = float4{positions[i].x, positions[i].y, positions[i].z, 1.0f};
     float4 n_ = float4{normals[i].x, normals[i].y, normals[i].z, 1.0f};
     float4 c_ = float4{colors[i].r / 255.0f, colors[i].g / 255.0f, colors[i].b / 255.0f, 1};
     points[i] = Point{
-        p_, n_, covariance1, covariance2, c_, {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f}, 1 /*confidences[i]*/, radii[i]};
+        {positions[i].x, positions[i].y, positions[i].z}, n_, covariance1, covariance2, c_, {1.0, 1.0, 1.0, 1.0}, {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f}, 1 /*confidences[i]*/, 2*radii[i]};
   }
+
+  std::cout << "(" << maxX << ", " << maxY << ", " << maxZ << ", " << maxR << ")" << std::endl; 
   return points;
 }
 

@@ -426,7 +426,7 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     auto useZminLoc = glGetUniformLocation(m_histPassProgram, "useZmin");
     glUniform1i(useZminLoc, (int)g_useZmin);
     auto overlappingBinsLoc = glGetUniformLocation(m_histPassProgram, "overlappingBins");
-    glUniform1i(overlappingBinsLoc, (int)g_overlappingBins);
+    glUniform1i(overlappingBinsLoc, /*(int)g_overlappingBins*/ 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_zMinMaxTexture);
 
@@ -475,7 +475,7 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     glUniform2fv(focalLoc, 1, glm::value_ptr(focal));
     auto centerLoc = glGetUniformLocation(m_visibilityPassProgram, "c");
     auto overlappingBinsLoc = glGetUniformLocation(m_visibilityPassProgram, "overlappingBins");
-    glUniform1i(overlappingBinsLoc, (int)g_overlappingBins);
+    glUniform1i(overlappingBinsLoc, /*(int)g_overlappingBins*/ 0);
     glm::vec2 center = glm::vec2(CX, CY);
     glUniform2fv(centerLoc, 1, glm::value_ptr(center));
     auto lightLoc = glGetUniformLocation(m_visibilityPassProgram, "lightPos");

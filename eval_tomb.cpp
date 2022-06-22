@@ -255,7 +255,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  //glfwSwapInterval(0);
+  glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -459,7 +459,7 @@ int main(int argc, char **argv) {
           break;
         case 2:
           pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
-          std::cout << "Using method: EWA Anisotropic" << std::endl;
+          std::cout << "Using method: Hash Splatting" << std::endl;
           break;
         default:
           break;

@@ -30,6 +30,7 @@
 #include "pointcloudewa_anisotropic.h"
 #include "pointcloudmls.h"
 #include "sphere.h"
+#include "hash_splatting.h"
 
 #include "simulator.h"
 
@@ -55,7 +56,7 @@ const std::string WINDOW_TITLE = "Depth Splatting";
 const std::string EXPERIMENT_NAME = "simulated";
 
 const float CURVATURE_VIS_STEP = 0.01;
-const float DZ_STEP = 0.0005;
+const float DZ_STEP = 0.005;
 
 bool showDiffImage = false;
 bool switchMethod = false;
@@ -75,6 +76,7 @@ int main(int argc, char **argv) {
 
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
+  g_histThreshold = 1.0f;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -171,7 +173,7 @@ int main(int argc, char **argv) {
     }
 
     if (key == GLFW_KEY_O && action == GLFW_PRESS) {
-      g_anisotropic = !g_anisotropic;
+      g_overlappingBins = !g_overlappingBins;
     }
 
     if (key == GLFW_KEY_Y && action == GLFW_PRESS) {
@@ -233,12 +235,12 @@ int main(int argc, char **argv) {
 
     if (key == GLFW_KEY_F3 && action == GLFW_PRESS) {
       if (g_histThreshold != 0)
-        g_histThreshold -= DZ_STEP;
+        g_histThreshold -= 0.1;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
     if (key == GLFW_KEY_F4 && action == GLFW_PRESS) {
-      g_histThreshold += DZ_STEP;
+      g_histThreshold += 0.1;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
@@ -286,7 +288,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  glfwSwapInterval(0);
+  //glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -312,7 +314,7 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloudEWA>(plyPath, WIDTH, HEIGHT);
       currMethod = 1;
     } else if (mls) {
-      pcl = std::make_unique<HistogramSplatting>(plyPath, WIDTH, HEIGHT);
+      pcl = std::make_unique<HashSplatting>(plyPath, WIDTH, HEIGHT);
       currMethod = 2;
     } else {
       pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT);
@@ -331,7 +333,37 @@ int main(int argc, char **argv) {
 
     glfwSetWindowUserPointer(window, &camera);
 
-    pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT); // init empty
+    std::default_random_engine generator;
+    generator.seed(1);
+    std::normal_distribution<float> distribution_L(0.0f, 0.01f);
+    std::uniform_real_distribution<float> distribution(-0.5f, 0.5f);
+
+    std::vector<Point> P;
+    // for(float x = -0.5; x < 0.5; x+= 0.02){
+    //   for(float y = -0.5; y < 0.5; y+= 0.02){
+    //     for(float z = -0.5; z < 0.5; z+= 0.02){
+    //       Point p{};
+    //       float nx = distribution(generator);
+    //       float ny = distribution(generator);
+    //       float nz = distribution(generator);
+    //       p.position = splatting::float4{nx, ny, nz, 1.0};
+
+    //       nx = distribution_L(generator);
+    //       ny = distribution_L(generator);
+    //       nz = distribution_L(generator);
+    //       auto n = glm::normalize(glm::vec3(nx, ny, nz));
+    //       p.normal = splatting::float4{n.x, n.y, n.z, 1.0};
+    //       p.radius = 0.01;
+    //       p.color = splatting::float4{1.0, 0.0, 0.0, 1.0};
+    //       p.covariance1 = splatting::float4{1.0, 1.0, 1.0, 1.0};
+    //       p.covariance2 = splatting::float4{1.0, 1.0, 1.0, 1.0};
+    //       p.confidence = 0.01;
+
+    //       P.push_back(p);
+    //     }
+    //   }
+    // }
+    pcl = std::make_unique<PointCloud>(P, WIDTH, HEIGHT); // init empty
 
     glm::mat4 T;
 
@@ -439,7 +471,7 @@ int main(int argc, char **argv) {
           pcl = std::make_unique<PointCloudEWA>(snapshot, WIDTH, HEIGHT);
           break;
         case 2:
-          pcl = std::make_unique<HistogramSplatting>(snapshot, WIDTH, HEIGHT);
+          pcl = std::make_unique<HashSplatting>(snapshot, WIDTH, HEIGHT);
           break;
         default:
           break;
@@ -491,7 +523,7 @@ int main(int argc, char **argv) {
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<HistogramSplatting>(points, WIDTH, HEIGHT);
+          pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
           std::cout << "Using method: EWA Anisotropic" << std::endl;
           break;
         default:

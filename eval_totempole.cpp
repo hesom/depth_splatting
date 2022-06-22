@@ -22,7 +22,7 @@
 
 // internal headers
 #include "camera.h"
-#include "histogram_splatting.h"
+#include "hash_splatting.h"
 #include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
@@ -431,7 +431,7 @@ int main(int argc, char **argv) {
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<HistogramSplatting>(points, WIDTH, HEIGHT);
+          pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
           std::cout << "Using method: EWA Anisotropic" << std::endl;
           break;
         default:

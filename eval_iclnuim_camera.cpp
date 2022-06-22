@@ -22,7 +22,7 @@
 
 // internal headers
 #include "camera.h"
-#include "histogram_splatting.h"
+#include "hash_splatting.h"
 #include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
@@ -39,7 +39,7 @@
 
 // constants
 
-float DOWNSAMPLE_FACTOR = 1.0f;
+float DOWNSAMPLE_FACTOR = 2.0f;
 
 
 float FX_INP = 525.0;
@@ -65,7 +65,7 @@ const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/ICL-NUIM/livi
 const std::string EXPERIMENT_NAME = "livingroom1";
 
 const float CURVATURE_VIS_STEP = 0.01;
-const float DZ_STEP = 0.01;
+const float DZ_STEP = 0.1;
 
 bool showDiffImage = false;
 bool switchMethod = false;
@@ -435,7 +435,7 @@ int main(int argc, char **argv) {
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<HistogramSplatting>(points, WIDTH, HEIGHT);
+          pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
           std::cout << "Using method: EWA Anisotropic" << std::endl;
           break;
         default:

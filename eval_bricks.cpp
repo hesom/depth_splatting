@@ -22,7 +22,7 @@
 
 // internal headers
 #include "camera.h"
-#include "histogram_splatting.h"
+#include "hash_splatting.h"
 #include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
@@ -204,12 +204,12 @@ int main(int argc, char **argv) {
 
     if (key == GLFW_KEY_F3 && action == GLFW_PRESS) {
       if (g_histThreshold != 0)
-        g_histThreshold -= DZ_STEP;
+        g_histThreshold -= 0.1;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
     if (key == GLFW_KEY_F4 && action == GLFW_PRESS) {
-      g_histThreshold += DZ_STEP;
+      g_histThreshold += 0.1;
       std::cout << "g_histThreshold: " << g_histThreshold << std::endl;
     }
 
@@ -446,7 +446,7 @@ int main(int argc, char **argv) {
           std::cout << "Using method: EWA" << std::endl;
           break;
         case 2:
-          pcl = std::make_unique<HistogramSplatting>(points, WIDTH, HEIGHT);
+          pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
           std::cout << "Using method: EWA Anisotropic" << std::endl;
           break;
         default:
