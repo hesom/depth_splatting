@@ -40,3 +40,5 @@ extern bool g_useProbability;
 
 extern bool g_overlappingBins;
 extern bool g_useZmin;
+
+extern bool g_glPoints;

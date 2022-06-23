@@ -279,6 +279,10 @@ int main(int argc, char **argv) {
       g_mlsScaleParam += 1.0f;
       std::cout << "Using MLS scaling parameter: " << g_mlsScaleParam << std::endl;
     }
+
+    if(key == GLFW_KEY_P && action == GLFW_PRESS){
+      g_glPoints = not g_glPoints;
+    }
   });
 
   glfwSetFramebufferSizeCallback(window,
@@ -339,30 +343,33 @@ int main(int argc, char **argv) {
     std::uniform_real_distribution<float> distribution(-0.5f, 0.5f);
 
     std::vector<Point> P;
-    // for(float x = -0.5; x < 0.5; x+= 0.02){
-    //   for(float y = -0.5; y < 0.5; y+= 0.02){
-    //     for(float z = -0.5; z < 0.5; z+= 0.02){
-    //       Point p{};
-    //       float nx = distribution(generator);
-    //       float ny = distribution(generator);
-    //       float nz = distribution(generator);
-    //       p.position = splatting::float4{nx, ny, nz, 1.0};
+    if(experimentName.Get() == "dragon"){
+    for(float x = -0.5; x < 0.5; x+= 0.02){
+          for(float y = -0.5; y < 0.5; y+= 0.02){
+            for(float z = -0.5; z < 0.5; z+= 0.02){
+              Point p{};
+              float nx = distribution(generator);
+              float ny = distribution(generator);
+              float nz = distribution(generator);
+              p.position = splatting::float4{nx, ny, nz, 1.0};
 
-    //       nx = distribution_L(generator);
-    //       ny = distribution_L(generator);
-    //       nz = distribution_L(generator);
-    //       auto n = glm::normalize(glm::vec3(nx, ny, nz));
-    //       p.normal = splatting::float4{n.x, n.y, n.z, 1.0};
-    //       p.radius = 0.01;
-    //       p.color = splatting::float4{1.0, 0.0, 0.0, 1.0};
-    //       p.covariance1 = splatting::float4{1.0, 1.0, 1.0, 1.0};
-    //       p.covariance2 = splatting::float4{1.0, 1.0, 1.0, 1.0};
-    //       p.confidence = 0.01;
+              nx = distribution_L(generator);
+              ny = distribution_L(generator);
+              nz = distribution_L(generator);
+              auto n = glm::normalize(glm::vec3(nx, ny, nz));
+              p.normal = splatting::float4{n.x, n.y, n.z, 1.0};
+              p.radius = 0.01;
+              p.color = splatting::float4{1.0, 0.0, 0.0, 1.0};
+              p.covariance1 = splatting::float4{1.0, 1.0, 1.0, 1.0};
+              p.covariance2 = splatting::float4{1.0, 1.0, 1.0, 1.0};
+              p.confidence = 0.01;
 
-    //       P.push_back(p);
-    //     }
-    //   }
-    // }
+              P.push_back(p);
+            }
+          }
+        }
+    }
+    
     pcl = std::make_unique<PointCloud>(P, WIDTH, HEIGHT); // init empty
 
     glm::mat4 T;
@@ -397,6 +404,8 @@ int main(int argc, char **argv) {
     std::vector<std::shared_ptr<Frustum>> frustums;
 
     double lastFrame = 0.0f;
+
+    std::cout << "Rendering " << pcl->getPoints().size() << " points" << std::endl;
     while (!glfwWindowShouldClose(window)) {
       // const auto projection = glm::perspective(glm::radians(60.0f), (float)WIDTH / (float)HEIGHT, NEAR, FAR);
       glm::mat4 m(0.0f);
@@ -484,6 +493,8 @@ int main(int argc, char **argv) {
         frustums.push_back(frustum);
         numSnapShots++;
         takeSnapShot = false;
+
+        std::cout << "Rendering " << pcl->getPoints().size() << " points" << std::endl;
       }
 
       if (resetNextFrame) {

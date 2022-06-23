@@ -287,8 +287,14 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glDrawBuffer(GL_COLOR_ATTACHMENT0);
 
   glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-  glBindVertexArray(m_vao);
-  glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
+  if(not g_glPoints)
+  {
+    glBindVertexArray(m_vao);
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
+  }else{
+    glBindVertexArray(m_pointVao);
+    glDrawArrays(GL_POINTS, 0, m_points.size());
+  }
 
   glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
   glDepthMask(GL_FALSE);
@@ -302,7 +308,14 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glUniform1i(edgeRemovalLoc, g_edgeRemoval);
   edgeThresholdLoc = glGetUniformLocation(m_program, "edgeThreshold");
   glUniform1f(edgeThresholdLoc, g_edgeThreshold);
-  glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
+  if(not g_glPoints)
+  {
+    glBindVertexArray(m_vao);
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
+  }else{
+    glBindVertexArray(m_pointVao);
+    glDrawArrays(GL_POINTS, 0, m_points.size());
+  }
   glDepthMask(GL_TRUE);
   glDisable(GL_BLEND);
   glBindFramebuffer(GL_FRAMEBUFFER, m_debugFbo);

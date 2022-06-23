@@ -22,3 +22,5 @@ bool g_useProbability = 1;
 
 bool g_overlappingBins = false;
 bool g_useZmin = true;
+
+bool g_glPoints = false;
