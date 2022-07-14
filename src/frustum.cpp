@@ -101,6 +101,14 @@ Frustum::~Frustum() {
 void Frustum::render(const glm::mat4 &modelview, const glm::mat4 &projection){
     glUseProgram(m_program);
 
+    glEnable( GL_LINE_SMOOTH );
+    glEnable( GL_POLYGON_SMOOTH );
+    glHint( GL_LINE_SMOOTH_HINT, GL_NICEST );
+    glHint( GL_POLYGON_SMOOTH_HINT, GL_NICEST );
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     auto modelview_loc = glGetUniformLocation(m_program, "modelview");
     auto projection_loc = glGetUniformLocation(m_program, "projection");
 
@@ -111,6 +119,10 @@ void Frustum::render(const glm::mat4 &modelview, const glm::mat4 &projection){
     glDrawArrays(GL_LINES, 0, 24);
     glBindVertexArray(0);
     glUseProgram(0);
+
+    glDisable(GL_LINE_SMOOTH);
+    glDisable(GL_POLYGON_SMOOTH);
+    glDisable(GL_BLEND);
 }
 
 }
