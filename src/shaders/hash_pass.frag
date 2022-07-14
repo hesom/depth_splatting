@@ -101,7 +101,7 @@ void main() {
 
     vec4 fragColor = weight * vec4(inData.vColor, 1.0f);
     vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
-    float d = -weight*inData.vPos.z;
+    float d = -weight*inData.viewCenter.z;
 
     if(overlappingBins != 0){
 

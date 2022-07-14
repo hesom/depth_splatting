@@ -53,7 +53,7 @@ void main() {
 
   FragColor = weight*vec4(inData.vColor, 1.0f);
   counter = weight*vec4(1.0f, 1.0f, 1.0f, 1.0f);
-  float d = -inData.vPos.z;
+  float d = -inData.viewCenter.z;
   accDepth = weight*vec4(d, d, d, 1.0);
   fragNormal = vec4(weight*inData.vNormal, 0.0);
 }
