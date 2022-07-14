@@ -602,12 +602,19 @@ int main(int argc, char **argv) {
 
         lodepng::encode(outputFileName, flipBuffer, WIDTH, HEIGHT, LCT_RGB, 8U);
 
-        outputFileName = outputDir + "/" + methodName + "/" + "frame" + std::to_string(numSnapShots) + ".png";
-        pcl->saveDepthToImage(outputFileName);
+        outputFileName = outputDir + "/" + methodName + "/" + "depth" + ".png";
 
         auto mse = frameBufferDiffRenderer.computeMSE();
         auto mae = frameBufferDiffRenderer.computeMAE();
         auto rmse = frameBufferDiffRenderer.computeRMSE();
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        pcl->render(view, projection);
+        pcl->saveDepthToImage(outputFileName);
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        mesh->render(view, projection);
+        mesh->saveDepthToImage(outputDir + "/mesh_depth.png");
 
         if (csvResult.is_open()) {
           csvResult << methodName << "," << numSnapShots << "," << mae << "," << rmse << "\n";
