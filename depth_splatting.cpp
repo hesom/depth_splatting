@@ -281,7 +281,7 @@ int main(int argc, char **argv) {
     }
 
     if(key == GLFW_KEY_P && action == GLFW_PRESS){
-      g_glPoints = not g_glPoints;
+      g_glPoints = !g_glPoints;
     }
   });
 

@@ -287,7 +287,7 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glDrawBuffer(GL_COLOR_ATTACHMENT0);
 
   glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-  if(not g_glPoints)
+  if(!g_glPoints)
   {
     glBindVertexArray(m_vao);
     glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
@@ -308,7 +308,7 @@ void PointCloudEWA::render(const glm::mat4 &modelview, const glm::mat4 &projecti
   glUniform1i(edgeRemovalLoc, g_edgeRemoval);
   edgeThresholdLoc = glGetUniformLocation(m_program, "edgeThreshold");
   glUniform1f(edgeThresholdLoc, g_edgeThreshold);
-  if(not g_glPoints)
+  if(!g_glPoints)
   {
     glBindVertexArray(m_vao);
     glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());

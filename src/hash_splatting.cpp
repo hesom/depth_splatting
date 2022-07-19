@@ -377,7 +377,7 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
       glBlendEquation(GL_MAX);
 
       // glBindVertexArray(m_vao);
-      if(not g_glPoints)
+      if(!g_glPoints)
       {
         glBindVertexArray(m_vao);
         glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
@@ -439,7 +439,7 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
     glBindVertexArray(m_vao);
     glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-    if(not g_glPoints)
+    if(!g_glPoints)
     {
       glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
     }else{
