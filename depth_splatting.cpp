@@ -180,7 +180,7 @@ int main(int argc, char **argv) {
       takeSnapShot = true;
     }
 
-    if (key == GLFW_KEY_R && action == GLFW_PRESS) {
+    if (key == GLFW_KEY_K && action == GLFW_PRESS) {
       resetNextFrame = true;
     }
 
@@ -656,6 +656,10 @@ void processInput(GLFWwindow *window, Camera &camera, double deltaTime) {
     camera.ProcessKeyboard(TURN_LEFT, deltaTime);
   if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
     camera.ProcessKeyboard(TURN_RIGHT, deltaTime);
+  if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
+    camera.ProcessKeyboard(TILT_UP, deltaTime);
+  if (glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS)
+    camera.ProcessKeyboard(TILT_DOWN, deltaTime);
 }
 
 void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length,
