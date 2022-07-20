@@ -22,7 +22,7 @@ private:
     glm::vec3 m_backRightBottom;
     glm::vec3 m_backRightTop;
 
-    const float m_size = 0.1f;
+    const float m_size = 0.5f;
 
     GLuint m_vao;
     GLuint m_vbo;
