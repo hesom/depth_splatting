@@ -100,6 +100,13 @@ int main(int argc, char **argv) {
   args::Command ewa(method, "ewa", "EWA-like splatting");
   args::Command mls(method, "mls", "novel anisotropic moving least squares method");
 
+  std::string outputDir = "./results/" + EXPERIMENT_NAME;
+  fs::create_directories(outputDir);
+  fs::create_directories(outputDir + "/" + basic.Name());
+  fs::create_directories(outputDir + "/" + ewa.Name());
+  fs::create_directories(outputDir + "/" + mls.Name() + "_isotropic");
+  fs::create_directories(outputDir + "/" + mls.Name() + "_anisotropic");
+
   parser.RequireCommand(false);
 
   try {
@@ -273,7 +280,7 @@ int main(int argc, char **argv) {
   {
     std::unique_ptr<PointCloud> pcl;
 
-    Camera camera;
+    Camera camera(-0.479429, 0.88856, -2.42975, -0.0310572, 0.856898, -0.51455, -93.4541, -31.03);
 
     glfwSetWindowUserPointer(window, &camera);
 
@@ -517,6 +524,14 @@ int main(int argc, char **argv) {
 
       if(saveToFile){
         saveToFile = false;
+
+        std::ofstream snapshotFile;
+
+        snapshotFile.open("synth_camera.txt", std::ofstream::trunc);
+        snapshotFile << camera.Position.x << " " << camera.Position.y << " " << camera.Position.z << std::endl;
+        snapshotFile << camera.Up.x << " " << camera.Up.y << " " << camera.Up.z << std::endl;
+        snapshotFile << camera.Yaw << " " << camera.Pitch << std::endl;
+        snapshotFile.close();
 
         // create folder named "results" with subfolder called method name if doesn't exist and save depth image in it
         std::string methodString = currMethod == 0 ? "Basic" : (currMethod == 1 ? "EWA" : "Anisotropic");
