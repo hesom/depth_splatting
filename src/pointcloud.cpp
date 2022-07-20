@@ -582,7 +582,7 @@ void PointCloud::render(const glm::mat4 &modelview, const glm::mat4 &projection)
     auto L = modelview * glm::vec4(lightPos, 1.0);
     glUniform3fv(lightLoc, 1, glm::value_ptr(L));
 
-    if(not g_glPoints)
+    if(!g_glPoints)
     {
       glBindVertexArray(m_vao);
       glDrawArraysInstanced(GL_TRIANGLES, 0, 6, m_points.size());
