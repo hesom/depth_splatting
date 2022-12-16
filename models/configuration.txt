@@ -1,0 +1,19 @@
+RGB camera:
+resolution=1920x1080
+cx,cy,fx,fy=959.5,539.5,960,960
+k1,k2,k3,p1,p2=0,0,0,0,0
+vFov=58.7155°, hFov=90°
+
+Depth camera:
+resolution=512x424
+cx,cy,fx,fy=255.5,211.5,256,256
+k1,k2,k3,p1,p2=0,0,0,0,0
+vFov=79.2579°, hFov=89.9999°
+
+Relative positions of camera components:
+RGB sensor: (0,0,0)
+RGB light source: (0,0.3,0)
+RGB light source size: (0.4,0.4)
+Depth sensor: (0.03,0,0)
+Depth light source: (0.06,0,0)
+Depth light source size: (0.02,0.02)

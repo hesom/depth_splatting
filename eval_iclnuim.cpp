@@ -61,8 +61,8 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/ICL-NUIM/livingroom1/");
-const std::string EXPERIMENT_NAME = "livingroom1";
+const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/ICL-NUIM/office1/");
+const std::string EXPERIMENT_NAME = "office1";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.01;
@@ -138,7 +138,7 @@ int main(int argc, char **argv) {
     }
 
     if (key == GLFW_KEY_O && action == GLFW_PRESS) {
-      g_anisotropic = !g_anisotropic;
+      g_overlappingBins = !g_overlappingBins;
     }
 
     if (key == GLFW_KEY_Y && action == GLFW_PRESS) {
@@ -248,7 +248,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  //glfwSwapInterval(0);
+  glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -343,9 +343,11 @@ int main(int argc, char **argv) {
     //clang-format on
 
     auto points = std::vector<Point>();
-    const std::vector<int> key_frame_indices = {50, 250, 260, 270, 280, 300, 315};
+    //const std::vector<int> key_frame_indices = {50, 250, 260, 270, 280, 300, 315};
+    const std::vector<int> key_frame_indices = {860, 870, 880, 890, 900, 910, 930};
 
-    const int eval_key_frame_index = 275;
+    //const int eval_key_frame_index = 275;
+    const int eval_key_frame_index = 920;
 
     // clang format off
     const auto coordinateTransform =
@@ -375,6 +377,8 @@ int main(int argc, char **argv) {
     int currMethod = 0;
 
     double lastFrame = 0.0f;
+
+    std::cout << "Rendering " << pcl->size() << " points" << std::endl;
     while (!glfwWindowShouldClose(window)) {
       // const auto projection = glm::perspective(glm::radians(60.0f), (float)WIDTH / (float)HEIGHT, NEAR, FAR);
       glm::mat4 m(0.0f);

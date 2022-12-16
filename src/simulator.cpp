@@ -200,6 +200,7 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       }
 
       float z = std::max(glm::length(v), 0.8f);
+      z = -v.z;
       
       float meanFocal = (FX + FY) / 2.0f;
 
@@ -211,7 +212,8 @@ std::vector<Point> Simulator::getPointsFromDirection(const std::unique_ptr<IRend
       float sigma_L = radius; //* (0.8f + 0.035f * theta / (glm::half_pi<float>() - theta));
 
       // float sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
-      float sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
+      // float sigma_z = 3.5 - 0.5*z + 0.3*z*z + 0.1*glm::pow(z, 3.0/2.0); // *((theta*theta)/pow(glm::half_pi<float>() - theta, 2));
+      float sigma_z = z*z;
       sigma_z /= 1000.0;
 
       sigma_z *= noiseMultiplicator;
@@ -660,6 +662,12 @@ std::vector<Point> Simulator::getPointsAndColorFromFile(const std::string &depth
       p.y = (y - cy) * d / fy;
 
       if (d > DEPTH_MIN && d < DEPTH_MAX) {
+
+        if(colorImg[(i * w + j) * 3 + 0] == 0 && colorImg[(i * w + j) * 3 + 1] == 0 && colorImg[(i * w + j) * 3 + 2] == 0){
+          vPos.at(i*w+j) = glm::vec3(0);
+          continue;
+        }
+
         vPos.at(i * w + j) = p;
 
         float r = colorImg[(i * w + j) * 3 + 0] / 255.0f;

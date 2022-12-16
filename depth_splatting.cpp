@@ -174,6 +174,7 @@ int main(int argc, char **argv) {
 
     if (key == GLFW_KEY_O && action == GLFW_PRESS) {
       g_overlappingBins = !g_overlappingBins;
+      std::cout << "g_overlappingBins " << g_overlappingBins << std::endl; 
     }
 
     if (key == GLFW_KEY_Y && action == GLFW_PRESS) {
@@ -292,7 +293,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  //glfwSwapInterval(0);
+  glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -332,7 +333,7 @@ int main(int argc, char **argv) {
       camera = Camera(glm::vec3(0.0, 0.0, -2.0));
     } else {
       mesh = std::make_unique<Mesh>("./models/" + experimentName.Get() + ".obj");
-      camera = Camera(glm::vec3(1.82526, 1.02564, -0.975006));
+      camera = Camera(glm::vec3(1.85796, 1.02564, -0.542437));
     }
 
     glfwSetWindowUserPointer(window, &camera);
@@ -404,6 +405,35 @@ int main(int argc, char **argv) {
     std::vector<std::shared_ptr<Frustum>> frustums;
 
     double lastFrame = 0.0f;
+
+    std::ifstream snapshotFile("snapshots_horse.txt");
+    std::vector<glm::mat4> snapshotPoses;
+    while (true) {
+      glm::mat4 pose;
+      for (int i = 0; i < 4; i++) {
+        std::string line;
+        std::getline(snapshotFile, line);
+        std::istringstream iss(line);
+        for (int j = 0; j < 4; j++) {
+          iss >> pose[i][j];
+        }
+      }
+      snapshotPoses.push_back(pose);
+      if (snapshotFile.eof())
+        break;
+    }
+
+    auto replayPoints = [&](float noiseMultiplicator) {
+      auto points = std::vector<Point>();
+      for (const auto &snapshotPose : snapshotPoses) {
+        auto snapshot = sim.getPointsFromDirection(mesh, snapshotPose, noiseMultiplicator);
+        points.insert(points.end(), std::make_move_iterator(snapshot.begin()), std::make_move_iterator(snapshot.end()));
+      }
+      return points;
+    };
+
+    auto points = replayPoints(1.0);
+    pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
 
     std::cout << "Rendering " << pcl->getPoints().size() << " points" << std::endl;
     while (!glfwWindowShouldClose(window)) {

@@ -4,15 +4,19 @@ import imageio
 import os
 
 if __name__ == '__main__':
-    clean_path = "depth_clean/00275.png"
-    clean_color_path = "results/00275.jpg"
+    icl_nuim_dir = "/home/sommerhoff/projects/datasets/ICL-NUIM/livingroom1"
 
-    basic_path = "results/Basic/depth.png"
-    ewa_path = "results/EWA/depth.png"
-    anisotropic_path = "results/Anisotropic/depth.png"
+    clean_path = os.path.join(icl_nuim_dir, "depth/00275.png") 
+    clean_color_path = os.path.join(icl_nuim_dir, "color/00275.jpg")
 
-    ewa_color_path = "results/EWA/color.png"
-    anisotropic_color_path = "results/Anisotropic/color.png"
+    result_dir = "/home/sommerhoff/projects/point_cloud_rendering/depth_splatting/results/livingroom1_275"
+    basic_path = os.path.join(result_dir, "Basic.depth.png")
+    ewa_path = os.path.join(result_dir, "EWA.depth.png")
+    anisotropic_path = os.path.join(result_dir, "Hash.depth.png")
+
+    basic_color_path = os.path.join(result_dir, "Basic.color.png")
+    ewa_color_path = os.path.join(result_dir, "EWA.color.png")
+    anisotropic_color_path = os.path.join(result_dir, "Hash.color.png")
 
     clean = imageio.imread(clean_path).astype(np.float32) / 1000.
     basic = imageio.imread(basic_path).astype(np.float32) / 1000.
@@ -26,7 +30,7 @@ if __name__ == '__main__':
     basic_diff = abs(clean - basic)
     ewa_diff = abs(clean - ewa)
     anisotropic_diff = abs(clean - anisotropic)
-
+    
     ewa_color_diff = abs(clean_color - ewa_color).sum(axis=2)
     anisotropic_color_diff = abs(clean_color - anisotropic_color).sum(axis=2)
 

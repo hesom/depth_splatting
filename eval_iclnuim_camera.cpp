@@ -39,7 +39,7 @@
 
 // constants
 
-float DOWNSAMPLE_FACTOR = 2.0f;
+float DOWNSAMPLE_FACTOR = 1.0f;
 
 
 float FX_INP = 525.0;
@@ -61,11 +61,11 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/ICL-NUIM/livingroom1/");
-const std::string EXPERIMENT_NAME = "livingroom1";
+const std::string BASE_DIR = std::string(DATA_DIR) + std::string("/ICL-NUIM/office1/");
+const std::string EXPERIMENT_NAME = "office1";
 
 const float CURVATURE_VIS_STEP = 0.01;
-const float DZ_STEP = 0.1;
+const float DZ_STEP = 0.01;
 
 bool showDiffImage = false;
 bool switchMethod = false;
@@ -343,7 +343,7 @@ int main(int argc, char **argv) {
     //clang-format on
 
     auto points = std::vector<Point>();
-    const std::vector<int> key_frame_indices = {50, 250, 260, 270, 280, 300, 315};
+    const std::vector<int> key_frame_indices = {860, 870, 880, 890, 900, 910};
 
     const int eval_key_frame_index = 275;
 

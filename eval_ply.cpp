@@ -88,7 +88,7 @@ int main(int argc, char **argv) {
 
   args::Group arguments(parser, "arguments", args::Group::Validators::DontCare, args::Options::Global);
   args::HelpFlag h(arguments, "help", "help", {'h', "help"});
-  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("/home/sommerhoff/projects/point_cloud_rendering/depth_splatting/models/fireplace_room.ply"));
+  args::ValueFlag<std::string> path(arguments, "path", "PLY path", {"path"}, std::string("/home/sommerhoff/projects/datasets/Markus/wall_10000/wall.ply"));
   args::ValueFlag<std::string> gtPath(arguments, "gtpath", "OBJ path", {"gtpath"},
                                       std::string("./models/fireplace_room.obj"));
   args::ValueFlag<std::string> gtTransform(arguments, "gttransform", "camera.txt path", {"gttransform"},

@@ -7,3 +7,4 @@ models/dragon.obj filter=lfs diff=lfs merge=lfs -text
 models/keyboard.mtl filter=lfs diff=lfs merge=lfs -text
 models/keyboard.obj filter=lfs diff=lfs merge=lfs -text
 models/test.png filter=lfs diff=lfs merge=lfs -text
+models/ filter=lfs diff=lfs merge=lfs -text

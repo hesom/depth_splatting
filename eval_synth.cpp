@@ -90,7 +90,8 @@ int main(int argc, char **argv) {
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
 
-  g_histDz = 0.02f;
+  g_histDz = 0.01f;
+  g_histThreshold = 1.0f;
 
   std::cout << fs::current_path() << std::endl;
 

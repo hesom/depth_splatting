@@ -8,6 +8,8 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <sstream>
+#include <iomanip>
 
 // dependency headers
 #include <GLFW/glfw3.h>
@@ -22,7 +24,7 @@
 
 // internal headers
 #include "camera.h"
-#include "histogram_splatting.h"
+#include "hash_splatting.h"
 #include "lodepng.h"
 #include "mesh.h"
 #include "pointcloud.h"
@@ -73,6 +75,7 @@ int main(int argc, char **argv) {
 
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
+  g_histThreshold = 1.0f;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -298,7 +301,7 @@ int main(int argc, char **argv) {
       pcl = std::make_unique<PointCloudEWA>(plyPath, WIDTH, HEIGHT);
       currMethod = 1;
     } else if (mls) {
-      pcl = std::make_unique<HistogramSplatting>(plyPath, WIDTH, HEIGHT);
+      pcl = std::make_unique<HashSplatting>(plyPath, WIDTH, HEIGHT);
       currMethod = 2;
     } else {
       pcl = std::make_unique<PointCloud>(std::vector<Point>(), WIDTH, HEIGHT);
@@ -307,8 +310,8 @@ int main(int argc, char **argv) {
     std::unique_ptr<IRenderable> mesh;
     Camera camera;
 
-    mesh = std::make_unique<Mesh>("C:/Dev/Projects/depth_splatting/models/fireplace_room.obj");
-    camera = Camera(glm::vec3(1.82526, 1.02564, -0.975006));
+    mesh = std::make_unique<Mesh>("./models/fireplace_room.obj");
+    camera = Camera(glm::vec3(1.85796, 1.02564, -0.542437));
 
     glfwSetWindowUserPointer(window, &camera);
 
@@ -331,7 +334,7 @@ int main(int argc, char **argv) {
     FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
     Simulator sim;
 
-    std::ifstream snapshotFile("snapshots.txt");
+    std::ifstream snapshotFile("snapshots_horse.txt");
     std::vector<glm::mat4> snapshotPoses;
     while (true) {
       glm::mat4 pose;
@@ -363,12 +366,11 @@ int main(int argc, char **argv) {
     // const auto projection = glm::perspective(glm::radians(60.0f), (float)WIDTH / (float)HEIGHT, NEAR, FAR);
 
     // Render at different noise levels
-    std::vector<float> noiseLevels = {0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6};
+    // std::vector<float> noiseLevels = {0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6};
+    std::vector<float> noiseLevels = {0.2, 0.5, 1.0, 2.0};
     auto baseDz = g_histDz;
 
     for (const auto &noiseLevel : noiseLevels) {
-
-      g_histDz = noiseLevel * baseDz;
 
       glm::mat4 m(0.0f);
       m[0][0] = 2.0f * FX / WIDTH;
@@ -405,7 +407,10 @@ int main(int argc, char **argv) {
 
       auto points = replayPoints(noiseLevel);
 
-      std::string outFolderName = outputDir + "/" + std::to_string(noiseLevel);
+      std::stringstream stream;
+      stream << std::fixed << std::setprecision(2) << noiseLevel;
+
+      std::string outFolderName = outputDir + "/" + stream.str();
       if(!fs::exists(outFolderName)){
         fs::create_directories(outFolderName);
       }
@@ -418,6 +423,7 @@ int main(int argc, char **argv) {
       glfwSwapBuffers(window);
       glfwPollEvents();
       auto doExperiment = [=, &mesh, &window](const std::unique_ptr<PointCloud>& pcl, const std::string& methodName){
+        std::cout << "Rendering " << pcl->getPoints().size() << " points" << std::endl;
         FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
         glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
         frameBufferDiffRenderer.beginRenderComp();
@@ -453,7 +459,7 @@ int main(int argc, char **argv) {
       doExperiment(pcl, "Basic");
       pcl = std::make_unique<PointCloudEWA>(points, WIDTH, HEIGHT);
       doExperiment(pcl, "EWA");
-      pcl = std::make_unique<HistogramSplatting>(points, WIDTH, HEIGHT);
+      pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
       doExperiment(pcl, "Anisotropic");
 
     }

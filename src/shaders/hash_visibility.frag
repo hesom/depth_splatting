@@ -64,7 +64,7 @@ void main() {
             break;
         }
     }
-    bool anyPoints = binIdxData.z != 0;
+    bool anyPoints = binIdxData.y <= 0;
     
     vec4 closestGoodColor = vec4(0.0f);
     vec4 closestGoodNormal = vec4(0.0f);
@@ -114,8 +114,8 @@ void main() {
     float d = 0;
 
     if(!found && anyPoints){
-        discard;
-        return;
+        // discard;
+        // return;
         color = furthestOccupiedColor;
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;
@@ -157,6 +157,9 @@ void main() {
     }else if(colormapCurvature != 0){
         FragColor = color;
     }else{
+        // if(isnan(d)){
+        //     d = 0;
+        // }
         FragColor = vec4(vec3(d), binIdx);
     }
 

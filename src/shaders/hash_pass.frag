@@ -86,13 +86,10 @@ void main() {
 
     if(useZmin != 0){
       z_binned = int((z - zMin) / dz);
-      is_in_first_half = z < (zMin + dz * float(z_binned)) + dz / 2.0;
     }else{
       z_binned = int(z / dz);
-      is_in_first_half = z < (dz * float(z_binned)) + dz / 2.0;
     }
 
-    is_in_first_half = is_in_first_half && (overlappingBins != 0);
     uint binIdx = hash(z_binned);
 
     float dist = length(inData.viewCenter - inData.vPos.xyz);
@@ -142,7 +139,7 @@ void main() {
         }
       }
 
-      color = vec3(9999999.0, -z_binned, 9999999.0);
+      color = vec3(9999999.0, -global_z_binned2, 9999999.0);
 
       if(weight > 0 && (((prevProbability+weight) >= histThreshold))){
         color.x = global_z_binned1;

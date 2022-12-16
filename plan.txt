@@ -1,0 +1,9 @@
+Dinge, die schon funktionieren:
+- Edge Removal verbessert das Ergebnis bei allen Verfahren enorm
+- C2 Stetigkeit durch Wendland (normales EWA + anisotropes EWA)
+- Anisotropes EWA hat leichte Verbesserungen am Rand und noch kleinere sichtbare Verbesserungen in Ebenen, wenn Blickrichtung ~= Aufnahmerichtung
+
+Ideen für Verbesserungen:
+- Zusammenhang von geometrischer Splatgröße und Kovarianzmatrix nicht ganz klar => Splats könnten zu klein sein, wenn man schräg zur Aufnahmerichtung auf sie schaut. Das führt zu Artefakten, da C2 Stetigkeit dann nicht mehr gegeben ist
+- Laterales Noise Modell ist momentan für einen Structured Light Sensor und nicht für Kinect v2. Sinnvoller wäre es das laterale Noise Level so zu wählen, dass ca ein Pixel überdeckt ist (mit 3*sigma des Noise levels, d.h. nach dem Modell würde ein Sampel mit 99% Wahrscheinlichkeit innerhalb des Pixels liegen)
+- Einzelne, freiligende Punkte entfernen. Dazu z.B. pro Pixel die Splats in ein Tiefenhistogram ordnen und alle Punkte, die alleine liegen ignorieren.

@@ -411,7 +411,7 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
 
     glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Compute");
     glBindFramebuffer(GL_FRAMEBUFFER, m_binIdxFbo);
-    glClearColor(std::numeric_limits<float>::max(), 0.0f, std::numeric_limits<float>::max(), 0.0f);
+    glClearColor(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     glEnable(GL_BLEND);
     glBlendEquation(GL_MIN);
