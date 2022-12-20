@@ -432,8 +432,10 @@ int main(int argc, char **argv) {
       return points;
     };
 
-    auto points = replayPoints(1.0);
-    pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
+    //auto points = replayPoints(1.0);
+    //pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
+
+    glPointSize(2);
 
     std::cout << "Rendering " << pcl->getPoints().size() << " points" << std::endl;
     while (!glfwWindowShouldClose(window)) {

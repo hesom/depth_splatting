@@ -95,6 +95,10 @@ void main() {
     float dist = length(inData.viewCenter - inData.vPos.xyz);
     float weight = wendland(dist, inData.R);
     weight = clamp(weight, 0.0, 1.0);
+    // set weight to 0 if it is smaller than 16 bit float minimum
+    if(weight < 1.0/65536.0){
+      weight = 1.0/65536.0;
+    }
 
     vec4 fragColor = weight * vec4(inData.vColor, 1.0f);
     vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
