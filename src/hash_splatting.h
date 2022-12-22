@@ -15,6 +15,7 @@ private:
     GLuint m_histNormalTexture;
     GLuint m_histDepthTexture;
     GLuint m_hashTableTexture;
+    GLuint m_encodeTexture;
     const size_t m_histBits = 6;
 
     GLuint m_visibilityPassProgram;

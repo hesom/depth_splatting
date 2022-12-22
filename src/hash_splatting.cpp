@@ -102,6 +102,12 @@ void HashSplatting::initBuffers() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
+  glGenTextures(1, &m_encodeTexture);
+  glBindTexture(GL_TEXTURE_2D, m_binIdxTexture);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32UI, m_frameBufferWidth, m_frameBufferHeight);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
   glBindTexture(GL_TEXTURE_2D, 0);
 
   glGenTextures(1, &m_probabilityTexture);
@@ -332,6 +338,7 @@ void HashSplatting::initShaderProgram() {
   glBindImageTexture(2, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
   glBindImageTexture(3, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
   glBindImageTexture(4, m_hashTableTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glBindImageTexture(5, m_encodeTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
 
   glUseProgram(m_visibilityPassProgram);
   glBindImageTexture(0, m_probabilityTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
@@ -339,6 +346,7 @@ void HashSplatting::initShaderProgram() {
   glBindImageTexture(2, m_histNormalTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F);
   glBindImageTexture(3, m_histDepthTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
   glBindImageTexture(4, m_hashTableTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
+  glBindImageTexture(5, m_encodeTexture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
 
 }
 

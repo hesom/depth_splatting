@@ -10,6 +10,7 @@ uniform layout(binding = 1, rgba16f) readonly restrict image2DArray colorTexture
 uniform layout(binding = 2, rgba16f) readonly restrict image2DArray normalTexture;
 uniform layout(binding = 3, r32f) readonly restrict image2DArray depthTexture;
 uniform layout(binding = 4, r32ui) readonly restrict uimage2DArray hashTableTexture;
+uniform layout(binding = 5, r32ui) readonly restrict uimage2D encodeTexture;
 
 uniform float dz;
 uniform float histThreshold;
@@ -40,6 +41,10 @@ void main() {
 
     ivec3 binIdxData = ivec3(texelFetch(binIdxTexture, coords, 0).xyz);
     int closestBin = binIdxData.x;
+
+    uint encoded = imageLoad(encodeTexture, coords).r;
+    vec2 decoded = unpackHalf2x16(encoded);
+    uint mostProbableBin = hash(uint(decoded.x));
 
     if(overlappingBins != 0){
         if(binIdxData.z < binIdxData.x){
@@ -94,7 +99,7 @@ void main() {
     float probability = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r;
     closestGoodDepth = imageLoad(depthTexture, ivec3(coords, binIdx)).r;
     closestGoodColor = imageLoad(colorTexture, ivec3(coords, binIdx)).rgba;
-    closestGoodNormal = imageLoad(normalTexture, ivec3(coords, binIdx)).rgba;
+    closestGoodNormal = vec4(imageLoad(normalTexture, ivec3(coords, binIdx)).rgb, 0.0f);
 
     closestGoodDepth /= probability;
     closestGoodColor /= probability;
@@ -103,11 +108,27 @@ void main() {
     float furthestProbability = imageLoad(probabilityTexture, ivec3(coords, furthestOccupiedBinIndex)).r;
     furthestOccupiedDepth = imageLoad(depthTexture, ivec3(coords, furthestOccupiedBinIndex)).r;
     furthestOccupiedColor = imageLoad(colorTexture, ivec3(coords, furthestOccupiedBinIndex)).rgba;
-    furthestOccupiedNormal = imageLoad(normalTexture, ivec3(coords, furthestOccupiedBinIndex)).rgba;
+    furthestOccupiedNormal = vec4(imageLoad(normalTexture, ivec3(coords, furthestOccupiedBinIndex)).rgb, 0.0f);
 
     furthestOccupiedDepth /= furthestProbability;
     furthestOccupiedColor /= furthestProbability;
     furthestOccupiedNormal /= furthestProbability;
+
+    float closestProbability = imageLoad(probabilityTexture, ivec3(coords, mostProbableBin)).r;
+    float closestDepth = imageLoad(depthTexture, ivec3(coords, mostProbableBin)).r / closestProbability;
+    vec4 closestColor = imageLoad(colorTexture, ivec3(coords, mostProbableBin)).rgba / closestProbability;
+    vec4 closestNormal = vec4(imageLoad(normalTexture, ivec3(coords, mostProbableBin)).rgb, 0.0f) / closestProbability;
+
+    // float highestProbability = 0;
+    // for(int i = 0; i < hashSize; i++){
+    //     float currProbability = imageLoad(probabilityTexture, ivec3(coords, i)).r;
+    //     if(currProbability > highestProbability){
+    //         highestProbability = currProbability;
+    //         closestDepth = imageLoad(depthTexture, ivec3(coords, i)).r / currProbability;
+    //         closestColor = imageLoad(colorTexture, ivec3(coords, i)).rgba / currProbability;
+    //         closestNormal = vec4(imageLoad(normalTexture, ivec3(coords, i)).rgb, 0.0f) / currProbability;
+    //     }
+    // }
 
     vec4 color = vec4(0);
     vec3 normal = vec3(0);
@@ -119,6 +140,10 @@ void main() {
         color = furthestOccupiedColor;
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;
+
+        // color = closestColor;
+        // normal = closestNormal.xyz;
+        // d = closestDepth;
     }
     else if(!found){
         color = vec4(0);
@@ -132,7 +157,17 @@ void main() {
         d = closestGoodDepth;
     }
 
-    if(showNormals != 0){
+    if(showNormals != 0 && colormapCurvature != 0){
+        float totalProb = 0;
+        int totalCount = 0;
+        for(int i = 0; i < hashSize; i++){
+            totalProb += imageLoad(probabilityTexture, ivec3(coords, i)).r;
+            totalCount += int(imageLoad(normalTexture, ivec3(coords, i)).a);
+        }
+        FragColor = vec4(vec3(totalProb / 10), 1.0);
+
+        //FragColor = vec4(vec3(float(totalCount) / 50.0), 1.0);
+    }else if(showNormals != 0){
         vec2 coords = gl_FragCoord.xy; 
         vec3 p;
         p.z = d;
