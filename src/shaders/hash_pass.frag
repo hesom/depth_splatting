@@ -30,6 +30,7 @@ uniform layout(binding = 1, rgba16f) restrict image2DArray colorTexture;
 uniform layout(binding = 2, rgba16f) restrict image2DArray normalTexture;
 uniform layout(binding = 3, r32f) restrict image2DArray depthTexture;
 uniform layout(binding = 4, r32ui) restrict uimage2DArray hashTableTexture;
+uniform layout(binding = 5, r32ui) restrict uimage2D encodeTexture;
 
 uniform uint hashBits;
 uniform float dz;
@@ -101,7 +102,7 @@ void main() {
     }
 
     vec4 fragColor = weight * vec4(inData.vColor, 1.0f);
-    vec4 fragNormal = weight * vec4(inData.vNormal, 0.0f);
+    vec4 fragNormal = vec4(weight * inData.vNormal, 1.0f);  // last component is counter
     float d = -weight*inData.viewCenter.z;
 
     if(overlappingBins != 0){
@@ -163,6 +164,9 @@ void main() {
           imageAtomicAdd(colorTexture, ivec3(coords, currIdx), f16vec4(fragColor));
           imageAtomicAdd(normalTexture, ivec3(coords, currIdx), f16vec4(fragNormal));
           imageAtomicAdd(depthTexture, ivec3(coords, currIdx), d);
+
+          uint encoded = packHalf2x16(vec2(z_binned, prevProbability + weight));
+          imageAtomicMax(encodeTexture, coords, encoded);
 
           if((((prevProbability+weight) >= histThreshold))){
             color = vec3(z_binned, -z_binned, 9999999.0); // first component: closest good bin, second component max bin with stuff inside, third component: marker

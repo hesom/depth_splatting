@@ -26,6 +26,7 @@ extern bool g_showNormals;
 extern bool g_mlsSecondPass;
 extern bool g_edgeRemoval;
 extern float g_edgeThreshold;
+extern bool g_drawFarthest;
 
 extern float g_mlsEpsilon;
 

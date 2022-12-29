@@ -23,6 +23,7 @@ uniform int colormapCurvature;
 uniform vec2 focal;
 uniform vec2 c;
 uniform int overlappingBins;
+uniform int drawFarthest;
 
 const vec3 lightColor = vec3(0.5f);
 
@@ -135,8 +136,12 @@ void main() {
     float d = 0;
 
     if(!found && anyPoints){
-        // discard;
-        // return;
+
+        if(drawFarthest == 0){
+            discard;
+            return;
+        }
+
         color = furthestOccupiedColor;
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;

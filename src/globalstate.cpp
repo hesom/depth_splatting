@@ -7,6 +7,7 @@ bool g_colorcodeCurvature = false;
 bool g_showNormals = false;
 bool g_mlsSecondPass = false;
 bool g_edgeRemoval = false;
+bool g_drawFarthest = true;
 float g_edgeThreshold = 0.05f;
 
 float g_mlsScaleParam = 5.0f;

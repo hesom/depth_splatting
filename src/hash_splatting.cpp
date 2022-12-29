@@ -502,6 +502,8 @@ void HashSplatting::render(const glm::mat4 &modelview, const glm::mat4 &projecti
     auto lightLoc = glGetUniformLocation(m_visibilityPassProgram, "lightPos");
     auto L = modelview * glm::vec4(lightPos, 1.0);
     glUniform3fv(lightLoc, 1, glm::value_ptr(L));
+    auto drawFarthestLoc = glGetUniformLocation(m_visibilityPassProgram, "drawFarthest");
+    glUniform1i(drawFarthestLoc, g_drawFarthest);
     
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_binIdxTexture);
