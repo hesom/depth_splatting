@@ -64,7 +64,7 @@ void main() {
     float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
     vec3 specular = 0.5 * spec * lightColor;
 
-    FragColor = vec4(spec + diffuse, 1.0);
+    FragColor = clamp(vec4(spec + diffuse, 1.0), 0.0, 1.0);
   }else{
     FragColor = vec4(vec3(-inData.vPos.z), 1.0);
   }

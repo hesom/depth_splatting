@@ -191,7 +191,7 @@ void main() {
         vec3 reflectDir = reflect(-lightDir, normal);
         float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
         vec3 specular = 0.5 * spec * lightColor;
-        FragColor = vec4(spec + diffuse, 1.0);
+        FragColor = clamp(vec4(spec + diffuse, 1.0), 0.0, 1.0);
         //FragColor = vec4(0.5 * (normal + 1), 1.0);
         //FragColor = vec4(normalize(-p), 1.0);
     }else if(colormapCurvature != 0){

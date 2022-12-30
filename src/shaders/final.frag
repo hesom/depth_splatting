@@ -74,7 +74,7 @@ void main() {
 
     vec3 ambient = vec3(0.2);
     //FragColor = vec4((1.0 + normal) / 2.0, 1.0);
-    FragColor = vec4(spec + diffuse, 1.0);
+    FragColor = clamp(vec4(spec + diffuse, 1.0), 0.0, 1.0);
   } else if(colormapCurvature != 0){
     FragColor = color;
   }else{
