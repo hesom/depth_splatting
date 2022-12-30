@@ -401,7 +401,7 @@ int main(int argc, char **argv) {
 
     double lastFrame = 0.0f;
 
-    std::ifstream snapshotFile("snapshots_dragon.txt");
+    std::ifstream snapshotFile("snapshots_dragon_full.txt");
     std::vector<glm::mat4> snapshotPoses;
     while (true) {
       glm::mat4 pose;
