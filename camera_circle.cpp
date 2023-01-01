@@ -124,6 +124,7 @@ int main(int argc, char **argv) {
 
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+  glfwWindowHint(GLFW_SAMPLES, 4);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 #ifndef NDEBUG
@@ -436,6 +437,7 @@ int main(int argc, char **argv) {
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
 
     glPointSize(2);
+    glEnable(GL_MULTISAMPLE);
     g_drawFarthest = true;
 
     // generate list of camera matrices on 200 positions on circle around 0 pointing to 0
@@ -615,7 +617,6 @@ int main(int argc, char **argv) {
           if(method != 3){
             pcl->saveColorToImage(outputFileName);
           }else{
-            std::cout << "Test" << std::endl;
             glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
             mesh->render(view, projection);
             mesh->saveColorToImage(outputFileName);
