@@ -29,7 +29,7 @@ void main() {
     vec3 reflectDir = reflect(-lightDir, normal);
     float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
     vec3 specular = 0.5 * spec * lightColor;
-    fcolor = vec4(spec + diffuse, 1.0);
+    fcolor = clamp(vec4(spec + diffuse, 1.0), 0.0, 1.0);
     //fcolor = vec4(0.5 * (normal + 1), 1.0);
     //fcolor = vec4(normalize(-p), 1.0);
   }else{

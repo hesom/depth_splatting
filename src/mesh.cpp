@@ -182,7 +182,7 @@ void Mesh::initBuffers() {
 
   glGenTextures(1, &m_saveColorTexture);
   glBindTexture(GL_TEXTURE_2D, m_saveColorTexture);
-  glTexStorage2D(GL_TEXTURE_2D, 1, GL_R32F, WIDTH, HEIGHT);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, WIDTH, HEIGHT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
@@ -303,15 +303,15 @@ void Mesh::saveColorToImage(const std::string &filename) {
 
 #pragma omp parallel for
   for (int row = 0; row < HEIGHT; row++) {
-    memcpy(&flipBuffer[row * WIDTH], &buffer[(HEIGHT - row - 1) * WIDTH], WIDTH * sizeof(float));
+    memcpy(&flipBuffer[row * WIDTH*3], &buffer[(HEIGHT - row - 1) * WIDTH*3], WIDTH * sizeof(float)*3);
   }
 
 #pragma omp parallel for
   for (int j = 0; j < WIDTH * HEIGHT*3; j++) {
     float d = flipBuffer[j] * 255.0;
 
-    uint16_t bytes = d;
-    byteBuffer[2 * j] = bytes;
+    uint8_t bytes = d;
+    byteBuffer[j] = bytes;
   }
 
   lodepng::encode(filename, byteBuffer, WIDTH, HEIGHT, LCT_RGB);

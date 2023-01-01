@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
 
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
-  g_histThreshold = 1.0f;
+  g_histThreshold = 1.5f;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -108,12 +108,13 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  std::string outputDir = "./results/" + experimentName.Get() + "_video";
+  std::string outputDir = "./results/" + experimentName.Get() + "_video_no_noise";
   fs::create_directories(outputDir);
   fs::create_directories(outputDir + "/" + basic.Name());
   fs::create_directories(outputDir + "/" + ewa.Name());
   fs::create_directories(outputDir + "/" + mls.Name() + "_isotropic");
   fs::create_directories(outputDir + "/" + mls.Name() + "_anisotropic");
+  fs::create_directories(outputDir + "/gt");
 
   GLFWwindow *window;
   glfwSetErrorCallback([](int error, const char *description) { fprintf(stderr, "Error: %s\n", description); });
@@ -339,7 +340,7 @@ int main(int argc, char **argv) {
     std::uniform_real_distribution<float> distribution(-0.5f, 0.5f);
 
     std::vector<Point> P;
-    if (experimentName.Get() == "dragon") {
+    if (experimentName.Get() == "dragon" && false) {
       for (float x = -0.5; x < 0.5; x += 0.02) {
         for (float y = -0.5; y < 0.5; y += 0.02) {
           for (float z = -0.5; z < 0.5; z += 0.02) {
@@ -427,7 +428,7 @@ int main(int argc, char **argv) {
       return points;
     };
 
-    auto points = replayPoints(1.0);
+    auto points = replayPoints(1.5);
     auto oldPoints = pcl->getPoints();
 
     points.insert(points.end(), std::make_move_iterator(oldPoints.begin()), std::make_move_iterator(oldPoints.end()));
@@ -435,7 +436,7 @@ int main(int argc, char **argv) {
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT);
 
     glPointSize(2);
-    g_drawFarthest = false;
+    g_drawFarthest = true;
 
     // generate list of camera matrices on 200 positions on circle around 0 pointing to 0
     std::vector<glm::mat4> cameraMatrices;
@@ -451,7 +452,7 @@ int main(int argc, char **argv) {
     hideMesh = true;
 
     std::cout << "Rendering " << pcl->getPoints().size() << " points" << std::endl;
-    for (int method = 0; method < 3; method++) {
+    for (int method = 0; method < 4; method++) {
       currMethod = method;
       auto currPoints = pcl->getPoints();
       switch (currMethod) {
@@ -466,6 +467,9 @@ int main(int argc, char **argv) {
       case 2:
         pcl = std::make_unique<HashSplatting>(currPoints, WIDTH, HEIGHT);
         std::cout << "Using method: EWA Anisotropic" << std::endl;
+        break;
+      case 3:
+        hideMesh = false;
         break;
       default:
         break;
@@ -573,10 +577,6 @@ int main(int argc, char **argv) {
           }
         }
 
-        for (const auto &frustum : frustums) {
-          frustum->render(view, projection);
-        }
-
         saveToFile = true;
         if (saveToFile) {
 
@@ -603,6 +603,8 @@ int main(int argc, char **argv) {
           case 2:
             methodName = g_anisotropic ? mls.Name() + "_anisotropic" : mls.Name() + "_isotropic";
             break;
+          case 3:
+            methodName = "gt";
           }
 
           std::stringstream ss;
@@ -610,7 +612,14 @@ int main(int argc, char **argv) {
           std::string outputFileName =
               outputDir + "/" + methodName + "/" + "color_" + ss.str() + ".png";
           
-          pcl->saveColorToImage(outputFileName);
+          if(method != 3){
+            pcl->saveColorToImage(outputFileName);
+          }else{
+            std::cout << "Test" << std::endl;
+            glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+            mesh->render(view, projection);
+            mesh->saveColorToImage(outputFileName);
+          }
 
           delete[] buffer;
           delete[] flipBuffer;
