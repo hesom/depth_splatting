@@ -43,13 +43,13 @@
 
 // constants
 
-float DOWNSAMPLE_FACTOR = 2.0f;
+float DOWNSAMPLE_FACTOR = 1.0f;
 
 
 float FX_INP = 256.0;
 float FY_INP = 256.0;
-float CX_INP = 255.5;
-float CY_INP = 211.5;
+float CX_INP = 256.5;
+float CY_INP = 212.5;
 
 int WIDTH = 512*DOWNSAMPLE_FACTOR;
 int HEIGHT = 424*DOWNSAMPLE_FACTOR;
@@ -92,6 +92,7 @@ int main(int argc, char **argv) {
 
   g_histDz = 0.01f;
   g_histThreshold = 1.0f;
+  g_drawFarthest = true;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -458,8 +459,15 @@ int main(int argc, char **argv) {
     while (!glfwWindowShouldClose(window)) {
       // const auto projection = glm::perspective(glm::radians(60.0f), (float)WIDTH / (float)HEIGHT, NEAR, FAR);
       
+      const auto T =
+        glm::mat4(
+            {1.0f, 0.0f, 0.0f, 0.0f,
+             0.0f, 1.0f, 0.0f, 0.0f,
+             0.0f, 0.0f, 1.0f, 0.0f,
+             0.0f, 0.0f, 0.0f, 1.0f});
+      const auto flipCoords = glm::scale(glm::vec3(-1.0f, 1.0f, -1.0f));
 
-      const auto view = camera.GetViewMatrix();
+      const auto view = T * glm::inverse(cameraPoses.at(7)) * T * flipCoords;
       double currentFrame = glfwGetTime();
       double deltaTime = glfwGetTime() - lastFrame;
       lastFrame = currentFrame;
