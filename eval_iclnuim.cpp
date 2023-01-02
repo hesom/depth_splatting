@@ -44,8 +44,8 @@ float DOWNSAMPLE_FACTOR = 1.0f;
 
 float FX_INP = 525.0;
 float FY_INP = 525.0;
-float CX_INP = 319.5;
-float CY_INP = 239.5;
+float CX_INP = 320.5;
+float CY_INP = 240.5;
 
 int WIDTH = 640*DOWNSAMPLE_FACTOR;
 int HEIGHT = 480*DOWNSAMPLE_FACTOR;
@@ -82,6 +82,10 @@ void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum 
                             const char *message, const void *userParam);
 
 int main(int argc, char **argv) {
+
+  g_histDz = 0.02;
+  g_histThreshold = 0.3;
+  g_drawFarthest = true;
 
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
