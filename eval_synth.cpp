@@ -278,6 +278,7 @@ int main(int argc, char **argv) {
 #endif
 
   // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  glfwPollEvents();
   glViewport(0, 0, WIDTH, HEIGHT);
   {
     std::unique_ptr<PointCloud> pcl;
@@ -446,6 +447,7 @@ int main(int argc, char **argv) {
 
       auto frustum = std::make_shared<Frustum>(projection, extrinsics);
       frustums.push_back(frustum);
+      glfwPollEvents();
     }
 
     pcl = std::make_unique<PointCloud>(points, WIDTH, HEIGHT); // init empty
