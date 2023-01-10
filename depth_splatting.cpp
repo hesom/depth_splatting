@@ -77,6 +77,7 @@ int main(int argc, char **argv) {
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
   g_histThreshold = 1.0f;
+  g_drawFarthest = false;
 
   std::cout << fs::current_path() << std::endl;
 
@@ -293,7 +294,7 @@ int main(int argc, char **argv) {
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     throw std::runtime_error("Failed to create OpenGL context");
   }
-  glfwSwapInterval(0);
+  //glfwSwapInterval(0);
 
 #ifndef NDEBUG
   int flags;
@@ -520,6 +521,7 @@ int main(int argc, char **argv) {
         if (numSnapShots == 0) {
           snapShotPos = Camera(camera);
         }
+        glfwPollEvents();
 
         auto frustum = std::make_shared<Frustum>(projection, view);
         frustums.push_back(frustum);
@@ -574,6 +576,7 @@ int main(int argc, char **argv) {
         }
         switchMethod = false;
       }
+      glfwPollEvents();
 
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
       if (showDiffImage) {
