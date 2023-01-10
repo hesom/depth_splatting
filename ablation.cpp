@@ -52,7 +52,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const std::string EXPERIMENT_NAME = "ablation_horse";
+const std::string EXPERIMENT_NAME = "ablation_dragon";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
@@ -75,9 +75,13 @@ int main(int argc, char **argv) {
   using namespace splatting;
   namespace fs = std::experimental::filesystem;
   g_histThreshold = 4.0f;
-  g_histDz = 0.02f;
-  g_overlappingBins = true;
+  g_histDz = 0.04f;
   float noiseLevel = 1.0f;
+  g_drawFarthest = true;
+  if(EXPERIMENT_NAME == "ablation_dragon"){
+    g_drawFarthest = false;
+    noiseLevel = 0.0f;
+  }
 
   std::cout << fs::current_path() << std::endl;
 
@@ -285,27 +289,33 @@ int main(int argc, char **argv) {
 
     auto points = replayPoints(noiseLevel);
 
-    std::stringstream stream;
-    stream << std::fixed << std::setprecision(3) << noiseLevel << "_" << std::setprecision(3) << g_histDz << "_"
-           << std::setprecision(3) << g_histThreshold;
-
-    std::string outFolderName = outputDir + "/" + stream.str();
-    if (!fs::exists(outFolderName)) {
-      fs::create_directories(outFolderName);
-    }
-
-    glViewport(0, 0, WIDTH, HEIGHT);
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-    mesh->render(view, projection);
-    mesh->saveDepthToImage(outFolderName + "/gt_depth.png");
-    glFinish();
     glfwSwapBuffers(window);
     glfwPollEvents();
 
     auto baseThresh = g_histThreshold;
 
-    auto doExperiment = [=, &mesh, &window](const std::unique_ptr<PointCloud> &pcl, const std::string &methodName) {
-      // g_histThreshold = g_overlappingBins ? baseThresh / 2.0 : baseThresh;
+    auto doExperiment = [=, &mesh, &window](const std::unique_ptr<PointCloud> &pcl, const std::string &methodName,
+                                            float histDz, float thresh, bool overlap) {
+      g_histThreshold = thresh;
+      g_histDz = histDz;
+      g_overlappingBins = overlap;
+      g_showNormals = false;
+      std::stringstream stream;
+      stream << std::fixed << std::setprecision(3) << noiseLevel << "_" << std::setprecision(3) << g_histDz << "_"
+             << std::setprecision(3) << g_histThreshold;
+
+      std::string outFolderName = outputDir + "/" + stream.str();
+      if (!fs::exists(outFolderName)) {
+        fs::create_directories(outFolderName);
+      }
+
+      glViewport(0, 0, WIDTH, HEIGHT);
+      glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+      mesh->render(view, projection);
+      mesh->saveDepthToImage(outFolderName + "/gt_depth.png");
+      glFinish();
+      glfwSwapBuffers(window);
+      glfwPollEvents();
       glFinish();
       std::cout << "Rendering " << pcl->getPoints().size() << " points" << std::endl;
       FrameBufferDifferenceRenderer frameBufferDiffRenderer(WIDTH, HEIGHT);
@@ -327,23 +337,65 @@ int main(int argc, char **argv) {
         memcpy(&flipBuffer[row * WIDTH * 3], &buffer[(HEIGHT - row - 1) * WIDTH * 3], WIDTH * 3);
       }
 
-      std::string outputFileName =
-          outFolderName + "/" + methodName + "_diff" + (g_overlappingBins ? "_overlap" : "") + ".png";
+      std::string outputFileName = outFolderName + "/" + methodName + "_diff" + (overlap ? "_overlap" : "") + ".png";
 
       lodepng::encode(outputFileName, flipBuffer, WIDTH, HEIGHT, LCT_RGB, 8U);
 
       glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-      outputFileName = outFolderName + "/" + methodName + "_depth" + (g_overlappingBins ? "_overlap" : "") + ".png";
+      outputFileName = outFolderName + "/" + methodName + "_depth" + (overlap ? "_overlap" : "") + ".png";
       pcl->render(view, projection);
       glFinish();
       pcl->saveDepthToImage(outputFileName);
+      glFinish();
+      glfwSwapBuffers(window);
+      g_showNormals = true;
+      outputFileName = outFolderName + "/" + methodName + "_color" + (overlap ? "_overlap" : "") + ".png";
+      pcl->render(view, projection);
+      pcl->saveColorToImage(outputFileName);
 
       delete[] buffer;
       delete[] flipBuffer;
     };
 
     std::unique_ptr<PointCloud> pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
-    doExperiment(pcl, "Anisotropic");
+    if(EXPERIMENT_NAME == "ablation_dragon"){
+      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.02f, 4.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.02f, 4.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.04f, 4.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.04f, 4.0f, false);
+    }else{
+      doExperiment(pcl, "Anisotropic", 0.02f, 0.5f, true);
+      doExperiment(pcl, "Anisotropic", 0.02f, 0.5f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.04f, 0.5f, true);
+      doExperiment(pcl, "Anisotropic", 0.04f, 0.5f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, false);
+
+      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, true);
+      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, false);
+    }
+
   }
 
   glfwTerminate();
