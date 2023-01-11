@@ -47,18 +47,31 @@ void main() {
     vec2 decoded = unpackHalf2x16(encoded);
     uint mostProbableBin = hash(uint(decoded.x));
 
-    if(overlappingBins != 0){
-        if(binIdxData.z < binIdxData.x){
-            closestBin = binIdxData.z;
-        }
-    }
-
     uint binIdx = hash(closestBin);
     for(int i = 0; i < hashSize; i++){
         uint currIdx = uint(binIdx + i) % uint(hashSize);
         if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == closestBin){
             binIdx = currIdx;
             break;
+        }
+    }
+
+    if(overlappingBins != 0){
+        uint currIdxBest = hash(uint(binIdxData.z));
+        for(int i = 0; i < hashSize; i++){
+            uint currIdx = uint(currIdxBest + i) % uint(hashSize);
+            if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == binIdxData.z){
+                currIdxBest = currIdx;
+                break;
+            }
+        }
+        float probZ = imageLoad(probabilityTexture, ivec3(coords, currIdxBest)).r;
+        float probX = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r;
+
+        if(probZ > probX && abs(binIdxData.z - binIdxData.x) <= 1){
+            binIdx = currIdxBest;
+        }else if(binIdxData.z < binIdxData.x){
+            binIdx = currIdxBest;
         }
     }
 
