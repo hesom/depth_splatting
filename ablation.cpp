@@ -52,7 +52,7 @@ float NEAR = 0.01f;
 float FAR = 8.0f;
 
 const std::string WINDOW_TITLE = "Depth Splatting";
-const std::string EXPERIMENT_NAME = "ablation_dragon";
+const std::string EXPERIMENT_NAME = "ablation_horse";
 
 const float CURVATURE_VIS_STEP = 0.01;
 const float DZ_STEP = 0.0005;
@@ -77,10 +77,10 @@ int main(int argc, char **argv) {
   g_histThreshold = 4.0f;
   g_histDz = 0.04f;
   float noiseLevel = 1.0f;
-  g_drawFarthest = true;
+  g_drawFarthest = false;
   if(EXPERIMENT_NAME == "ablation_dragon"){
     g_drawFarthest = false;
-    noiseLevel = 0.0f;
+    noiseLevel = 1.0f;
   }
 
   std::cout << fs::current_path() << std::endl;
@@ -359,41 +359,27 @@ int main(int argc, char **argv) {
 
     std::unique_ptr<PointCloud> pcl = std::make_unique<HashSplatting>(points, WIDTH, HEIGHT);
     if(EXPERIMENT_NAME == "ablation_dragon"){
-      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, false);
+      for(float thresh = 1.0f; thresh <= 4.0f; thresh += 0.1f){
+        doExperiment(pcl, "Anisotropic", 0.02f, thresh, true);
+        doExperiment(pcl, "Anisotropic", 0.02f, thresh, false);
+      }
 
-      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, false);
+      for(float thresh = 1.0f; thresh <= 4.0f; thresh += 0.1f){
+        doExperiment(pcl, "Anisotropic", 0.04f, thresh, true);
+        doExperiment(pcl, "Anisotropic", 0.04f, thresh, false);
+      }
 
-      doExperiment(pcl, "Anisotropic", 0.02f, 4.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.02f, 4.0f, false);
-
-      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, false);
-
-      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, false);
-
-      doExperiment(pcl, "Anisotropic", 0.04f, 4.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.04f, 4.0f, false);
     }else{
-      doExperiment(pcl, "Anisotropic", 0.02f, 0.5f, true);
-      doExperiment(pcl, "Anisotropic", 0.02f, 0.5f, false);
 
-      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.02f, 1.0f, false);
+      for(float thresh = 0.0f; thresh <= 4.0f; thresh += 0.1f){
+        doExperiment(pcl, "Anisotropic", 0.02f, thresh, true);
+        doExperiment(pcl, "Anisotropic", 0.02f, thresh, false);
+      }
 
-      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.02f, 2.0f, false);
-
-      doExperiment(pcl, "Anisotropic", 0.04f, 0.5f, true);
-      doExperiment(pcl, "Anisotropic", 0.04f, 0.5f, false);
-
-      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.04f, 1.0f, false);
-
-      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, true);
-      doExperiment(pcl, "Anisotropic", 0.04f, 2.0f, false);
+      for(float thresh = 0.0f; thresh <= 4.0f; thresh += 0.1f){
+        doExperiment(pcl, "Anisotropic", 0.04f, thresh, true);
+        doExperiment(pcl, "Anisotropic", 0.04f, thresh, false);
+      }
     }
 
   }
