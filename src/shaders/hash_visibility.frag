@@ -47,6 +47,12 @@ void main() {
     vec2 decoded = unpackHalf2x16(encoded);
     uint mostProbableBin = hash(uint(decoded.x));
 
+    if(overlappingBins != 0){
+        if(binIdxData.z < binIdxData.x){
+            closestBin = binIdxData.z;
+        }
+    }
+
     uint binIdx = hash(closestBin);
     for(int i = 0; i < hashSize; i++){
         uint currIdx = uint(binIdx + i) % uint(hashSize);
@@ -56,24 +62,24 @@ void main() {
         }
     }
 
-    if(overlappingBins != 0){
-        uint currIdxBest = hash(uint(binIdxData.z));
-        for(int i = 0; i < hashSize; i++){
-            uint currIdx = uint(currIdxBest + i) % uint(hashSize);
-            if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == binIdxData.z){
-                currIdxBest = currIdx;
-                break;
-            }
-        }
-        float probZ = imageLoad(probabilityTexture, ivec3(coords, currIdxBest)).r;
-        float probX = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r;
+    // if(overlappingBins != 0){
+    //     uint currIdxBest = hash(uint(binIdxData.z));
+    //     for(int i = 0; i < hashSize; i++){
+    //         uint currIdx = uint(currIdxBest + i) % uint(hashSize);
+    //         if(imageLoad(hashTableTexture, ivec3(coords, currIdx)).r == binIdxData.z){
+    //             currIdxBest = currIdx;
+    //             break;
+    //         }
+    //     }
+    //     float probZ = imageLoad(probabilityTexture, ivec3(coords, currIdxBest)).r;
+    //     float probX = imageLoad(probabilityTexture, ivec3(coords, binIdx)).r;
 
-        if(probZ > probX && abs(binIdxData.z - binIdxData.x) <= 1){
-            binIdx = currIdxBest;
-        }else if(binIdxData.z < binIdxData.x){
-            binIdx = currIdxBest;
-        }
-    }
+    //     if(probZ > probX && abs(binIdxData.z - binIdxData.x) <= 1){
+    //         binIdx = currIdxBest;
+    //     }else if(binIdxData.z < binIdxData.x){
+    //         binIdx = currIdxBest;
+    //     }
+    // }
 
     uint furthestOccupiedBinIndex = hash(uint(-binIdxData.y));
     for(int i = 0; i < hashSize; i++){
@@ -159,9 +165,9 @@ void main() {
         normal = furthestOccupiedNormal.xyz;
         d = furthestOccupiedDepth;
 
-        // color = closestColor;
-        // normal = closestNormal.xyz;
-        // d = closestDepth;
+        //color = closestColor;
+        //normal = closestNormal.xyz;
+        //d = closestDepth;
     }
     else if(!found){
         color = vec4(0);
@@ -182,7 +188,8 @@ void main() {
             totalProb += imageLoad(probabilityTexture, ivec3(coords, i)).r;
             totalCount += int(imageLoad(normalTexture, ivec3(coords, i)).a);
         }
-        FragColor = vec4(vec3(totalProb / 10), 1.0);
+        int count = int(imageLoad(normalTexture, ivec3(coords, binIdx)).a);
+        FragColor = vec4(vec3(float(count) / 100.0), 1.0);
 
         //FragColor = vec4(vec3(float(totalCount) / 50.0), 1.0);
     }else if(showNormals != 0){
